@@ -13,6 +13,7 @@ export const ARTIST_PHOTOS = {
   "leander": "assets/img/artistes/leander.webp",
   "meinos": "assets/img/artistes/meinos.webp",
   "mogli": "assets/img/artistes/mogli.webp",
+  "nh": "assets/img/cms/7a5af8f3-b0ac-4335-8e2a-c8ae40499aa2-c10afa56d729-v1-square.webp",
   "rayy": "assets/img/artistes/rayy.webp",
   "redfox": "assets/img/cms/redfox-7ac44ca57417-v1-square.webp",
   "svengerber": "assets/img/artistes/svengerber.webp",
