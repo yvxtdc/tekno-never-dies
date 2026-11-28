@@ -28,7 +28,8 @@ export const EVENTS = [
       {
         "label": "Late",
         "price": 16,
-        "note": "Dernières places en prévente"
+        "note": "Dernières places en prévente",
+        "status": "closed"
       },
       {
         "label": "Caisse du soir",
