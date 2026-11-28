@@ -22,6 +22,7 @@ const PAGES = {
   "Galerie": "Galerie",
   "Contact": "Kontakt",
   "Prochaine soirée": "Nächste Party",
+  "Soirée en cours": "Party läuft gerade",
   "Tekno Never Dies, Lauterbourg<br><a href=\"{info:emailHref}\">{info:email}</a>": "Tekno Never Dies, Lauterburg<br><a href=\"{info:emailHref}\">{info:email}</a>",
   "Lauterbourg · Alsace": "Lauterburg · Elsass",
   "Association & sound system tekno.": "Verein & Tekno-Soundsystem.",

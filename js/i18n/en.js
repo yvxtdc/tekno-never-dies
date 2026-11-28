@@ -20,6 +20,7 @@ const PAGES = {
   "L'association": "About us",
   "Galerie": "Gallery",
   "Prochaine soirée": "Next party",
+  "Soirée en cours": "Party on now",
   "Association & sound system tekno.": "Association & tekno sound system.",
   "Des soirées, du son, une équipe et tout ce qu'il faut pour faire vibrer le dancefloor.": "Parties, sound, a crew and everything it takes to make the dancefloor shake.",
   "Voir les événements": "See the events",

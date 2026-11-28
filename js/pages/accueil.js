@@ -11,12 +11,25 @@ const next = EVENTS
   .filter((ev) => eventStatus(ev) === "a-venir" && !ev.cancelled)
   .sort((a, b) => a.date.localeCompare(b.date))[0];
 
-// Bouton du hero : « Nos événements » par défaut (index.html), « Prochaine soirée » vers sa fiche s'il y en a une.
+// Bouton du hero : « Nos événements » par défaut (index.html), « Prochaine soirée » vers sa fiche s'il y en a une,
+// « Soirée en cours » pendant la soirée (de l'heure de début à l'heure de fin, comme le compte à rebours).
+// Le petit titre du bloc « Prochaine soirée » suit le même libellé.
 const heroNext = document.getElementById("hero-cta-next");
-if (heroNext && next) {
-  heroNext.href = eventPath(next.slug);
-  heroNext.querySelector("span").textContent = tr("Prochaine soirée");
+if (heroNext && next) heroNext.href = eventPath(next.slug);
+const nextRange = next ? eventRange(next) : null;
+function setNextLabel() {
+  if (!next) return;
+  const now = Date.now();
+  const live = Boolean(nextRange) && now >= nextRange.start.getTime() && now < nextRange.end.getTime();
+  const label = tr(live ? "Soirée en cours" : "Prochaine soirée");
+  if (heroNext) heroNext.querySelector("span").textContent = label;
+  const eyebrow = nextBlock?.querySelector(".eyebrow");
+  if (eyebrow) eyebrow.textContent = label;
 }
+setNextLabel();
+// Page ouverte avant le début (dans les 24 h) : le libellé change tout seul à l'heure de début.
+const untilStart = nextRange ? nextRange.start.getTime() - Date.now() : -1;
+if (untilStart > 0 && untilStart < 864e5) setTimeout(setNextLabel, untilStart + 1000);
 
 if (nextBlock && next) {
   const ficheUrl = eventPath(next.slug);
