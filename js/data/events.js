@@ -64,11 +64,11 @@ export const EVENTS = [
         "time": "21h00 – 22h00"
       },
       {
-        "name": "Mogli",
+        "name": "NH",
         "time": "22h00 – 23h30"
       },
       {
-        "name": "Dann Octa",
+        "name": "Mogli",
         "time": "23h30 – 1h00"
       },
       {
@@ -76,7 +76,7 @@ export const EVENTS = [
         "time": "1h00 – 2h30"
       },
       {
-        "name": "RAYY",
+        "name": "Dann Octa",
         "time": "2h30 – 4h00"
       }
     ],
