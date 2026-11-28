@@ -38,7 +38,7 @@ Après un envoi sur GitHub (mode `push`), le CMS suit l'exécution du workflow
 | Déploiement en attente / en cours | exécution du workflow en file ou en cours |
 | Déployé sur le site | le workflow a réussi pour ce commit |
 | Déployé avec une version plus récente | exécution annulée (`concurrency: cancel-in-progress`) au profit d'un commit plus récent **qui contient celui-ci** (vérifié avec Git), et ce dernier a été déployé |
-| Déploiement échoué | échec du workflow (voir son journal) |
+| Déploiement échoué | échec du workflow (voir son journal). L'étape de déploiement est déjà retentée une fois automatiquement (archive pas encore visible par l'API GitHub) ; « Re-run » sur GitHub est possible (archive nommée par tentative) |
 | Déploiement annulé | annulé sans déploiement plus récent contenant ces modifications : relancer une mise en ligne |
 | Écrasé par une version antérieure | déployé, puis une exécution plus ancienne s'est terminée après : le site ne montre pas ces modifications |
 | Déploiement ignoré | condition du workflow non remplie (ex. dépôt copié) |

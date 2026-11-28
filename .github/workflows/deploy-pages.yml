@@ -18,7 +18,7 @@ jobs:
     if: github.repository == 'yvxtdc/tekno-never-dies'
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -53,11 +53,31 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      # Nom propre à chaque tentative : « Re-run » sinon retrouve aussi l'archive de la tentative
+      # précédente et deploy-pages refuse (« Multiple artifacts named github-pages »).
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          name: github-pages-${{ github.run_attempt }}
 
+      # deploy-pages cherche l'archive une seule fois, sans réessai : juste après l'envoi, l'API
+      # GitHub peut ne pas encore la lister (« No artifacts named … were found », 28/11/2026).
+      # Second essai après une pause ; s'il échoue aussi, le workflow échoue.
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait before retrying deployment
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (retry)
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
