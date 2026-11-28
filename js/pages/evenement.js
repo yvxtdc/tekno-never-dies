@@ -208,9 +208,13 @@ if (!root) {
 
   // Itinéraire (soirées à venir) : ouvre l'appli GPS du téléphone sur l'adresse de la salle.
   const destination = encodeURIComponent(ev.place || "");
+  // Waze : la recherche texte (q=) peut retenir une rue homonyme d'un village voisin (ICE BOILER v2 envoyé
+  // à Mothern au lieu de Munchhausen) ; avec une adresse exacte connue, on lui donne les coordonnées de la salle.
+  const hasCoords = ev.venue && ev.venue.precise !== false && Number.isFinite(ev.venue.lat) && Number.isFinite(ev.venue.lon);
+  const wazeTarget = hasCoords ? `ll=${ev.venue.lat},${ev.venue.lon}` : `q=${destination}`;
   const routes = ev.place && status === "a-venir" && !ev.cancelled
     ? [
-        ["Waze", `https://waze.com/ul?q=${destination}&navigate=yes`],
+        ["Waze", `https://waze.com/ul?${wazeTarget}&navigate=yes`],
         ["Google Maps", `https://www.google.com/maps/dir/?api=1&destination=${destination}`],
         ...(/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? [["Plans", `https://maps.apple.com/?daddr=${destination}`]] : [])
       ]
