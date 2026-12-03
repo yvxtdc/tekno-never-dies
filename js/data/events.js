@@ -88,7 +88,8 @@ export const EVENTS = [
       "photos": [
         {
           "src": "assets/img/gallery/2025/ice-boiler/photo-100.webp",
-          "caption": "Le décor de la première édition, novembre 2025."
+          "caption": "Le décor de la première édition, novembre 2025.",
+          "credit": "Jennifer Samtmann (Nebula Studio)"
         },
         {
           "src": "assets/img/cms/ice-boiler-010-b4402ff1f012-v1.webp",
@@ -214,11 +215,13 @@ export const EVENTS = [
       "photos": [
         {
           "src": "assets/img/gallery/2025/ice-boiler/photo-58.webp",
-          "caption": "Sous les projecteurs, au cœur de la nuit."
+          "caption": "Sous les projecteurs, au cœur de la nuit.",
+          "credit": "Jennifer Samtmann (Nebula Studio)"
         },
         {
           "src": "assets/img/gallery/2025/ice-boiler/photo-106.webp",
-          "caption": "La salle des fêtes de Munchhausen, pleine jusqu'au bout."
+          "caption": "La salle des fêtes de Munchhausen, pleine jusqu'au bout.",
+          "credit": "Jennifer Samtmann (Nebula Studio)"
         }
       ]
     },
