@@ -39,7 +39,7 @@ export const EVENTS = [
       }
     ],
     "flyer": "assets/img/events/flyer-ice-boiler-v2-2026.webp",
-    "cover": "assets/img/gallery/2025/ice-boiler/photo-106.webp",
+    "cover": "assets/img/cms/ice-boiler-010-b4402ff1f012-v1.webp",
     "genres": [
       "Trance",
       "Groovy",
@@ -90,7 +90,7 @@ export const EVENTS = [
           "caption": "Le décor de la première édition, novembre 2025."
         },
         {
-          "src": "assets/img/gallery/2025/ice-boiler/photo-103.webp",
+          "src": "assets/img/cms/ice-boiler-010-b4402ff1f012-v1.webp",
           "caption": "Le dancefloor d'ICE BOILER v1, avant la suite."
         }
       ]
