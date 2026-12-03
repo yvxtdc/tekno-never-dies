@@ -7,7 +7,7 @@
  */
 import { EVENTS, EVENT_REDIRECTS } from "../data/events.js";
 import { splitB2B, artistsOf, artistUrl, artistPhoto, slotStyle, visibleLineup } from "../components/artists.js";
-import { photoCreditFor } from "../components/photo-credit.js";
+import { photoCredit as creditOf } from "../components/photo-credit.js";
 import { SITE } from "../data/site.js";
 import { formatDate, formatTime, readParam, eventStatus, safeUrl, trackEvent, eventPath } from "./helpers.js";
 import { t, tr, plural, locale } from "../i18n/i18n.js";
@@ -140,7 +140,7 @@ if (!root) {
     const visualUrl = new URL(visual, SITE.url).href;
     setMeta('meta[property="og:image"]', visualUrl);
     setMeta('meta[name="twitter:image"]', visualUrl);
-    setMeta('meta[property="og:image:alt"]', t("Flyer de {title}", { title: ev.title }));
+    setMeta('meta[property="og:image:alt"]', ev.flyerAlt ? tr(ev.flyerAlt) : t("Flyer de {title}", { title: ev.title }));
     document.head.querySelectorAll('meta[property="og:image:width"], meta[property="og:image:height"]').forEach((m) => m.remove());
   }
 
@@ -167,7 +167,7 @@ if (!root) {
 
   const flyer = ev.flyer
     ? `<figure class="event-flyer">
-        <img class="event-flyer__media" src="${escapeHTML(ev.flyer)}" alt="${escapeHTML(t("Flyer de {title}", { title: ev.title }))}" width="1080" height="1350" decoding="async" />
+        <img class="event-flyer__media" src="${escapeHTML(ev.flyer)}" alt="${escapeHTML(ev.flyerAlt ? tr(ev.flyerAlt) : t("Flyer de {title}", { title: ev.title }))}" width="1080" height="1350" decoding="async" />
         <figcaption><a href="${escapeHTML(ev.flyer)}" target="_blank" rel="noopener">Voir le flyer en grand ↗</a></figcaption>
       </figure>`
     : "";
@@ -247,7 +247,7 @@ if (!root) {
   /* ---------- « La soirée » : ce qui distingue cette soirée ---------- */
   const about = ev.about || {};
   const photos = (about.photos || []).slice(0, 2);
-  const photoCredit = tr(photos.map((photo) => photoCreditFor(photo.src)).find(Boolean) || "");
+  const photoCredit = photos.map(creditOf).find(Boolean) || "";
   const statsContent = stats.length ? `<ul class="event-stats">${stats.map(([n, label]) => `<li><b>${escapeHTML(n)}</b><span>${escapeHTML(label)}</span></li>`).join("")}</ul>` : "";
   const aboutContent = `
     <section class="event-about${photos.length ? " has-photos" : ""}" aria-labelledby="about-title">

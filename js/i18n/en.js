@@ -714,6 +714,7 @@ const PAGES = {
   "La galerie sera alimentée après les prochains événements.": "The gallery will be filled after the next events.",
   "Photos à venir": "Photos coming soon",
   "Crédit photo : Jennifer Samtmann (Nebula Studio)": "Photo credit: Jennifer Samtmann (Nebula Studio)",
+  "Crédit photo : {name}": "Photo credit: {name}",
   "Visuel à venir": "Visual coming soon",
   "Photo à ajouter": "Photo coming soon",
   "Horaire à confirmer": "Time TBC",

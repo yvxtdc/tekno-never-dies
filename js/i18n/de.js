@@ -720,6 +720,7 @@ const PAGES = {
   "La galerie sera alimentée après les prochains événements.": "Die Galerie wird nach den nächsten Events gefüllt.",
   "Photos à venir": "Fotos folgen",
   "Crédit photo : Jennifer Samtmann (Nebula Studio)": "Foto: Jennifer Samtmann (Nebula Studio)",
+  "Crédit photo : {name}": "Foto: {name}",
   "Visuel à venir": "Visual folgt",
   "Photo à ajouter": "Foto folgt",
   "Horaire à confirmer": "Uhrzeit folgt",

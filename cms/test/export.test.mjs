@@ -34,6 +34,22 @@ describe("import des contenus existants et export", () => {
     assert.equal(pending.data.hasChanges, false, "rien à mettre en ligne juste après l'import");
   });
 
+  test("texte alternatif et crédit de la médiathèque : exportés avec les photos (fiche et galerie)", async () => {
+    const eventPhoto = cms.db.get("SELECT ep.media_id AS id, e.slug FROM event_photos ep JOIN events e ON e.id = ep.event_id ORDER BY ep.id LIMIT 1");
+    const galleryPhoto = cms.db.get("SELECT media_id AS id FROM gallery_photos ORDER BY rowid LIMIT 1");
+    const saved = cms.db.all("SELECT id, alt, credit FROM media WHERE id IN (?, ?)", eventPhoto.id, galleryPhoto.id);
+    try {
+      for (const id of [eventPhoto.id, galleryPhoto.id]) cms.db.run("UPDATE media SET alt = ?, credit = ? WHERE id = ?", `Alt ${id}`, "Studio Test", id);
+      const data = buildSiteData(cms.db);
+      const photo = data.events.find((e) => e.slug === eventPhoto.slug).about.photos.find((p) => p.alt === `Alt ${eventPhoto.id}`);
+      assert.equal(photo?.credit, "Studio Test");
+      const galleryPhotos = data.GALLERY.flatMap((y) => y.events.flatMap((a) => a.photos));
+      assert.ok(galleryPhotos.some((p) => p.alt === `Alt ${galleryPhoto.id}` && p.credit === "Studio Test"));
+    } finally {
+      for (const m of saved) cms.db.run("UPDATE media SET alt = ?, credit = ? WHERE id = ?", m.alt, m.credit, m.id);
+    }
+  });
+
   test("line-up importé : artistes reliés, B2B découpés, nom d'affiche conservé", async () => {
     const v1 = cms.db.get("SELECT id FROM events WHERE slug = 'ice-boiler-v1-2025'");
     const ev = (await editor.get(`/api/events/${v1.id}`)).data;

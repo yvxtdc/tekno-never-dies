@@ -52,7 +52,7 @@ async function openDetail(id, onChange) {
     return toast(errorMessage(error), "error");
   }
   const alt = input({ value: m.alt, maxlength: 300, placeholder: "Ce que montre l'image (pour les lecteurs d'écran et le référencement)" });
-  const credit = input({ value: m.credit, maxlength: 120, placeholder: "Photo : …" });
+  const credit = input({ value: m.credit, maxlength: 120, placeholder: "Nom du ou de la photographe (ex. Studio Ryū)" });
   const name = input({ value: m.originalName, maxlength: 120 });
   const img = h("img", { class: "media-detail__img", src: m.previewUrl, alt: m.alt || "" });
   const usage = h("div");
@@ -105,7 +105,7 @@ async function openDetail(id, onChange) {
       h("div", {}, img, h("p", { class: "small muted", style: { marginTop: "8px" } }, `${m.width} × ${m.height} px · ${fileSize(m.size)} · ${m.mime} · ${m.storage === "repo" ? `déjà sur le site (${m.repoPath})` : "importée dans le CMS"} · ajoutée le ${formatDateTime(m.createdAt)}`)),
       h("div", { class: "stack" },
         field({ label: "Texte alternatif", control: alt, hint: "Décrivez l'image en une phrase. Laissez vide pour une image décorative." }),
-        field({ label: "Crédit", control: credit }),
+        field({ label: "Crédit", control: credit, hint: "Affiché sous les photos de la soirée et de la galerie : « Crédit photo : <nom> »." }),
         field({ label: "Nom", control: name }),
         h("h3", {}, "Utilisée dans"), usage,
         m.usage.length ? h("p", { class: "hint" }, "Une image utilisée ne peut pas être supprimée : remplacez-la ou retirez-la des fiches.") : null)),
