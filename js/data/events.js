@@ -93,7 +93,8 @@ export const EVENTS = [
         },
         {
           "src": "assets/img/cms/ice-boiler-010-b4402ff1f012-v1.webp",
-          "caption": "Le dancefloor d'ICE BOILER v1, avant la suite."
+          "caption": "Le dancefloor d'ICE BOILER v1, avant la suite.",
+          "credit": "Studio Ryū"
         }
       ]
     },
