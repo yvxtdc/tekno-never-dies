@@ -4,7 +4,7 @@ import { get, post, put, del } from "../lib/api.js";
 import { icon, pageHead, loadingState, errorState, emptyState, field, input, textarea, checkbox, toast, errorMessage, confirm, dialog, busy, sortableList, showFieldErrors, statusBadge } from "../lib/ui.js";
 import { tagInput, linksEditor, mediaSlot } from "../lib/widgets.js";
 import { isAdmin, can } from "../lib/session.js";
-import { scheduleChangesDialog, scheduledCounts, formatLocal, changeBadge } from "../lib/schedule.js";
+import { scheduleChangesDialog, scheduledCounts, formatLocal, changeBadge, visibilityButtons, loadPredicted } from "../lib/schedule.js";
 import { missionIconNode, catalogMissions, openMissionCatalog } from "../lib/mission-badges.js";
 import { openLayoutEditor, layoutPreview } from "./team-layout-editor.js";
 
@@ -91,7 +91,8 @@ export async function teamView(ctx, main) {
       layoutField,
       field({ label: "Présentation", control: bio, name: "bio", wide: true }),
       field({ label: "Détails de la carte", control: linksEditor({ values: m.extra.map((e) => ({ label: e.label, url: e.value })), labelPlaceholder: "Intitulé (ex. Pôle)", onChange: (v) => { m.extra = v.map((x) => ({ label: x.label, value: x.url })); } }), name: "extra", wide: true, hint: "Paires « intitulé : valeur » (ex. Pôle : Technique)." }),
-      h("div", { class: "field--wide" }, published));
+      h("div", { class: "field--wide stack" }, published,
+        !member || predicted ? null : visibilityButtons({ type: "team", id: member.id, name: member.name, isPublic: member.published, onDone: () => { d.close(); reload(); } })));
     // Les détails ne sont pas des adresses web : champ « valeur » en texte libre.
     form.querySelectorAll('input[type="url"]').forEach((el) => { el.type = "text"; el.placeholder = "Valeur"; });
     const ok = h("button", { type: "button", class: "btn btn--primary", hidden: Boolean(predicted) }, isNew ? "Ajouter" : "Enregistrer");
@@ -121,6 +122,7 @@ export async function teamView(ctx, main) {
       scheduleChangesDialog({
         type: "team", id: target.id, input: data,
         basis: predicted ? predicted.basis : { mode: "current", version: target.version },
+        replaceId: predicted?.replaceId || null,
         runAtLocal: predicted ? predicted.atLocal : null,
         title: isNew ? `Programmer l'affichage de ${target.name}` : `Programmer : ${target.name}`,
         onPredict: async (local) => {
@@ -166,4 +168,14 @@ export async function teamView(ctx, main) {
     pageHead({ title: "Équipe", subtitle: "Membres affichés sur la page « L'association », dans cet ordre.", actions: [h("button", { type: "button", class: "btn btn--primary", onclick: () => edit(null) }, icon("plus"), "Nouveau membre")] }),
     listBox);
   renderList();
+  // Ouverture directe (onglet Programmations, détail d'une programmation) : ?edit=… [&at=… | &change=…]
+  const target = members.find((x) => x.id === Number(ctx.query.get("edit")));
+  if (target) {
+    try {
+      const predicted = await loadPredicted("team", target.id, ctx.query);
+      edit(predicted ? predicted.entity : target, predicted);
+    } catch (error) {
+      toast(errorMessage(error), "error");
+    }
+  }
 }

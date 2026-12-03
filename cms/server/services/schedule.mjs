@@ -24,7 +24,7 @@
 import crypto from "node:crypto";
 import { now, fromJson } from "../db/index.mjs";
 import { HttpError, ValidationError, conflict, notFound, badRequest } from "../http/errors.mjs";
-import { TARGETS, SLOT_FIELDS, slotOf, exists, generationOf, pick, isPublic, equal, showValue, keyLabel, slotName } from "./schedule-targets.mjs";
+import { TARGETS, SLOT_FIELDS, slotOf, exists, generationOf, pick, isPublic, equal, showValue, keyLabel, slotName, entityName as nameOf } from "./schedule-targets.mjs";
 import * as events from "./events.mjs";
 import { comparable, changedKeys, getRevision, listRevisions } from "./audit.mjs";
 import { parisToUtc, utcToParis } from "./timeutil.mjs";
@@ -132,7 +132,7 @@ function publishedState(pub) {
 function serialize(db, row, { full = false } = {}) {
   const t = TARGETS[row.entity_type];
   const present = alive(db, row);
-  const entityName = present ? db.get(`SELECT ${t.nameColumn} AS n FROM ${t.table} WHERE id = ?`, row.entity_id).n : row.entity_label;
+  const entityName = present ? nameOf(db, row.entity_type, row.entity_id) : row.entity_label;
   const deps = row.depends_on.map((id) => db.get("SELECT id, status, run_at, summary FROM scheduled_changes WHERE id = ?", id)).filter(Boolean);
   const item = {
     id: row.id,
@@ -414,10 +414,36 @@ export function prepareChanges(db, { type, id, input, runAt, basis = {}, replace
     );
   }
   const dependsOn = computeDeps(db, type, id, changes, pos, real);
+  const albumChange = type === "event" && changes.find((c) => c.key === "galleryAlbumId" && c.to);
+  if (albumChange) {
+    const note = albumVisibilityNote(db, albumChange.to, runAt);
+    if (note) warnings.push(note);
+  }
   if (t.publicKey && !isPublic(type, real) && !changes.some((c) => c.key === t.publicKey) && !dependsOn.length) {
     warnings.push(`« ${t.name(real)} » n'est pas visible sur le site : cette modification n'y apparaîtra qu'une fois le contenu publié.`);
   }
   return { changes, dependsOn, warnings, real, summary: summarize(db, type, changes) };
+}
+
+/**
+ * Album choisi pour une soirée mais pas visible à cette date : « Voir les photos » n'apparaîtra qu'à sa
+ * publication (le site n'affiche jamais un album non publié : export/site-data.mjs). null si visible.
+ */
+export function albumVisibilityNote(db, albumId, at = now()) {
+  const album = db.get("SELECT title, published FROM gallery_albums WHERE id = ?", albumId);
+  if (!album || album.published) return null;
+  const planned = plannedVisibility(db, "album", albumId);
+  if (planned && planned.run_at <= at) return null;
+  return planned
+    ? `L'album « ${album.title} » sera publié le ${formatParis(planned.run_at)} (programmation n° ${planned.id}) : « Voir les photos » apparaîtra sur la fiche à ce moment-là.`
+    : `L'album « ${album.title} » n'est pas publié : « Voir les photos » n'apparaîtra sur la fiche qu'à sa publication (programmez-la depuis l'album).`;
+}
+
+/** Prochaine publication programmée (ouverte) d'un contenu invisible, ou null. */
+export function plannedVisibility(db, type, id) {
+  const t = TARGETS[type];
+  if (!t?.publicKey || !exists(db, type, id)) return null;
+  return keyChain(db, type, id, t.publicKey).find((r) => r.status === "pending" && t.isPublicValue(r.changes.find((c) => c.key === t.publicKey).to)) || null;
 }
 
 function summarize(db, type, changes) {
@@ -515,6 +541,32 @@ export function scheduleStatus(db, { id, action, runAt: runAtInput, user = null 
     const warnings = ambiguous ? ["Heure en double (passage à l'heure d'hiver) : la première, à l'heure d'été (UTC+2), est retenue."] : [];
     return { change: getChange(db, changeId), warnings };
   });
+}
+
+/**
+ * Publier ou masquer un contenu à une date (album, étape « Notre histoire », question, membre ; soirée :
+ * mise en ligne ou retrait). Même moteur qu'un formulaire : seule la clé de visibilité change, à partir
+ * de l'état prévu à cette date (programmations antérieures incluses).
+ */
+export function scheduleVisibility(db, { type, id, visible, runAt: runAtInput, user = null }) {
+  const t = target(type);
+  if (type === "event") return scheduleStatus(db, { id, action: visible ? "publish" : "unpublish", runAt: runAtInput, user });
+  if (!t.publicKey) throw badRequest(`${t.label} : pas de publication à programmer (toujours visible).`);
+  if (!exists(db, type, Number(id))) throw notFound(`${t.label} introuvable.`);
+  const { iso: runAt } = parseRunAt(runAtInput);
+  const real = t.load(db, Number(id));
+  const predicted = db.dryRun(() => {
+    simulate(db, runAt);
+    return t.load(db, Number(id));
+  });
+  if (t.isPublicValue(predicted[t.publicKey]) === Boolean(visible)) {
+    throw new ValidationError({ runAt: `« ${t.name(real)} » sera déjà ${visible ? "visible" : "masqué"} à cette date.` });
+  }
+  const input = { ...t.toInput(predicted), [t.publicKey]: Boolean(visible) };
+  const result = createChange(db, { type, id: Number(id), input, runAt: runAtInput, basis: { mode: "predicted", version: real.version, stamp: stamp(db, type, Number(id)) }, user });
+  // Libellé de l'opération dans les listes : « Publication sur le site » plutôt que le nom du champ.
+  db.run("UPDATE scheduled_changes SET summary = ? WHERE id = ?", visible ? "Publication sur le site" : "Retrait du site (masqué)", result.change.id);
+  return { ...result, change: getChange(db, result.change.id) };
 }
 
 /** Date affichée « Sera publiée le … » d'une soirée programmée : première mise en ligne programmée ouverte. */

@@ -7,13 +7,14 @@ import { pickMedia, dropzone, uploadFiles } from "../lib/widgets.js";
 import { createEditor } from "../lib/editor.js";
 import { formatDate } from "../lib/format.js";
 import { isAdmin } from "../lib/session.js";
+import { loadPredicted, editorScheduling, visibilityButtons, scheduledCounts, changeBadge } from "../lib/schedule.js";
 
 export async function galleryListView(ctx, main) {
   document.title = "Galerie photo — Administration TND";
   replace(main, loadingState());
-  let albums;
+  let albums, scheduled;
   try {
-    albums = await get("/api/albums");
+    [albums, scheduled] = await Promise.all([get("/api/albums"), scheduledCounts("album").catch(() => new Map())]);
   } catch (error) {
     return replace(main, errorState(error, () => galleryListView(ctx, main)));
   }
@@ -40,56 +41,69 @@ export async function galleryListView(ctx, main) {
     albums.length
       ? h("div", { class: "cards" }, albums.map((a) => h("a", { class: "entity-card", href: `/admin/gallery/${a.id}` },
           a.coverUrl ? h("img", { class: "entity-card__img", src: a.coverUrl, alt: "", loading: "lazy" }) : h("div", { class: "entity-card__img", "aria-hidden": "true" }),
-          h("div", { class: "entity-card__body" }, h("span", { class: "entity-card__title" }, a.title), h("span", { class: "small muted" }, `${formatDate(a.date)} · ${a.photoCount} photo(s)`), a.published ? statusBadge("published", "Publié") : statusBadge("draft", "Non publié")))))
+          h("div", { class: "entity-card__body" }, h("span", { class: "entity-card__title" }, a.title), h("span", { class: "small muted" }, `${formatDate(a.date)} · ${a.photoCount} photo(s)`), h("span", { class: "row", style: { gap: "6px" } }, a.published ? statusBadge("published", "Publié") : statusBadge("draft", "Non publié"), scheduled.get(a.id) ? changeBadge(scheduled.get(a.id)) : null),
+            scheduled.get(a.id) ? h("span", { class: "small muted" }, scheduled.get(a.id).summary) : null))))
       : emptyState("Aucun album", "Créez un album pour la dernière soirée et ajoutez-y les photos.", h("button", { type: "button", class: "btn btn--primary", onclick: create }, icon("plus"), "Nouvel album")));
 }
 
+/**
+ * Un album : titre, date, adresse, publication et photos (ordre compris) s'enregistrent ensemble avec
+ * « Enregistrer », ou se programment à une date avec « Programmer… » (lib/schedule.js, même moteur que
+ * les soirées). « Publier / Masquer à une date… » : seule la visibilité change. ?at=… / ?change=… :
+ * formulaire préparé sur l'état prévu à une date (programmation à préparer ou à modifier).
+ */
 export async function albumView(ctx, main) {
   replace(main, loadingState());
-  let album;
+  const id = Number(ctx.params.id);
+  let album, predicted;
   try {
-    album = await get(`/api/albums/${Number(ctx.params.id)}`);
+    predicted = await loadPredicted("album", id, ctx.query);
+    album = await get(`/api/albums/${id}`);
   } catch (error) {
     return replace(main, errorState(error, () => albumView(ctx, main)));
   }
+  // État prévu : champs et photos de cette date (les images affichées viennent de la médiathèque).
+  const shown = predicted ? predicted.entity : album;
   document.title = `${album.title} — Galerie — Administration TND`;
-  const m = { version: album.version, title: album.title, slug: album.slug, date: album.date, published: album.published };
+  const m = { version: album.version, title: shown.title, slug: shown.slug, date: shown.date, published: shown.published, photoIds: [...shown.photoIds] };
+  const mediaById = new Map([...album.photos, ...(predicted?.entity.photos || [])].map((p) => [p.media.id, p.media]));
+  const toPayload = (x) => ({ version: x.version, title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: x.photoIds });
+  const path = `/admin/gallery/${id}`;
+  let sched = null;
   const ed = createEditor({
-    model: m,
+    model: m, toPayload,
+    savedLabel: predicted ? "État prévu (rien à programmer)" : undefined,
+    onSubmit: predicted ? () => sched.schedule() : null,
     onSave: async (data) => {
-      const saved = await put(`/api/albums/${album.id}`, data);
+      const saved = await put(`/api/albums/${id}`, data);
       m.version = saved.version;
-      toast("Album enregistré.");
+      toast(saved.published ? "Album enregistré : il sera sur la page Galerie après la mise en ligne." : "Album enregistré (non publié : invisible sur le site).");
       return saved;
     }
   });
-  let photos = album.photos.map((p) => p.media);
   const grid = h("div");
   const uploads = h("div", { class: "uploads" });
-  const savePhotos = async (next, message) => {
-    try {
-      const saved = await put(`/api/albums/${album.id}/photos`, { mediaIds: next.map((p) => p.id) });
-      photos = saved.photos.map((p) => p.media);
-      m.version = saved.version;
-      ed.markSaved();
-      renderGrid();
-      if (message) toast(message);
-    } catch (error) {
-      toast(errorMessage(error), "error");
-    }
+  /** Photos modifiées dans le formulaire : enregistrées (ou programmées) avec le reste de l'album. */
+  const setPhotos = (ids, message) => {
+    m.photoIds = ids;
+    ed.touch();
+    renderGrid();
+    if (message) toast(message);
   };
   let dragFrom = null;
   const renderGrid = () => {
     clear(grid);
-    if (!photos.length) return grid.append(emptyState("Album vide", "Importez des photos ou choisissez-les dans la médiathèque."));
+    if (!m.photoIds.length) return grid.append(emptyState("Album vide", "Importez des photos ou choisissez-les dans la médiathèque."));
     const list = h("ul", { class: "photo-grid", style: { listStyle: "none", padding: 0, margin: 0 } });
+    const photos = m.photoIds.map((mid) => mediaById.get(mid) || { id: mid, thumbUrl: `/api/media/${mid}/thumb`, alt: "" });
     photos.forEach((p, i) => {
+      const move = (to) => { const n = [...m.photoIds]; [n[to], n[i]] = [n[i], n[to]]; setPhotos(n); };
       const li = h("li", { class: "photo-tile", draggable: "true" },
         h("img", { src: p.thumbUrl, alt: p.alt || `Photo ${i + 1}`, loading: "lazy" }),
         h("div", { class: "photo-tile__tools" },
-          h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Avancer la photo ${i + 1}`, disabled: i === 0, onclick: () => { const n = [...photos]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; savePhotos(n); } }, icon("up")),
-          h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Retirer la photo ${i + 1} de l'album`, onclick: async () => { if (await confirm({ title: "Retirer la photo ?", message: "Elle reste dans la médiathèque.", confirmLabel: "Retirer" })) savePhotos(photos.filter((_, j) => j !== i), "Photo retirée de l'album."); } }, icon("trash")),
-          h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Reculer la photo ${i + 1}`, disabled: i === photos.length - 1, onclick: () => { const n = [...photos]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; savePhotos(n); } }, icon("down"))));
+          h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Avancer la photo ${i + 1}`, disabled: i === 0, onclick: () => move(i - 1) }, icon("up")),
+          h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Retirer la photo ${i + 1} de l'album`, onclick: () => setPhotos(m.photoIds.filter((_, j) => j !== i), "Photo retirée (elle reste dans la médiathèque). Enregistrez l'album.") }, icon("trash")),
+          h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Reculer la photo ${i + 1}`, disabled: i === photos.length - 1, onclick: () => move(i + 1) }, icon("down"))));
       li.addEventListener("dragstart", (e) => { dragFrom = i; li.classList.add("is-dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); });
       li.addEventListener("dragend", () => li.classList.remove("is-dragging"));
       li.addEventListener("dragover", (e) => { if (dragFrom !== null) { e.preventDefault(); li.classList.add("is-drop-target"); } });
@@ -98,45 +112,70 @@ export async function albumView(ctx, main) {
         e.preventDefault();
         li.classList.remove("is-drop-target");
         if (dragFrom === null || dragFrom === i) return;
-        const n = [...photos];
+        const n = [...m.photoIds];
         const [x] = n.splice(dragFrom, 1);
         n.splice(i, 0, x);
         dragFrom = null;
-        savePhotos(n);
+        setPhotos(n);
       });
       list.append(li);
     });
     grid.append(h("p", { class: "small muted" }, `${photos.length} photo(s). Glissez les photos pour changer l'ordre (ou utilisez les flèches).`), list);
   };
   const addPhotos = (media) => {
-    const known = new Set(photos.map((p) => p.id));
-    const fresh = media.filter((x) => !known.has(x.id));
-    if (fresh.length) savePhotos([...photos, ...fresh], `${fresh.length} photo(s) ajoutée(s).`);
+    for (const x of media) mediaById.set(x.id, x);
+    const fresh = media.filter((x) => !m.photoIds.includes(x.id));
+    if (fresh.length) setPhotos([...m.photoIds, ...fresh.map((x) => x.id)], `${fresh.length} photo(s) ajoutée(s) : enregistrez (ou programmez) l'album.`);
   };
   const published = checkbox("Album publié (visible sur la page Galerie après la mise en ligne)", { checked: m.published });
   ed.bind("published", published.input);
+  const visibility = predicted ? null : visibilityButtons({ type: "album", id, name: () => m.title, isPublic: album.published, onDone: () => navigate(path, { replace: true, force: true }) });
   append(ed.form, [ed.errors,
     h("section", { class: "card" }, h("div", { class: "fields fields--3" },
       field({ label: "Titre", control: ed.bind("title", input({ value: m.title, maxlength: 120 })), name: "title", required: true }),
       field({ label: "Date", control: ed.bind("date", input({ type: "date", value: m.date })), name: "date", required: true }),
       field({ label: "Identifiant (ancre galerie.html#…)", control: ed.bind("slug", input({ value: m.slug, maxlength: 80 })), name: "slug" }),
-      h("div", { class: "field--wide" }, published),
-      album.events.length ? h("p", { class: "hint field--wide" }, "Lié aux soirées : ", album.events.map((e, i) => [i ? ", " : "", h("a", { href: `/admin/events/${e.id}` }, e.title)])) : h("p", { class: "hint field--wide" }, "Pour afficher « Voir les photos » sur une fiche, choisissez cet album dans la soirée."))),
+      h("div", { class: "field--wide stack" }, published, visibility,
+        h("p", { class: "hint" }, "Publier tout de suite : cochez puis « Enregistrer ». À une date : « Publier à une date… » (rien d'autre ne change) ou « Programmer… » (avec les autres modifications du formulaire).")),
+      album.events.length ? h("p", { class: "hint field--wide" }, "Lié aux soirées : ", album.events.map((e, i) => [i ? ", " : "", h("a", { href: `/admin/events/${e.id}` }, e.title)]), ". « Voir les photos » apparaît sur leur fiche quand l'album est publié.") : h("p", { class: "hint field--wide" }, "Pour afficher « Voir les photos » sur une fiche, choisissez cet album dans la soirée (même avant de le publier : le lien apparaîtra à sa publication)."))),
+    h("section", { class: "card", "aria-labelledby": "album-photos" }, h("div", { class: "card__head" }, h("h2", { id: "album-photos" }, "Photos"), h("p", {}, "Ajouts, retraits et ordre s'enregistrent (ou se programment) avec l'album.")),
+      photoInfoReminder(album),
+      predicted ? null : dropzone({ onFiles: async (files) => addPhotos(await uploadFiles(files, uploads)), label: "Glissez les photos de la soirée ici ou" }), uploads,
+      h("div", { style: { marginTop: "16px" } }, grid)),
+    // Barre d'enregistrement en dernier : elle ne passe jamais devant une section qui la suit.
     ed.bar]);
+  sched = editorScheduling({ ed, type: "album", id, model: m, toPayload, predicted, path });
+  if (sched.banner) ed.form.prepend(sched.banner);
+  const side = h("div", { class: "split__side" }, sched.cards);
   replace(main,
     pageHead({ title: album.title, breadcrumb: [["Galerie photo", "/admin/gallery"], [album.title]],
       actions: [
-        h("button", { type: "button", class: "btn", onclick: async () => { const picked = await pickMedia({ title: "Ajouter des photos", multiple: true }); if (picked?.length) addPhotos(picked); } }, icon("image"), "Depuis la médiathèque"),
-        isAdmin() ? h("button", { type: "button", class: "btn btn--danger", onclick: async () => {
-          if (!(await confirm({ title: "Supprimer l'album ?", message: "Les photos restent dans la médiathèque. L'album disparaîtra de la galerie à la prochaine mise en ligne.", confirmLabel: "Supprimer l'album", danger: true }))) return;
-          try { await del(`/api/albums/${album.id}`); toast("Album supprimé."); navigate("/admin/gallery", { force: true }); } catch (error) { toast(errorMessage(error), "error"); }
+        predicted ? null : h("button", { type: "button", class: "btn", onclick: async () => { const picked = await pickMedia({ title: "Ajouter des photos", multiple: true }); if (picked?.length) addPhotos(picked); } }, icon("image"), "Depuis la médiathèque"),
+        isAdmin() && !predicted ? h("button", { type: "button", class: "btn btn--danger", onclick: async () => {
+          if (!(await confirm({ title: "Supprimer l'album ?", message: "Les photos restent dans la médiathèque. L'album disparaîtra de la galerie à la prochaine mise en ligne ; ses programmations sont abandonnées.", confirmLabel: "Supprimer l'album", danger: true }))) return;
+          try { await del(`/api/albums/${id}`); toast("Album supprimé."); navigate("/admin/gallery", { force: true }); } catch (error) { toast(errorMessage(error), "error"); }
         } }, icon("trash"), "Supprimer") : null
       ].filter(Boolean) }),
-    ed.form,
-    h("section", { class: "card", style: { marginTop: "16px" } }, h("div", { class: "card__head" }, h("h2", {}, "Photos")),
-      dropzone({ onFiles: async (files) => addPhotos(await uploadFiles(files, uploads)), label: "Glissez les photos de la soirée ici ou" }), uploads,
-      h("div", { style: { marginTop: "16px" } }, grid)));
+    h("div", { class: "split split--form" }, ed.form, side));
   renderGrid();
   ed.touch();
   return { isDirty: ed.isDirty };
+}
+
+/**
+ * Rappel : photos de l'album (enregistrées) sans crédit ou sans texte alternatif, avec un lien vers la
+ * médiathèque filtrée sur l'album, où « Sélectionner » permet de les saisir une seule fois pour toutes.
+ */
+function photoInfoReminder(album) {
+  const photos = album.photos.map((p) => p.media);
+  const noCredit = photos.filter((m) => !m.credit).length;
+  const noAlt = photos.filter((m) => !m.alt).length;
+  if (!noCredit && !noAlt) return photos.length ? h("p", { class: "small", style: { color: "var(--green)" } }, "✓ Toutes les photos ont un crédit et un texte alternatif.") : null;
+  const link = (usage, text) => h("a", { href: `/admin/media?album=${album.id}&usage=${usage}` }, text);
+  return h("div", { class: "form-errors", style: { borderColor: "rgba(255, 197, 96, .6)", background: "rgba(255, 197, 96, .08)" }, role: "status" },
+    h("strong", {}, "À compléter avant la mise en ligne de l'album"),
+    h("ul", {},
+      noCredit ? h("li", {}, `${noCredit} photo(s) sans crédit (photographe) — `, link("nocredit", "compléter dans la médiathèque")) : null,
+      noAlt ? h("li", {}, `${noAlt} photo(s) sans texte alternatif — `, link("noalt", "compléter dans la médiathèque")) : null),
+    h("p", { class: "small muted", style: { margin: "6px 0 0" } }, "Dans la médiathèque : « Sélectionner », « Les N résultats », puis « Modifier la sélection… » pour saisir le crédit une seule fois."));
 }

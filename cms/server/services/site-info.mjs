@@ -8,6 +8,7 @@
 import { now } from "../db/index.mjs";
 import { conflict, notFound } from "../http/errors.mjs";
 import { Validator } from "./validation.mjs";
+import { saveRevision } from "./audit.mjs";
 
 const row = (db) => {
   const r = db.get("SELECT * FROM site_info WHERE id = 1");
@@ -70,7 +71,8 @@ function validate(input) {
   return data;
 }
 
-export function updateSiteInfo(db, input, user) {
+/** origin / changeId : version de l'historique (saisie, programmation n°…, restauration). */
+export function updateSiteInfo(db, input, user, { origin = "manual", changeId = null } = {}) {
   const current = row(db);
   if (input.version !== undefined && Number(input.version) !== current.version) {
     throw conflict("Ces infos ont été modifiées entre-temps. Rechargez la page.", { stale: true });
@@ -82,7 +84,9 @@ export function updateSiteInfo(db, input, user) {
     d.email, d.phone, d.instagram, d.street, d.postal_code, d.city, d.publisher_name, d.publisher_role,
     d.host_name, d.host_address, d.host_url, user?.id ?? null, now()
   );
-  return getSiteInfo(db);
+  const info = getSiteInfo(db);
+  saveRevision(db, "association", 1, info.version, info, user?.id, { origin, changeId });
+  return info;
 }
 
 /** Import initial (js/data/association.js) : remplace les valeurs de départ, sans contrôle de version. */

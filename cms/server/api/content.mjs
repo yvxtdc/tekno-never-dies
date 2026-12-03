@@ -183,7 +183,7 @@ export function registerContentRoutes(router, { config, db }) {
   /* ---------- Infos de l'association (mentions légales : administrateurs seulement) ---------- */
   router.get("/api/site-info", () => siteInfo.getSiteInfo(db), READ);
   router.put("/api/site-info", async (ctx) => {
-    const info = siteInfo.updateSiteInfo(db, await readJson(ctx.req), ctx.user);
+    const info = saveMerged(db, "association", 1, await readJson(ctx.req), (input) => siteInfo.updateSiteInfo(db, input, ctx.user));
     audit(db, ctx.actor, "site-info.update", "site_info", 1, "Infos de l'association modifiées");
     return info;
   }, { perm: "settings.manage" });
@@ -196,12 +196,13 @@ export function registerContentRoutes(router, { config, db }) {
     return item;
   }, { ...WRITE, status: 201 });
   router.put("/api/timeline/:id", async (ctx) => {
-    const item = timeline.updateTimelineItem(db, ctx.params.id, await readJson(ctx.req), ctx.user);
+    const item = saveMerged(db, "timeline", ctx.params.id, await readJson(ctx.req), (input) => timeline.updateTimelineItem(db, ctx.params.id, input, ctx.user));
     audit(db, ctx.actor, "timeline.update", "timeline", item.id, item.title);
     return item;
   }, WRITE);
   router.delete("/api/timeline/:id", (ctx) => {
     const item = timeline.deleteTimelineItem(db, ctx.params.id);
+    orphanChanges(db, "timeline", item.id, ctx.user);
     audit(db, ctx.actor, "timeline.delete", "timeline", item.id, item.title);
     return { ok: true };
   }, DELETE);
@@ -235,23 +236,24 @@ export function registerContentRoutes(router, { config, db }) {
   /* ---------- Galerie ---------- */
   router.get("/api/albums", () => gallery.listAlbums(db), READ);
   router.post("/api/albums", async (ctx) => {
-    const a = gallery.createAlbum(db, await readJson(ctx.req));
+    const a = gallery.createAlbum(db, await readJson(ctx.req), ctx.user);
     audit(db, ctx.actor, "album.create", "album", a.id, a.title);
     return a;
   }, { ...WRITE, status: 201 });
   router.get("/api/albums/:id", (ctx) => gallery.getAlbum(db, ctx.params.id), READ);
   router.put("/api/albums/:id", async (ctx) => {
-    const a = gallery.updateAlbum(db, ctx.params.id, await readJson(ctx.req));
+    const a = saveMerged(db, "album", ctx.params.id, await readJson(ctx.req), (input) => gallery.updateAlbum(db, ctx.params.id, input, ctx.user));
     audit(db, ctx.actor, "album.update", "album", a.id, a.title);
     return a;
   }, WRITE);
   router.put("/api/albums/:id/photos", async (ctx) => {
-    const a = gallery.setAlbumPhotos(db, ctx.params.id, (await readJson(ctx.req)).mediaIds);
+    const a = gallery.setAlbumPhotos(db, ctx.params.id, (await readJson(ctx.req)).mediaIds, ctx.user);
     audit(db, ctx.actor, "album.photos", "album", a.id, `${a.title} : ${a.photos.length} photo(s)`);
     return a;
   }, WRITE);
   router.delete("/api/albums/:id", (ctx) => {
     const a = gallery.deleteAlbum(db, ctx.params.id);
+    orphanChanges(db, "album", a.id, ctx.user);
     audit(db, ctx.actor, "album.delete", "album", a.id, a.title);
     return { ok: true };
   }, DELETE);

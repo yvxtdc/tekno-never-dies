@@ -70,7 +70,7 @@ export function createTimelineItem(db, input, user) {
   return item;
 }
 
-export function updateTimelineItem(db, id, input, user) {
+export function updateTimelineItem(db, id, input, user, { origin = "manual", changeId = null } = {}) {
   const current = getTimelineItem(db, id);
   if (input.version !== undefined && Number(input.version) !== current.version) throw conflict("Cette étape a été modifiée entre-temps. Rechargez la page.", { stale: true });
   const d = validate(db, input);
@@ -79,7 +79,7 @@ export function updateTimelineItem(db, id, input, user) {
     d.date, d.date_precision, d.title, d.text, d.visual, d.media_id, d.published, now(), id
   );
   const item = getTimelineItem(db, id);
-  saveRevision(db, "timeline", id, item.version, item, user?.id);
+  saveRevision(db, "timeline", id, item.version, item, user?.id, { origin, changeId });
   return item;
 }
 

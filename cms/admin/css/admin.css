@@ -303,12 +303,18 @@ a.stat:hover { border-color: var(--lav); }
 .mission-option:disabled { opacity: .45; cursor: not-allowed; }
 .mission-option[hidden], .mission-catalog__group[hidden] { display: none; }
 
-/* Barre d'enregistrement collante */
+/* Barre d'enregistrement collante, en bas de son formulaire. Sans marge négative sous elle : le contenu
+   qui suit le formulaire (photos d'un album, cartes de suivi sur téléphone…) ne passe plus dessous. La
+   marge basse de la page est réduite quand elle contient la barre (sinon 120 px de vide sous la barre). */
 .savebar {
-  position: sticky; bottom: 0; z-index: 20; margin: 20px calc(-1 * clamp(16px, 3vw, 40px)) -120px; padding: 12px clamp(16px, 3vw, 40px);
+  position: sticky; bottom: 0; z-index: 20; margin: 20px calc(-1 * clamp(16px, 3vw, 40px)) 0; padding: 12px clamp(16px, 3vw, 40px);
   background: rgba(11, 7, 34, .94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 }
+.main:has(.savebar) { padding-bottom: 24px; }
+/* Fiche à deux colonnes (ordinateur) : la barre s'étend jusqu'au bord gauche de la page mais s'arrête au
+   bord de la colonne du formulaire, sans mordre sur la colonne de droite (Publication, Suivi…). */
+@media (min-width: 1181px) { .split > form > .savebar, .split > .stack > .savebar { margin-right: 0; padding-right: 0; } }
 .savebar__state { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
 /* Téléphone : barre compacte (état sur une petite ligne, boutons sur une seule ligne, « Enregistrer »
    le plus large), au-dessus de la barre d'accueil de l'iPhone. */
@@ -375,6 +381,11 @@ table.table { width: 100%; border-collapse: collapse; }
   .table--stack td:not([data-label]):not(.title-col) { align-self: center; }
 }
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.pagination__pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.pagination__num { min-width: 36px; padding-inline: 8px; }
+.pagination__num.is-current { background: var(--gradient); border-color: transparent; color: #fff; cursor: default; }
+.pagination__gap { padding: 0 4px; color: var(--faint); }
+@media (max-width: 600px) { .pagination__word { display: none; } .pagination__num { min-width: 34px; } }
 .state { text-align: center; padding: 44px 20px; color: var(--muted); }
 .state h2 { color: #fff; margin-bottom: 6px; }
 .state .btn { margin-top: 14px; }
@@ -483,6 +494,40 @@ table.table { width: 100%; border-collapse: collapse; }
 .media-tile__flags span { background: rgba(0, 0, 0, .7); border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; }
 .media-tile__check { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; background: var(--lav); display: none; place-items: center; font-weight: 700; }
 .media-tile[aria-pressed="true"] .media-tile__check { display: grid; }
+/* Pastille « Sans crédit » (photographe à renseigner) : couleur distincte de « Sans alt » */
+.media-tile__flags span.is-credit { background: rgba(255, 197, 96, .9); color: #1b1235; }
+.media-tile__credit { font-size: 11px; color: var(--lav-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Sélection multiple (médiathèque) : un cercle sur chaque image, coché quand elle est sélectionnée */
+.media-tile.is-selecting .media-tile__check { display: none; }
+.media-tile__select {
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; color: #fff;
+  border: 2px solid #fff; background: rgba(0, 0, 0, .45); box-shadow: 0 1px 6px rgba(0, 0, 0, .5);
+}
+.media-tile.is-selecting[aria-pressed="true"] { border-color: var(--lav); box-shadow: 0 0 0 3px rgba(149, 106, 255, .6); }
+.media-tile.is-selecting[aria-pressed="true"] .media-tile__select { background: var(--lav); border-color: var(--lav); }
+.media-tile.is-selecting[aria-pressed="true"] img { opacity: .75; }
+.selectbar {
+  position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  margin: 16px calc(-1 * clamp(16px, 3vw, 40px)) 0; padding: 10px clamp(16px, 3vw, 40px) calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(11, 7, 34, .96); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--lav);
+}
+.selectbar[hidden] { display: none; }
+/* Pastilles : jamais sous le cercle de sélection ; chaque pastille reste sur une ligne */
+.media-tile__flags { flex-wrap: wrap; right: 6px; }
+.media-tile__flags span { white-space: nowrap; }
+.media-tile.is-selecting .media-tile__flags { right: 42px; }
+/* Fenêtre d'une image sur téléphone : photo plus basse pour voir les champs, boutons en grille régulière */
+@media (max-width: 600px) {
+  .media-detail__img { max-height: 30vh; }
+  .media-detail + * { margin-top: 0; }
+  dialog.dialog .dialog__foot:has(.media-nav) { display: grid; grid-template-columns: 1fr 1fr; }
+  dialog.dialog .dialog__foot:has(.media-nav) > .spacer { display: none; }
+  dialog.dialog .dialog__foot:has(.media-nav) > .media-nav { grid-column: 1 / -1; text-align: center; }
+  dialog.dialog .dialog__foot:has(.media-nav) > .btn--primary { grid-column: 1 / -1; }
+}
+.selectbar__count { font-size: 14px; }
+@media (max-width: 600px) { .selectbar .actions { width: 100%; } .selectbar .btn--primary { flex: 1 1 100%; } }
 .media-detail { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; }
 .media-detail__img { width: 100%; max-height: 60vh; object-fit: contain; background: repeating-conic-gradient(#1c1350 0% 25%, #150d3b 0% 50%) 50% / 20px 20px; border-radius: var(--radius-sm); }
 @media (max-width: 760px) { .media-detail { grid-template-columns: 1fr; } }

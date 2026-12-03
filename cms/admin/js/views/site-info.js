@@ -4,10 +4,12 @@
  * conditions : tools/sync-infos.mjs). Modification réservée aux administrateurs (settings.manage) ;
  * lecture seule pour les éditeurs. Service : server/services/site-info.mjs.
  */
-import { h, replace } from "../lib/dom.js";
+import { h, replace, append } from "../lib/dom.js";
 import { get, put } from "../lib/api.js";
-import { pageHead, loadingState, errorState, field, input, toast, errorMessage, busy, showFieldErrors } from "../lib/ui.js";
+import { pageHead, loadingState, errorState, field, input, toast } from "../lib/ui.js";
 import { can } from "../lib/session.js";
+import { createEditor } from "../lib/editor.js";
+import { loadPredicted, editorScheduling } from "../lib/schedule.js";
 
 const GROUPS = [
   ["Coordonnées", "Menu, pied de page, page Contact, pages légales.", [
@@ -31,45 +33,55 @@ const GROUPS = [
   ]]
 ];
 
+/**
+ * Comme les autres fiches : « Enregistrer » ou « Programmer… » (changement de coordonnées, d'hébergeur…
+ * à une date), état prévu (?at=… / ?change=…), cartes Programmations et Historique. Programmer est réservé
+ * aux administrateurs, comme modifier (vérifié par le serveur).
+ */
 export async function siteInfoView(ctx, main) {
   document.title = "Infos de l'association — Administration TND";
   replace(main, loadingState());
-  let info;
+  const editable = can("settings.manage");
+  let info, predicted = null;
   try {
-    info = await get("/api/site-info");
+    if (editable) predicted = await loadPredicted("association", 1, ctx.query);
+    info = predicted ? predicted.entity : await get("/api/site-info");
   } catch (error) {
     return replace(main, errorState(error, () => siteInfoView(ctx, main)));
   }
-  const editable = can("settings.manage");
-  const controls = {};
-  const form = h("form", { class: "stack", novalidate: true },
-    editable ? null : h("p", { class: "card small" }, "Lecture seule : seuls les administrateurs peuvent modifier ces infos (elles figurent dans les mentions légales)."),
-    GROUPS.map(([title, where, fields]) => h("section", { class: "card stack" },
-      h("div", {}, h("h2", { style: { margin: 0 } }, title), h("p", { class: "hint", style: { margin: "4px 0 0" } }, where)),
-      h("div", { class: "fields fields--2" }, fields.map(([name, label, attrs, hint]) => {
-        controls[name] = input({ ...attrs, value: info[name] ?? "", disabled: !editable, autocomplete: "off" });
-        return field({ label, control: controls[name], name, hint, required: attrs.required });
-      })))));
-  const save = h("button", { type: "submit", class: "btn btn--primary", hidden: !editable }, "Enregistrer");
-  form.append(h("div", { class: "actions" }, save,
-    h("span", { class: "small muted" }, "Visible sur le site après la mise en ligne. Fonction et adresse de l'hébergeur : traductions dans ", h("a", { href: "/admin/translations" }, "Traductions"), ".")));
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!editable) return;
-    busy(save, async () => {
-      const data = Object.fromEntries(Object.entries(controls).map(([name, control]) => [name, control.value]));
-      try {
-        info = await put("/api/site-info", { ...data, version: info.version });
-        for (const [name, control] of Object.entries(controls)) control.value = info[name] ?? "";
-        showFieldErrors(form, {});
-        toast("Infos enregistrées.");
-      } catch (error) {
-        if (error.status === 422) showFieldErrors(form, error.fields);
-        else toast(errorMessage(error), "error");
-      }
-    });
+  const names = GROUPS.flatMap(([, , fields]) => fields.map(([name]) => name));
+  const m = Object.fromEntries([["version", info.version], ...names.map((name) => [name, info[name] ?? ""])]);
+  const toPayload = (x) => ({ ...x });
+  let sched = null;
+  const ed = createEditor({
+    model: m, toPayload,
+    savedLabel: predicted ? "État prévu (rien à programmer)" : undefined,
+    onSubmit: predicted ? () => sched.schedule() : null,
+    onSave: async (data) => {
+      const saved = await put("/api/site-info", data);
+      m.version = saved.version;
+      toast("Infos enregistrées : visibles sur le site après la mise en ligne.");
+      return saved;
+    }
   });
+  append(ed.form, [
+    ed.errors,
+    editable ? null : h("p", { class: "card small" }, "Lecture seule : seuls les administrateurs peuvent modifier ces infos (elles figurent dans les mentions légales)."),
+    ...GROUPS.map(([title, where, fields]) => h("section", { class: "card stack" },
+      h("div", {}, h("h2", { style: { margin: 0 } }, title), h("p", { class: "hint", style: { margin: "4px 0 0" } }, where)),
+      h("div", { class: "fields fields--2" }, fields.map(([name, label, attrs, hint]) =>
+        field({ label, control: ed.bind(name, input({ ...attrs, value: m[name], disabled: !editable, autocomplete: "off" })), name, hint, required: attrs.required }))))),
+    h("p", { class: "small muted" }, "Visible sur le site après la mise en ligne. Fonction et adresse de l'hébergeur : traductions dans ", h("a", { href: "/admin/translations" }, "Traductions"), "."),
+    editable ? ed.bar : null]);
+  const side = h("div", { class: "split__side" });
+  if (editable) {
+    sched = editorScheduling({ ed, type: "association", id: 1, model: m, toPayload, predicted, path: "/admin/association" });
+    if (sched.banner) ed.form.prepend(sched.banner);
+    side.append(...sched.cards);
+  }
   replace(main,
     pageHead({ title: "Infos de l'association", subtitle: "Coordonnées, siège, responsable de publication et hébergeur : écrits partout sur le site, pages légales comprises." }),
-    form);
+    h("div", { class: "split split--form" }, ed.form, side));
+  ed.touch();
+  return { isDirty: ed.isDirty };
 }

@@ -100,6 +100,91 @@ describe("médiathèque", () => {
     assert.ok((await editor.get("/api/media?usage=unused")).data.items.some((x) => x.id === m.id));
     assert.ok(!(await editor.get("/api/media?usage=noalt")).data.items.some((x) => x.id === m.id));
   });
+
+  test("crédits : pastille et filtre « Sans crédit » (affiches exemptées), filtre par album, sélection de tous les résultats", async () => {
+    const up = async (r, name) => (await editor.upload("/api/media", await testImage({ color: { r, g: 120, b: 7 } }), name)).data.media;
+    const [p1, p2, flyer] = [await up(201, "p1.png"), await up(202, "p2.png"), await up(203, "affiche.png")];
+    const ev = (await editor.post("/api/events", eventInput({ title: "Soirée crédits", flyerMediaId: flyer.id }))).data;
+    const album = (await editor.post("/api/albums", { title: "Album crédits", date: "2030-01-01", photoIds: [p1.id, p2.id] })).data;
+    const list = (await editor.get("/api/media?usage=nocredit&pageSize=200")).data.items;
+    assert.ok(list.some((x) => x.id === p1.id && x.needsCredit), "photo importée sans crédit : signalée");
+    assert.ok(!list.some((x) => x.id === flyer.id), "affiche : pas de crédit demandé");
+    const inAlbum = (await editor.get(`/api/media?album=${album.id}`)).data;
+    assert.deepEqual(inAlbum.items.map((x) => x.id).sort(), [p1.id, p2.id].sort());
+    assert.deepEqual((await editor.get(`/api/media/ids?album=${album.id}&usage=nocredit`)).data.ids.sort(), [p1.id, p2.id].sort());
+    assert.ok(ev.id);
+  });
+
+  test("modification groupée : seuls les champs envoyés changent, sur toutes les images ; droits et validation", async () => {
+    const up = async (r, name) => (await editor.upload("/api/media", await testImage({ color: { r, g: 9, b: 210 } }), name)).data.media;
+    const a = await up(211, "a.png"), b = await up(212, "b.png");
+    await editor.put(`/api/media/${a.id}`, { alt: "Alt propre à A" });
+    // Crédit seul : le texte alternatif de chaque image est conservé.
+    const res = await editor.post("/api/media/bulk", { ids: [a.id, b.id], credit: "Studio Ryū" });
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    assert.equal(res.data.updated, 2);
+    const get = async (id) => (await editor.get(`/api/media/${id}`)).data;
+    assert.deepEqual([(await get(a.id)).credit, (await get(a.id)).alt], ["Studio Ryū", "Alt propre à A"]);
+    assert.deepEqual([(await get(b.id)).credit, (await get(b.id)).alt], ["Studio Ryū", ""]);
+    // Avant d'écrire : nombre de valeurs déjà saisies, différentes, qui seraient remplacées.
+    const preview = await editor.post("/api/media/bulk", { ids: [a.id, b.id], credit: "Autre studio", alt: "Le public de la soirée", preview: true });
+    assert.deepEqual(preview.data.overwrite, { alt: 1, credit: 2 });
+    assert.equal((await get(a.id)).credit, "Studio Ryū", "aperçu : rien n'est écrit");
+    // Texte alternatif seul : le crédit est conservé.
+    await editor.post("/api/media/bulk", { ids: [a.id, b.id], alt: "Le public de la soirée" });
+    assert.deepEqual([(await get(b.id)).credit, (await get(b.id)).alt], ["Studio Ryū", "Le public de la soirée"]);
+    assert.ok((await get(a.id)).publishedSize > 0, "poids publié (WebP) donné à côté de l'original");
+    // Rien à appliquer, image inconnue (tout ou rien), sans session.
+    assert.equal((await editor.post("/api/media/bulk", { ids: [a.id] })).status, 400);
+    assert.equal((await editor.post("/api/media/bulk", { ids: [a.id, 999999], credit: "X" })).status, 404);
+    assert.equal((await get(a.id)).credit, "Studio Ryū", "aucune image modifiée quand une seule est introuvable");
+    assert.equal((await cms.client().post("/api/media/bulk", { ids: [a.id], credit: "X" })).status, 401);
+  });
+
+  test("rappels : contrôles d'une soirée et suivi des soirées signalent les photos sans crédit ni texte alternatif", async () => {
+    const up = async (r, name) => (await editor.upload("/api/media", await testImage({ color: { r, g: 50, b: 50 } }), name)).data.media;
+    const photo = await up(221, "soiree.png");
+    const albumPhoto = await up(222, "album.png");
+    const album = (await editor.post("/api/albums", { title: "Album rappel", date: "2020-01-02", photoIds: [albumPhoto.id] })).data;
+    const ev = (await editor.post("/api/events", eventInput({ title: "Soirée rappel", date: "2020-01-02", photos: [{ mediaId: photo.id, caption: "" }], galleryAlbumId: album.id }))).data;
+    const checks = (await editor.get(`/api/events/${ev.id}`)).data.checks.warnings;
+    assert.ok(checks.some((w) => /sans crédit.*1 de « La soirée » et 1 de l'album « Album rappel »/.test(w)), checks.join(" | "));
+    assert.ok(checks.some((w) => /sans texte alternatif/.test(w)));
+    await editor.post("/api/media/bulk", { ids: [photo.id, albumPhoto.id], credit: "Studio Ryū", alt: "Le public" });
+    const after = (await editor.get(`/api/events/${ev.id}`)).data.checks.warnings;
+    assert.ok(!after.some((w) => /sans crédit|sans texte alternatif/.test(w)), after.join(" | "));
+  });
+});
+
+describe("migration 011 : crédit des photos d'ICE BOILER 2025 reporté dans la médiathèque", () => {
+  test("photos du dossier 2025 créditées, crédit déjà saisi et autres images inchangés ; même texte sur le site", async () => {
+    const { openDatabase } = await import("../server/db/index.mjs");
+    const { listMigrations } = await import("../server/db/migrate.mjs");
+    const { photoCredit } = await import("../../js/components/photo-credit.js");
+    const dir = tempDir();
+    const db = openDatabase(path.join(dir, "cms.sqlite"));
+    try {
+      db.exec("CREATE TABLE schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)");
+      for (const name of listMigrations().filter((n) => n < "011")) {
+        db.exec(fs.readFileSync(path.join(import.meta.dirname, "../server/db/migrations", name), "utf8"));
+        db.run("INSERT INTO schema_migrations VALUES (?, ?)", name, new Date().toISOString());
+      }
+      const t = new Date().toISOString();
+      const add = (uid, repoPath, credit = "") => db.run("INSERT INTO media (uid, storage, repo_path, original_name, mime, size, width, height, sha256, credit, created_at, updated_at) VALUES (?, 'repo', ?, ?, 'image/webp', 1, 800, 600, ?, ?, ?, ?)", uid, repoPath, uid, uid, credit, t, t);
+      add("a", "assets/img/gallery/2025/ice-boiler/photo-1.webp");
+      add("b", "assets/img/gallery/2025/ice-boiler/photo-2.webp", "Autre photographe");
+      add("c", "assets/img/decor/star.webp");
+      db.migrate();
+      const credit = (uid) => db.get("SELECT credit FROM media WHERE uid = ?", uid).credit;
+      assert.deepEqual([credit("a"), credit("b"), credit("c")], ["Jennifer Samtmann (Nebula Studio)", "Autre photographe", ""]);
+      // Le site affiche le même texte qu'avant (crédit exporté ou reconnu au dossier).
+      const src = "assets/img/gallery/2025/ice-boiler/photo-1.webp";
+      assert.equal(photoCredit({ src, credit: credit("a") }), photoCredit({ src }));
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("images du dépôt modifiées dans Git : resynchronisation des métadonnées", () => {

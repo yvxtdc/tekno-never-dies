@@ -127,6 +127,8 @@ export function serializeMedia(row) {
     version: row.version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    // Liste de la médiathèque seulement (colonnes calculées) : informations à compléter.
+    ...(row.needs_credit !== undefined ? { needsCredit: Boolean(row.needs_credit), needsAlt: Boolean(row.needs_alt) } : {}),
     thumbUrl: `/api/media/${row.id}/thumb?v=${row.version}`,
     previewUrl: `/api/media/${row.id}/preview?v=${row.version}`,
     usageCount: row.usage_count
@@ -310,22 +312,74 @@ const USAGE_SQL = `(
   (SELECT COUNT(*) FROM gallery_photos WHERE media_id = m.id) +
   (SELECT COUNT(*) FROM history_items WHERE media_id = m.id))`;
 
-export function listMedia(db, { q = "", usage = "", storage = "", sort = "recent", page = 1, pageSize = 40 } = {}) {
+/**
+ * Image qui attend son crédit (photographe) : importée dans le CMS, ou photo d'une soirée (« La soirée »)
+ * ou d'un album, sans crédit saisi. Les affiches (flyers) n'en ont pas besoin. Même règle pour la pastille
+ * « Sans crédit », le filtre, les contrôles d'une soirée et le suivi des soirées.
+ */
+export const NEEDS_CREDIT_SQL = `(m.credit = '' AND NOT EXISTS (SELECT 1 FROM events e WHERE e.flyer_media_id = m.id)
+  AND (m.storage = 'upload' OR EXISTS (SELECT 1 FROM gallery_photos g WHERE g.media_id = m.id) OR EXISTS (SELECT 1 FROM event_photos p WHERE p.media_id = m.id)))`;
+/** Image importée sans texte alternatif (pastille « Sans alt »). */
+const NEEDS_ALT_SQL = "(m.alt = '' AND m.storage = 'upload')";
+
+/** Conditions SQL des filtres de la médiathèque (liste, sélection de tous les résultats). */
+function mediaFilters({ q = "", usage = "", storage = "", album = null }) {
   const where = [];
   const params = [];
   if (q) {
-    where.push("(m.original_name LIKE ? ESCAPE '\\' OR m.alt LIKE ? ESCAPE '\\' OR m.repo_path LIKE ? ESCAPE '\\')");
-    params.push(like(q), like(q), like(q));
+    where.push("(m.original_name LIKE ? ESCAPE '\\' OR m.alt LIKE ? ESCAPE '\\' OR m.credit LIKE ? ESCAPE '\\' OR m.repo_path LIKE ? ESCAPE '\\')");
+    params.push(like(q), like(q), like(q), like(q));
   }
   if (storage === "upload" || storage === "repo") { where.push("m.storage = ?"); params.push(storage); }
   if (usage === "unused") where.push(`${USAGE_SQL} = 0`);
   if (usage === "used") where.push(`${USAGE_SQL} > 0`);
   if (usage === "noalt") where.push("m.alt = ''");
-  const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  if (usage === "nocredit") where.push(NEEDS_CREDIT_SQL);
+  if (album) { where.push("EXISTS (SELECT 1 FROM gallery_photos g WHERE g.media_id = m.id AND g.album_id = ?)"); params.push(Number(album)); }
+  return { clause: where.length ? `WHERE ${where.join(" AND ")}` : "", params };
+}
+
+export function listMedia(db, { q = "", usage = "", storage = "", album = null, sort = "recent", page = 1, pageSize = 40 } = {}) {
+  const { clause, params } = mediaFilters({ q, usage, storage, album });
   const order = { recent: "m.id DESC", oldest: "m.id ASC", name: "m.original_name COLLATE NOCASE ASC", size: "m.size DESC" }[sort] || "m.id DESC";
   const total = db.get(`SELECT COUNT(*) AS n FROM media m ${clause}`, ...params).n;
-  const items = db.all(`SELECT m.*, ${USAGE_SQL} AS usage_count FROM media m ${clause} ORDER BY ${order} LIMIT ? OFFSET ?`, ...params, pageSize, (page - 1) * pageSize);
+  const items = db.all(`SELECT m.*, ${USAGE_SQL} AS usage_count, ${NEEDS_CREDIT_SQL} AS needs_credit, ${NEEDS_ALT_SQL} AS needs_alt FROM media m ${clause} ORDER BY ${order} LIMIT ? OFFSET ?`, ...params, pageSize, (page - 1) * pageSize);
   return { items: items.map(serializeMedia), total, page, pageSize };
+}
+
+/** Identifiants de toutes les images d'un filtre (« Sélectionner les N résultats »), 2000 au plus. */
+export function listMediaIds(db, filters = {}) {
+  const { clause, params } = mediaFilters(filters);
+  return db.all(`SELECT m.id FROM media m ${clause} ORDER BY m.id DESC LIMIT 2000`, ...params).map((r) => r.id);
+}
+
+/**
+ * Modification groupée : seuls les champs fournis (alt, credit) sont écrits, sur toutes les images ; les
+ * autres champs de chaque image sont conservés. Transaction unique : tout ou rien.
+ */
+export function updateMediaMetaBulk(db, ids, fields, { preview = false } = {}) {
+  const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+  if (!list.length) throw badRequest("Aucune image sélectionnée.");
+  if (list.length > 2000) throw badRequest("2000 images au plus par modification groupée.");
+  const sets = [];
+  const values = [];
+  if (fields.alt !== undefined) { sets.push("alt = ?"); values.push(cleanText(fields.alt).slice(0, 300)); }
+  if (fields.credit !== undefined) { sets.push("credit = ?"); values.push(cleanText(fields.credit).slice(0, 120)); }
+  if (!sets.length) throw badRequest("Choisissez au moins un champ à appliquer (texte alternatif ou crédit).");
+  // Valeurs déjà saisies (non vides) qui seraient remplacées par une autre : signalées avant d'écrire.
+  const overwrite = {};
+  for (const key of ["alt", "credit"]) {
+    if (fields[key] === undefined) continue;
+    const value = key === "alt" ? cleanText(fields.alt).slice(0, 300) : cleanText(fields.credit).slice(0, 120);
+    overwrite[key] = db.get(`SELECT COUNT(*) AS n FROM media WHERE id IN (${list.map(() => "?").join(",")}) AND ${key} <> '' AND ${key} <> ?`, ...list, value).n;
+  }
+  if (preview) return { ids: list, overwrite };
+  return db.tx(() => {
+    for (const id of list) if (!getMediaRow(db, id)) throw notFound(`Image n° ${id} introuvable.`);
+    const t = now();
+    for (const id of list) db.run(`UPDATE media SET ${sets.join(", ")}, updated_at = ? WHERE id = ?`, ...values, t, id);
+    return { ids: list, overwrite };
+  });
 }
 
 export function updateMediaMeta(db, id, { alt, credit, originalName }) {

@@ -1,6 +1,8 @@
 /**
  * Programmations (modifications ciblées à une date) et historique des versions : dialogues et cartes
- * partagés par les fiches (soirées, artistes, lieux, équipe, FAQ) et la vue « Programmations ».
+ * partagés par toutes les fiches (soirées, artistes, lieux, albums, « Notre histoire », équipe, FAQ, infos
+ * de l'association) et la vue « Programmations ». Partout la même logique : « Enregistrer » (maintenant)
+ * ou « Programmer… » (à une date) ; pour un contenu qui a une visibilité, « Publier / Masquer à une date… ».
  * Les dates se saisissent et s'affichent à l'heure de Paris ; le serveur convertit et valide.
  */
 import { h, replace, append, debounce } from "./dom.js";
@@ -113,6 +115,58 @@ export async function scheduledCounts(type) {
   return map;
 }
 
+/**
+ * Où modifier un contenu dans l'interface. Fiches en page : adresse de la fiche ; contenus édités dans une
+ * fenêtre (FAQ, équipe, « Notre histoire ») : leur liste, qui ouvre la fenêtre (?edit=…). extra : ?at=… ou
+ * ?change=… (formulaire préparé sur l'état prévu à une date / programmation à modifier).
+ */
+export const EDIT_PATHS = {
+  event: (id) => `/admin/events/${id}`, artist: (id) => `/admin/artists/${id}`, venue: (id) => `/admin/venues/${id}`,
+  album: (id) => `/admin/gallery/${id}`, association: () => "/admin/association",
+  faq: (id) => `/admin/faq?edit=${id}`, team: (id) => `/admin/team?edit=${id}`, timeline: (id) => `/admin/histoire?edit=${id}`
+};
+export function editPath(type, id, extra = {}) {
+  const base = EDIT_PATHS[type](id);
+  const params = new URLSearchParams(extra).toString();
+  return params ? `${base}${base.includes("?") ? "&" : "?"}${params}` : base;
+}
+
+/**
+ * Publier ou masquer un contenu à une date (album, étape, question, membre ; soirée : mise en ligne ou
+ * retrait). Seule la visibilité change, à partir de l'état prévu à cette date. onDone(résultat).
+ */
+export async function scheduleVisibility({ type, id, name, visible, onDone }) {
+  const local = await askDate({
+    title: `${visible ? "Publier" : "Masquer"} « ${name} » à une date`,
+    hint: visible
+      ? "Invisible sur le site jusqu'à cette heure, puis publié et mis en ligne automatiquement (même si personne n'est connecté)."
+      : "Visible jusqu'à cette heure, puis retiré du site et mis en ligne automatiquement.",
+    confirmLabel: visible ? "Programmer la publication" : "Programmer le retrait"
+  });
+  if (!local) return null;
+  try {
+    const res = await post("/api/schedule/visibility", { entityType: type, entityId: id, visible, runAt: local });
+    toast(`${visible ? "Publication" : "Retrait"} programmé le ${formatLocal(res.change.runAtLocal)} (n° ${res.change.id}).`, "success", { timeout: 7000 });
+    for (const w of res.warnings || []) toast(w, "warn", { timeout: 9000 });
+    onDone?.(res);
+    return res;
+  } catch (error) {
+    toast(errorMessage(error), "error", { timeout: 9000 });
+    return null;
+  }
+}
+
+/**
+ * Boutons « Publier à une date… » / « Masquer à une date… » d'un contenu qui a une visibilité (à côté de
+ * sa case « Publié »). isPublic : état actuel enregistré. Rien sans le droit de programmer.
+ */
+export function visibilityButtons({ type, id, name, isPublic, onDone }) {
+  if (!can("content.publish") || !id) return null;
+  const btn = (visible) => h("button", { type: "button", class: "btn btn--sm", onclick: () => scheduleVisibility({ type, id, name: typeof name === "function" ? name() : name, visible, onDone }) },
+    icon("clock"), visible ? "Publier à une date…" : "Masquer à une date…");
+  return h("div", { class: "actions" }, isPublic ? btn(false) : btn(true));
+}
+
 /** Demande une date (heure de Paris) ; Promise<string|null>. */
 export function askDate({ title, label = "Date et heure (heure de Paris)", hint, value = defaultRunAt(), confirmLabel = "Continuer" }) {
   return new Promise((resolve) => {
@@ -160,8 +214,8 @@ export async function changeDialog(id, { onChanged } = {}) {
       done(`Déplacée au ${formatLocal(local)}.`);
     }));
     const formBased = !c.changes.some((x) => x.key === "status");
-    if (formBased && c.entityExists && ["event", "artist", "venue"].includes(c.entityType)) {
-      actions.push(h("a", { class: "btn btn--sm", href: `${c.adminPath}?change=${c.id}` }, "Modifier le contenu"));
+    if (formBased && c.entityExists && EDIT_PATHS[c.entityType]) {
+      actions.push(h("a", { class: "btn btn--sm", href: editPath(c.entityType, c.entityId, { change: c.id }) }, "Modifier le contenu"));
     }
     if (c.status === "pending") actions.push(act("Exécuter maintenant", async () => {
       if (!(await confirm({ title: "Exécuter maintenant ?", message: "La modification est appliquée tout de suite dans le CMS, puis mise en ligne avec la prochaine mise en ligne (automatique).", confirmLabel: "Exécuter" }))) return;
@@ -187,7 +241,7 @@ export async function changeDialog(id, { onChanged } = {}) {
   const link = (x) => h("button", { type: "button", class: "link-btn", onclick: () => { d.close(); changeDialog(x.id, { onChanged }); } }, `n° ${x.id}`);
   const body = h("div", { class: "stack" },
     h("div", { class: "row" }, changeBadge(c), h("strong", {}, formatLocal(c.runAtLocal)), h("span", { class: "muted small" }, relative(c.runAt))),
-    h("p", {}, `${c.entityTypeLabel} : `, c.adminPath ? h("a", { href: c.adminPath, onclick: () => d.close() }, c.entityName) : h("strong", {}, `${c.entityName} (supprimé)`)),
+    h("p", {}, `${c.entityTypeLabel} : `, c.entityExists && EDIT_PATHS[c.entityType] ? h("a", { href: editPath(c.entityType, c.entityId), onclick: () => d.close() }, c.entityName) : h("strong", {}, `${c.entityName} (supprimé)`)),
     c.result && c.result !== c.availability ? h("p", { class: ["conflict", "blocked", "failed"].includes(c.status) ? "form-errors" : "small muted" }, c.result) : null,
     c.status === "applied" ? h("p", { class: "small" }, "Appliquée dans le CMS, pas encore sur le site : elle partira avec la prochaine mise en ligne (automatique). ", can("site.publish") ? h("a", { href: "/admin/publish", onclick: () => d.close() }, "Mise en ligne →") : null) : null,
     c.availability ? h("p", { class: "small" }, c.availability) : null,
