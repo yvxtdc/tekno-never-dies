@@ -14,7 +14,7 @@ import { STATUSES } from "../services/events.mjs";
 import { ROLES } from "../auth/permissions.mjs";
 import { FAQ_CATEGORIES } from "../services/faq.mjs";
 import { ACCEPTED_EXTENSIONS } from "../services/media.mjs";
-import { parisToday } from "../services/timeutil.mjs";
+import { eventNotOverSql } from "../services/timeutil.mjs";
 import { eventChecks, serializeEvent } from "../services/events.mjs";
 import { listTranslations } from "../services/translations.mjs";
 import { listChanges } from "../services/schedule.mjs";
@@ -36,10 +36,11 @@ export function registerSiteRoutes(router, { config, db, publisher }) {
   }), { perm: "content.read" });
 
   router.get("/api/dashboard", (ctx) => {
-    const today = parisToday();
     const count = (sql, ...p) => db.get(sql, ...p).n;
+    // Soirées à venir, dont celle de la nuit en cours (jusqu'à son heure de fin, comme le site)
+    const notOver = eventNotOverSql();
     const upcoming = db
-      .all("SELECT * FROM events WHERE date >= ? AND status IN ('draft', 'scheduled', 'published', 'cancelled') ORDER BY date LIMIT 6", today)
+      .all(`SELECT * FROM events WHERE ${notOver.sql} AND status IN ('draft', 'scheduled', 'published', 'cancelled') ORDER BY date LIMIT 6`, ...notOver.params)
       .map((row) => {
         const ev = serializeEvent(db, row, { withChecks: false });
         const checks = eventChecks(db, ev);
@@ -60,7 +61,7 @@ export function registerSiteRoutes(router, { config, db, publisher }) {
     return {
       counts: {
         events: count("SELECT COUNT(*) AS n FROM events WHERE status <> 'archived'"),
-        upcoming: count("SELECT COUNT(*) AS n FROM events WHERE status IN ('published', 'cancelled') AND date >= ?", today),
+        upcoming: count(`SELECT COUNT(*) AS n FROM events WHERE status IN ('published', 'cancelled') AND ${notOver.sql}`, ...notOver.params),
         drafts: count("SELECT COUNT(*) AS n FROM events WHERE status = 'draft'"),
         scheduled: count("SELECT COUNT(*) AS n FROM events WHERE status = 'scheduled'"),
         artists: count("SELECT COUNT(*) AS n FROM artists WHERE archived = 0"),

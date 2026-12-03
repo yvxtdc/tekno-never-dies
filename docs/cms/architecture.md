@@ -49,8 +49,10 @@ que ce soit : un CMS a donc besoin de son propre serveur.
 - **Aucune deuxième version du contenu.** Le CMS exporte exactement le format des modules `js/data`.
   L'import initial suivi d'un export est vérifié **identique** aux données actuelles (test
   automatisé `import-roundtrip`) : la première mise en ligne ne change rien de visible.
-- **Prévisualisation fidèle.** L'aperçu sert les vraies pages du site, avec les mêmes scripts : seuls
-  les modules de données sont générés à la volée depuis la base.
+- **Prévisualisation fidèle.** L'aperçu sert les vraies pages du site, avec les mêmes scripts : les
+  modules de données sont générés à la volée depuis la base, avec les mêmes filtres que la mise en ligne
+  (rien de non publié, hors soirée demandée), et les coordonnées `data-info` réécrites comme par
+  `tools/sync-infos.mjs` (`cms/server/preview/preview.mjs`).
 - **Évolution incrémentale.** Pas de migration de framework, pas de bundler. Le serveur n'a qu'une
   dépendance d'exécution : `sharp`, déjà utilisée par les outils pour les images.
 

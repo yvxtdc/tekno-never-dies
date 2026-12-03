@@ -11,37 +11,37 @@
 .asso-kicker{display:block;margin:0 0 12px;color:var(--lav);font-size:.72rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 
 /* ---------- 1. Qui sommes-nous ---------- */
-.asso-head{padding-bottom:clamp(48px,6vw,84px)}
-.asso-head h1{margin-bottom:clamp(18px,2.4vw,32px)}
+.asso-head{padding-bottom:clamp(48px,calc(6vw / var(--zoom-units, 1)),84px)}
+.asso-head h1{margin-bottom:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),32px)}
 .asso-intro{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,5vw,80px);align-items:center;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,calc(5vw / var(--zoom-units, 1)),80px);align-items:center;
   position:relative;z-index:2;
 }
 .asso-intro h2{
   margin:0 0 18px;font-family:var(--display);font-weight:400;text-transform:uppercase;
-  font-size:clamp(1.35rem,2.4vw,2rem);line-height:1.04;letter-spacing:-.015em;text-wrap:balance;
+  font-size:clamp(1.35rem,calc(2.4vw / var(--zoom-units, 1)),2rem);line-height:1.04;letter-spacing:-.015em;text-wrap:balance;
 }
 .asso-intro h2 span{color:var(--lav)}
 .page-head .asso-kicker{max-width:none;margin:0 0 12px;font-size:.72rem}
-.page-head .asso-intro p:not(.asso-kicker){max-width:50ch;color:var(--muted);font-size:clamp(.95rem,1.1vw,1.05rem);line-height:1.6}
+.page-head .asso-intro p:not(.asso-kicker){max-width:50ch;color:var(--muted);font-size:clamp(.95rem,calc(1.1vw / var(--zoom-units, 1)),1.05rem);line-height:1.6}
 
 /* Les chiffres : grands nombres dégradés sur une ligne, en colonnes de même largeur (une à trois selon
    les données), centrés ; ils comptent depuis 0 à l'arrivée sur la page (js/pages/association.js) */
 .asso-figures{
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
-  margin:clamp(24px,3vw,34px) 0 0;padding:0;list-style:none;
+  margin:clamp(24px,calc(3vw / var(--zoom-units, 1)),34px) 0 0;padding:0;list-style:none;
 }
 .asso-figures[hidden]{display:none}
-.asso-figures li{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:clamp(8px,1vw,12px) 8px;text-align:center}
+.asso-figures li{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:clamp(8px,calc(1vw / var(--zoom-units, 1)),12px) 8px;text-align:center}
 .asso-figures b{
-  font-family:var(--display);font-weight:400;font-size:clamp(2.2rem,3.4vw,3rem);line-height:.9;font-variant-numeric:tabular-nums;
+  font-family:var(--display);font-weight:400;font-size:clamp(2.2rem,calc(3.4vw / var(--zoom-units, 1)),3rem);line-height:.9;font-variant-numeric:tabular-nums;
   background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .asso-figures span{max-width:16ch;color:var(--muted);font-size:.8rem;line-height:1.3;text-wrap:balance}
 
 /* La photo, sur un second cadre dégradé légèrement tourné, teintée de violet par le bas pour coller à la nuit.
    Cadre et teinte ont la taille de la photo (sur téléphone, la carte du public est sous la photo, dans le bloc). */
-.asso-intro__media{--photo-ratio:5 / 4;position:relative;margin:0 0 0 clamp(0px,4vw,64px)}
+.asso-intro__media{--photo-ratio:5 / 4;position:relative;margin:0 0 0 clamp(0px,calc(4vw / var(--zoom-units, 1)),64px)}
 .asso-intro__media::before,
 .asso-intro__media::after{content:"";position:absolute;top:0;left:0;width:100%;aspect-ratio:var(--photo-ratio);border-radius:28px}
 .asso-intro__media::before{background:var(--gradient-tnd);opacity:.55;transform:rotate(3.5deg) translate(10px,6px)}
@@ -56,7 +56,7 @@
 
 /* Le public : une carte compacte posée sur le coin de la photo */
 .asso-crowd{
-  position:absolute;left:clamp(-96px,-6vw,-24px);bottom:clamp(-44px,-3vw,-24px);z-index:2;margin:0;
+  position:absolute;left:clamp(-96px,calc(-6vw / var(--zoom-units, 1)),-24px);bottom:clamp(-44px,calc(-3vw / var(--zoom-units, 1)),-24px);z-index:2;margin:0;
   padding:16px 20px 14px;border-radius:20px;border:1px solid rgba(149,106,255,.4);
   background:rgba(11,7,34,.84);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   box-shadow:0 24px 50px rgba(0,0,0,.5);
@@ -67,7 +67,7 @@
 .asso-crowd figcaption > span:last-child{display:block;max-width:27ch;color:#fff;font-size:.8rem;line-height:1.35}
 /* Vumètres : segments entiers (round), du violet au rose ; hauteur = public / le plus grand public */
 .asso-crowd__bars{
-  --meter:clamp(64px,6.4vw,84px);
+  --meter:clamp(64px,calc(6.4vw / var(--zoom-units, 1)),84px);
   display:flex;align-items:flex-end;gap:16px;margin:0;padding:0;list-style:none;
 }
 .asso-crowd__bars li{display:flex;flex-direction:column;align-items:flex-start;width:72px;min-width:0}
@@ -84,17 +84,17 @@
 .asso-crowd__date{margin-top:2px;color:var(--muted);font-size:.62rem}
 
 /* ---------- 3. Notre histoire ---------- */
-.asso-history{margin-bottom:clamp(56px,8vw,110px)}
-.asso-history__head{margin-bottom:clamp(20px,3vw,36px)}
+.asso-history{margin-bottom:clamp(56px,calc(8vw / var(--zoom-units, 1)),110px)}
+.asso-history__head{margin-bottom:clamp(20px,calc(3vw / var(--zoom-units, 1)),36px)}
 .asso-history h2{
   margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;
-  font-size:clamp(2.2rem,5.6vw,4.4rem);line-height:.88;letter-spacing:-.03em;
+  font-size:clamp(2.2rem,calc(5.6vw / var(--zoom-units, 1)),4.4rem);line-height:.88;letter-spacing:-.03em;
 }
 .asso-history h2 span{color:var(--lav)}
 
 .asso-chapters{
-  --year:clamp(3.4rem,7vw,6.4rem);
-  position:relative;display:grid;grid-template-columns:repeat(var(--chapters,2),minmax(0,1fr));gap:0 clamp(18px,2.6vw,36px);
+  --year:clamp(3.4rem,calc(7vw / var(--zoom-units, 1)),6.4rem);
+  position:relative;display:grid;grid-template-columns:repeat(var(--chapters,2),minmax(0,1fr));gap:0 clamp(18px,calc(2.6vw / var(--zoom-units, 1)),36px);
   margin:0;padding:0;list-style:none;
 }
 /* Le fil du temps, sous les années, du violet au rose */
@@ -123,25 +123,25 @@
 @supports not (-webkit-text-stroke:1px){.asso-chapter__year{color:rgba(193,177,255,.7)}}
 
 /* L'image du chapitre : même hauteur pour tous, pour aligner les textes */
-.asso-chapter__visual{position:relative;display:flex;align-items:center;height:clamp(170px,17vw,220px);margin-bottom:22px}
-.asso-chapter__visual--decor img{width:clamp(110px,11vw,150px);filter:drop-shadow(0 0 30px rgba(149,106,255,.45))}
+.asso-chapter__visual{position:relative;display:flex;align-items:center;height:clamp(170px,calc(17vw / var(--zoom-units, 1)),220px);margin-bottom:22px}
+.asso-chapter__visual--decor img{width:clamp(110px,calc(11vw / var(--zoom-units, 1)),150px);filter:drop-shadow(0 0 30px rgba(149,106,255,.45))}
 .asso-chapter__visual--badge img{
-  width:clamp(120px,12vw,160px);aspect-ratio:1;border-radius:50%;transform:rotate(-8deg);
+  width:clamp(120px,calc(12vw / var(--zoom-units, 1)),160px);aspect-ratio:1;border-radius:50%;transform:rotate(-8deg);
   box-shadow:0 0 0 6px rgba(149,106,255,.22),0 20px 50px rgba(0,0,0,.5);
 }
 /* Étape clé illustrée d'une photo (CMS, « Notre histoire ») : même cadre que les affiches */
 .asso-chapter__visual--photo img{
-  width:clamp(120px,12vw,160px);aspect-ratio:4 / 5;object-fit:cover;border-radius:10px;
+  width:clamp(120px,calc(12vw / var(--zoom-units, 1)),160px);aspect-ratio:4 / 5;object-fit:cover;border-radius:10px;
   border:1px solid rgba(255,255,255,.22);background:var(--card);box-shadow:0 18px 40px rgba(0,0,0,.5);transform:rotate(-4deg);
 }
 /* Affiches en éventail ; la prochaine soirée porte une étiquette « À venir » */
 .asso-chapter__visual--flyers{padding-left:6px}
 .asso-flyer{
-  position:relative;flex:none;display:block;width:clamp(96px,9.4vw,128px);aspect-ratio:4 / 5;
+  position:relative;flex:none;display:block;width:clamp(96px,calc(9.4vw / var(--zoom-units, 1)),128px);aspect-ratio:4 / 5;
   border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.22);background:var(--card);
   box-shadow:0 18px 40px rgba(0,0,0,.5);transform:rotate(-6deg);transition:transform .35s cubic-bezier(.2,.8,.2,1);
 }
-.asso-flyer + .asso-flyer{margin-left:calc(clamp(96px,9.4vw,128px) * -.28);transform:rotate(5deg) translateY(10px)}
+.asso-flyer + .asso-flyer{margin-left:calc(clamp(96px,calc(9.4vw / var(--zoom-units, 1)),128px) * -.28);transform:rotate(5deg) translateY(10px)}
 .asso-flyer img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .asso-flyer > span:not(.asso-flyer__tag){display:grid;place-items:center;height:100%;padding:8px;font-family:var(--display);font-size:.8rem;text-align:center;text-transform:uppercase}
 .asso-flyer.is-next{border:1px dashed rgba(222,92,196,.8)}
@@ -153,7 +153,7 @@
 .asso-chapter__visual--flyers:hover .asso-flyer + .asso-flyer{transform:rotate(8deg) translate(8px,6px)}
 
 .asso-chapter__text time{display:block;margin-bottom:6px;color:var(--lav);font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
-.asso-chapter__text h3{margin:0 0 8px;font-family:var(--display);font-weight:400;font-size:clamp(1rem,1.4vw,1.25rem);line-height:1.05;text-transform:uppercase}
+.asso-chapter__text h3{margin:0 0 8px;font-family:var(--display);font-weight:400;font-size:clamp(1rem,calc(1.4vw / var(--zoom-units, 1)),1.25rem);line-height:1.05;text-transform:uppercase}
 .asso-chapter__text p{margin:0;max-width:30ch;color:var(--muted);font-size:.86rem;line-height:1.55}
 .asso-chapter__events{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .asso-chapter__events a{display:block;color:#fff;font-weight:700;font-size:.9rem;text-decoration:none}
@@ -165,29 +165,29 @@
 /* ---------- Tablette et téléphone ---------- */
 @media (max-width:1000px){
   /* Qui sommes-nous : la photo sous le texte, la carte du public chevauche son bas */
-  .asso-intro{grid-template-columns:1fr;gap:clamp(32px,6vw,48px)}
+  .asso-intro{grid-template-columns:1fr;gap:clamp(32px,calc(6vw / var(--zoom-units, 1)),48px)}
   .asso-intro__media{--photo-ratio:3 / 2;margin:0 8px 0 0;max-width:640px}
   .asso-crowd{position:relative;left:auto;bottom:auto;width:fit-content;max-width:calc(100% - 16px);margin:-36px 0 0 12px}
 
   /* Histoire : les chapitres l'un sous l'autre, l'année et l'image côte à côte, le fil à gauche */
-  .asso-chapters{--year:clamp(3rem,13vw,4.6rem);grid-template-columns:1fr;gap:clamp(28px,6vw,44px);padding-left:26px}
+  .asso-chapters{--year:clamp(3rem,calc(13vw / var(--zoom-units, 1)),4.6rem);grid-template-columns:1fr;gap:clamp(28px,calc(6vw / var(--zoom-units, 1)),44px);padding-left:26px}
   .asso-chapters::before{left:5px;right:auto;top:10px;bottom:10px;width:2px;height:auto;
     background:linear-gradient(180deg,rgba(149,106,255,.3),var(--lav) 30%,var(--pink))}
   .asso-chapter{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"year visual" "text text";column-gap:18px;align-items:center}
   .asso-chapter::after{left:-26px;top:calc(var(--year) * .43 - 6px)}
   .asso-chapter__year{grid-area:year;margin:0}
   .asso-chapter__visual{grid-area:visual;justify-content:flex-end;height:auto;min-height:0;margin:0}
-  .asso-chapter__visual--decor img{width:clamp(70px,20vw,100px)}
-  .asso-chapter__visual--badge img{width:clamp(72px,20vw,104px)}
-  .asso-chapter__visual--photo img{width:clamp(72px,20vw,104px)}
-  .asso-flyer{width:clamp(72px,19vw,100px)}
-  .asso-flyer + .asso-flyer{margin-left:calc(clamp(72px,19vw,100px) * -.28)}
+  .asso-chapter__visual--decor img{width:clamp(70px,calc(20vw / var(--zoom-units, 1)),100px)}
+  .asso-chapter__visual--badge img{width:clamp(72px,calc(20vw / var(--zoom-units, 1)),104px)}
+  .asso-chapter__visual--photo img{width:clamp(72px,calc(20vw / var(--zoom-units, 1)),104px)}
+  .asso-flyer{width:clamp(72px,calc(19vw / var(--zoom-units, 1)),100px)}
+  .asso-flyer + .asso-flyer{margin-left:calc(clamp(72px,calc(19vw / var(--zoom-units, 1)),100px) * -.28)}
   .asso-chapter__text{grid-area:text;margin-top:14px}
   .asso-chapter__text p{max-width:46ch}
 }
 @media (max-width:420px){
   /* « L'association » tient sur une ligne jusqu'à 320 px */
-  .asso-head h1{font-size:clamp(1.9rem,10.6vw,2.4rem)}
+  .asso-head h1{font-size:clamp(1.9rem,calc(10.6vw / var(--zoom-units, 1)),2.4rem)}
   .asso-figures li{padding-inline:4px}
   .asso-figures span{font-size:.74rem}
   .asso-crowd{padding:14px 14px 12px}

@@ -139,6 +139,17 @@ export function eventRange(ev, time = ev.time) {
   return { start, end };
 }
 
+/**
+ * Soirée en cours : entre son heure de début et son heure de fin (heure de Paris, fin après minuit
+ * = lendemain). Jamais pour une soirée annulée, ni sans horaire ou avec une date au mois près.
+ * Partagé par l'accueil, le menu, la liste des événements, la fiche et la billetterie (js/components/tickets.js).
+ */
+export function isLive(ev, now = Date.now()) {
+  if (!ev || ev.cancelled) return false;
+  const range = eventRange(ev);
+  return Boolean(range) && now >= range.start.getTime() && now < range.end.getTime();
+}
+
 function vevent(ev, stamp) {
   const { allDay, start, end } = eventTimes(ev);
   // Titre, description, lieu, lien et rappel : js/components/event-ics.js (comme l'agenda d'abonnement),

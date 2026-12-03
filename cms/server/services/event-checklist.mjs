@@ -14,7 +14,7 @@ import { eventCheckItems, getEvent, PUBLIC_STATUSES } from "./events.mjs";
 import { sourceFile, VARIANTS } from "./media.mjs";
 import { buildSiteData } from "../export/site-data.mjs";
 import { renderEventPage } from "../../../tools/lib/event-page.mjs";
-import { parisToday } from "./timeutil.mjs";
+import { eventNotOver } from "./timeutil.mjs";
 import { fromJson } from "../db/index.mjs";
 
 /** Le fichier d'une image est-il disponible (original, ou variante déjà calculée) ? */
@@ -82,7 +82,7 @@ function renderItem(db, config, ev) {
 /** Rapport complet affiché par « Vérifier avant publication ». */
 export function prepublicationReport(db, config, id) {
   const ev = getEvent(db, id, { withChecks: false });
-  const upcoming = ev.date >= parisToday();
+  const upcoming = eventNotOver(ev);
   const items = [...eventCheckItems(db, ev), ...fileItems(db, config, ev)];
   const render = renderItem(db, config, ev);
   if (render) items.push(render);

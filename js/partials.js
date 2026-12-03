@@ -4,6 +4,8 @@
 import { SITE } from "./data/site.js";
 import { EVENTS } from "./data/events.js";
 import { eventStatus, formatDate, formatTime, esc, safeUrl, track, trackEvent, eventPath } from "./pages/helpers.js";
+import { isLive } from "./pages/ics.js";
+import { ticketingUrl } from "./components/tickets.js";
 import { lang, setLang, savedLang, pageInLang, t } from "./i18n/i18n.js";
 import { guardDecor } from "./components/decor-guard.js";
 
@@ -113,8 +115,9 @@ function initMenu() {
   });
 }
 
-// Menu (ordinateur) : la prochaine soirée de js/data/events.js dans la colonne de droite
-// (hors soirées annulées, comme l'annonce de l'accueil)
+// Menu : la prochaine soirée de js/data/events.js (hors soirées annulées, comme l'annonce de l'accueil),
+// « Soirée en cours » pendant la soirée. Bouton billetterie seulement si la vente en ligne est ouverte
+// (ticketingUrl). Sans soirée, la colonne reste masquée (Instagram est en bas du menu, avec l'e-mail).
 function initMenuNext() {
   const box = document.querySelector(".tnd-next");
   const next = EVENTS
@@ -123,9 +126,10 @@ function initMenuNext() {
   if (!box || !next) return;
   const ficheUrl = eventPath(next.slug);
   const visual = next.flyer || next.cover;
-  const ticketUrl = safeUrl(next.ticketUrl);
+  const ticketUrl = ticketingUrl(next);
+  const live = isLive(next);
   box.innerHTML = `
-    <p class="tnd-next__eyebrow">Prochaine soirée</p>
+    <p class="tnd-next__eyebrow${live ? " is-live" : ""}">${live ? "Soirée en cours" : "Prochaine soirée"}</p>
     <a class="tnd-next__card" href="${ficheUrl}">
       ${visual ? `<img src="${esc(visual)}" alt="" loading="lazy" decoding="async" />` : ""}
       <span class="tnd-next__title">${esc(next.title)}</span>
@@ -133,6 +137,7 @@ function initMenuNext() {
     </a>
     ${ticketUrl ? `<a class="tnd-next__ticket" href="${esc(ticketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>` : ""}`;
   box.hidden = false;
+  box.closest(".tnd-menu-side")?.removeAttribute("hidden");
 }
 
 // Choix de la langue dans le header : bouton planète qui ouvre un mini menu FR / DE / EN.
@@ -172,15 +177,15 @@ function initLangSwitch() {
   });
 }
 
-// Bouton « Billetterie » du header : la prochaine soirée à venir qui a une billetterie en ligne.
-// Sans date à venir (ou sans billetterie), le bouton reste masqué. Soirée annulée : plus de billetterie.
+// Bouton « Billetterie » du header : la prochaine soirée dont la vente en ligne est ouverte (ticketingUrl :
+// pas annulée ni passée, prévente encore en vente ou soirée pas commencée). Sinon, le bouton reste masqué.
 function initHeaderTicket() {
   const link = document.querySelector(".top-ticket");
   const next = EVENTS
-    .filter((ev) => eventStatus(ev) === "a-venir" && !ev.cancelled && safeUrl(ev.ticketUrl))
+    .filter((ev) => ticketingUrl(ev))
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   if (!link || !next) return;
-  link.href = safeUrl(next.ticketUrl);
+  link.href = ticketingUrl(next);
   link.setAttribute("aria-label", t("Billetterie : {title}", { title: next.title }));
   link.hidden = false;
 }
@@ -226,13 +231,31 @@ function initScrolledHeader() {
       header.classList.toggle("is-scrolled", window.scrollY > 24);
       return;
     }
-    header.classList.toggle("is-scrolled", hero.getBoundingClientRect().bottom <= header.offsetHeight);
-    const veil = Math.min(1, window.scrollY / (hero.offsetHeight / 3 || 1));
+    // Mesures en pixels d'écran des deux côtés (zoom des grands écrans : scrollY et les rectangles le sont).
+    const heroBox = hero.getBoundingClientRect();
+    header.classList.toggle("is-scrolled", heroBox.bottom <= header.getBoundingClientRect().height);
+    const veil = Math.min(1, window.scrollY / (heroBox.height / 3 || 1));
     header.style.setProperty("--top-veil", veil.toFixed(2));
   };
   update();
   window.addEventListener("scroll", update, { passive: true });
   if (hero) window.addEventListener("resize", update, { passive: true });
+}
+
+// Zoom des grands écrans (css/style.css) : les tailles en vw / vh y sont divisées par --zoom-units pour
+// compenser le zoom, que les navigateurs appliquent aussi à ces unités (Chrome, Edge, Firefox). Un
+// navigateur qui ne les agrandit pas n'a pas besoin de cette division : on la retire (--zoom-units: 1).
+function checkZoomUnits() {
+  const root = document.documentElement;
+  const zoom = parseFloat(getComputedStyle(root).zoom) || 1;
+  if (zoom === 1 || !root.offsetWidth) return;
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;left:0;top:0;width:100vw;height:0;visibility:hidden;pointer-events:none";
+  document.body.append(probe);
+  // En pixels de mise en page : 100vw agrandi ≈ largeur de la page × zoom ; non agrandi ≈ largeur de la page.
+  const ratio = probe.offsetWidth / root.offsetWidth;
+  probe.remove();
+  if (Math.abs(ratio - 1) < Math.abs(ratio - zoom)) root.style.setProperty("--zoom-units", "1");
 }
 
 // Page 404 (balise <base>) : les ancres "#main" doivent rester sur la page courante.
@@ -288,6 +311,7 @@ function trackLinkClicks() {
   }, { capture: true });
 }
 
+checkZoomUnits();
 fixAnchorsWithBase();
 markActiveLink();
 initMenuNext();

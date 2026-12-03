@@ -12,6 +12,8 @@
  *   3. sinon (vraiment pas de place) il est masqué.
  * La correction passe par les propriétés CSS translate / scale, qui s'ajoutent aux animations.
  */
+import { layoutZoom } from "../pages/helpers.js";
+
 const SELECTOR = ".decor, .nf-item, .home-next__chrome";
 // Textes qui ne comptent pas : en-tête et menu fixes, bandeau de langue, éléments décoratifs.
 const IGNORE = ".top, .tnd-menu, .lang-suggest, [aria-hidden='true'], script, style, noscript, template";
@@ -30,9 +32,16 @@ function restRect(el) {
   return { l: x + w * INSET, t: y + h * INSET, r: x + w * (1 - INSET), b: y + h * (1 - INSET), w, h, x, y };
 }
 
-/** Lignes de texte visibles proches du décor, en coordonnées de page. */
+/**
+ * Rectangle d'écran (getClientRects, scrollX / scrollY : pixels d'écran) -> coordonnées de page en pixels
+ * de mise en page, comme restRect (zoom des grands écrans, layoutZoom).
+ */
+const pageBox = (r, zoom) => ({ l: (r.left + scrollX) / zoom, t: (r.top + scrollY) / zoom, r: (r.right + scrollX) / zoom, b: (r.bottom + scrollY) / zoom });
+
+/** Lignes de texte visibles proches du décor, en coordonnées de page (pixels de mise en page). */
 function textBoxes(scope, zone) {
   const boxes = [];
+  const zoom = layoutZoom();
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   while (walker.nextNode()) {
@@ -43,7 +52,7 @@ function textBoxes(scope, zone) {
     range.selectNodeContents(node);
     for (const r of range.getClientRects()) {
       if (r.width < 2 || r.height < 2) continue;
-      const box = { l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY };
+      const box = pageBox(r, zoom);
       if (box.b < zone.t || box.t > zone.b) continue;
       boxes.push(box);
     }
@@ -52,7 +61,7 @@ function textBoxes(scope, zone) {
   for (const el of scope.querySelectorAll(".btn, button, input, select, textarea")) {
     if (el.closest(IGNORE)) continue;
     const r = el.getBoundingClientRect();
-    if (r.width && r.height) boxes.push({ l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY });
+    if (r.width && r.height) boxes.push(pageBox(r, zoom));
   }
   return boxes;
 }
@@ -69,7 +78,7 @@ function place(el) {
   const boxes = textBoxes(scope, { t: rest.y - 40, b: rest.y + rest.h + 40 });
   if (!hits(rest, boxes)) return;
 
-  const vw = document.documentElement.clientWidth;
+  const vw = document.documentElement.clientWidth / layoutZoom(); // largeur de l'écran en pixels de mise en page
   const toRight = rest.x + rest.w / 2 > vw / 2;
   const maxOut = rest.w / 3; // part du décor qui peut sortir de l'écran
   for (const scale of [1, 0.8, 0.6]) {

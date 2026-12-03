@@ -159,7 +159,7 @@ export async function venueEditView(ctx, main) {
         });
       } }, "Supprimer")));
   }
-  replace(main, pageHead({ title: isNew ? "Nouveau lieu" : m.name, breadcrumb: [["Lieux", "/admin/venues"], [isNew ? "Nouveau" : m.name]] }), h("div", { class: "split" }, ed.form, side));
+  replace(main, pageHead({ title: isNew ? "Nouveau lieu" : m.name, breadcrumb: [["Lieux", "/admin/venues"], [isNew ? "Nouveau" : m.name]] }), h("div", { class: "split split--form" }, ed.form, side));
   ed.touch();
   if (isNew) nameInput.focus();
   return { isDirty: ed.isDirty };

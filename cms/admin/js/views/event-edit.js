@@ -15,7 +15,8 @@ import { tagInput, listEditor, linksEditor, combobox, mediaSlot } from "../lib/w
 import { formatDate, formatDateTime, relative, toLocalInput } from "../lib/format.js";
 import { scheduleChangesDialog, pendingCard, historyCard, predictedBanner, loadPredicted, askDate, formatLocal } from "../lib/schedule.js";
 import { can, isAdmin } from "../lib/session.js";
-import { nightMinutes, duration } from "/admin/shared/timeutil.mjs";
+import { nightMinutes, duration, frenchRange, parisToday, eventNotOver } from "/admin/shared/timeutil.mjs";
+import { eventPreview } from "/admin/shared/event-preview.js";
 import { slugify } from "/admin/shared/slug.mjs";
 import { sectionFromHash } from "../lib/hash.js";
 import { prepublicationDialog, lifecycleCard } from "../lib/supervision.js";
@@ -142,7 +143,7 @@ function render(main, ev, isNew, predicted = null) {
   const renderVenue = () => {
     clear(venueBox);
     if (m.venue) {
-      venueBox.append(h("div", { class: "media-slot media-slot--wide", style: { gridTemplateColumns: "1fr auto" } },
+      venueBox.append(h("div", { class: "media-slot media-slot--wide venue-card" },
         h("div", {}, h("strong", {}, m.venue.name), h("p", { class: "small muted", style: { margin: "2px 0 0" } }, `Affiché : ${m.venue.place}`),
           m.venue.lat == null ? h("p", { class: "small", style: { color: "var(--amber)", margin: "4px 0 0" } }, "Pas de coordonnées GPS : pas de plan « Y aller » sur la fiche.") : h("p", { class: "small muted", style: { margin: "4px 0 0" } }, m.venue.precise ? "Plan du village et zoom sur la salle." : "Plan du village seulement (adresse exacte inconnue).")),
         h("div", { class: "actions" },
@@ -357,8 +358,17 @@ function render(main, ev, isNew, predicted = null) {
   const refreshTicketsPreview = () => {
     clear(ticketsPreview);
     if (!m.tickets.length) return ticketsPreview.append(h("p", { class: "muted small" }, "Aperçu : ajoutez un tarif."));
-    m.tickets.forEach((t) => ticketsPreview.append(h("span", { class: ["tickets-preview__item", `is-${t.status}`, t.door && "is-door"] },
-      h("small", {}, t.label || "Tarif"), h("b", {}, euro(t.price)), t.status !== "available" ? h("em", {}, TICKET_STATES[t.status]) : null)));
+    // État affiché sur la fiche (js/components/tickets.js ticketState, js/pages/evenement.js) : fin de vente
+    // passée → « Terminé » ; soirée terminée ou annulée → plus rien en vente (sauf « Épuisé », gardé).
+    const over = m.status === "cancelled" || !eventNotOver(m);
+    const today = parisToday();
+    m.tickets.forEach((t) => {
+      let state = ["soldout", "soon", "closed"].includes(t.status) ? t.status : "available";
+      if (state !== "soldout" && t.until && today > t.until) state = "closed";
+      if (over && state !== "soldout") state = "closed";
+      ticketsPreview.append(h("span", { class: ["tickets-preview__item", `is-${state}`, t.door && "is-door"] },
+        h("small", {}, t.label || "Tarif"), h("b", {}, euro(t.price)), state !== "available" ? h("em", {}, TICKET_STATES[state]) : null));
+    });
   };
   const TICKET_STATES = { available: "En vente", soldout: "Épuisé", soon: "Bientôt", closed: "Terminé" };
   const sortDoor = () => { m.tickets = [...m.tickets.filter((t) => !t.door), ...m.tickets.filter((t) => t.door)]; };
@@ -446,8 +456,15 @@ function render(main, ev, isNew, predicted = null) {
   const serp = h("div", { class: "serp", "aria-label": "Aperçu du résultat Google", role: "img" });
   function refreshSerp() {
     const url = `${(meta?.siteUrl || "").replace(/^https?:\/\//, "").replace(/\/$/, "")} › evenement-${m.slug || "…"}.html`;
-    const t = m.seoTitle || `${m.title || "Nom de la soirée"} · ${m.date ? formatDate(m.date) : "date"}`;
-    const d = m.seoDescription || m.description || "Description de la soirée…";
+    // Mêmes règles que la fiche publiée (tools/lib/event-page.mjs) : titre de la page et description de
+    // js/components/event-preview.js (date, horaires, lieu, styles, prix), sauf texte saisi ci-dessous.
+    const auto = m.date ? eventPreview({
+      title: m.title || "Nom de la soirée", date: m.date, ...(m.datePrecision === "month" ? { datePrecision: "month" } : {}),
+      time: m.datePrecision === "month" ? "" : frenchRange(m.startTime, m.endTime), place: m.venue?.place || "",
+      genres: m.genres, price: m.price, cancelled: m.status === "cancelled"
+    }) : { description: "Date, horaires, lieu, styles et prix de la soirée." };
+    const t = m.seoTitle || `${m.title || "Nom de la soirée"} — Tekno Never Dies`;
+    const d = m.seoDescription || auto.description;
     replace(serp, h("div", { class: "serp__url" }, url), h("div", { class: "serp__title" }, t), h("div", { class: "serp__desc" }, d.length > 160 ? `${d.slice(0, 157)}…` : d));
   }
 
@@ -475,7 +492,9 @@ function render(main, ev, isNew, predicted = null) {
   append(form, [
     predicted ? predictedBanner({ predicted, replaceId: predicted.replaceId, exitHref: `/admin/events/${m.id}` }) : null,
     errorsBox,
-    h("nav", { class: "section-nav", "aria-label": "Sections de la fiche" }, sections.map(([id, label]) => h("a", { href: `#${id}`, onclick: (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }, label))),
+    // Téléphone et tablette : les cartes Publication, Suivi, Contrôles… passent sous le formulaire
+    // (css : .split--form) ; le dernier onglet y mène.
+    h("nav", { class: "section-nav", "aria-label": "Sections de la fiche" }, [...sections, ...(isNew ? [] : [["fiche-suivi", "Publication et suivi", "section-nav__side"]])].map(([id, label, cls]) => h("a", { href: `#${id}`, class: cls, onclick: (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }, label))),
     section("essentiel", "L'essentiel", null, h("div", { class: "fields" },
       field({ label: "Nom de la soirée", control: title, required: true, name: "title", counter: charCounter(title, 120) }),
       field({ label: "Adresse de la fiche", control: h("div", { class: "input-group" }, h("span", { class: "prefix", "aria-hidden": "true" }, "evenement-"), slug), name: "slug" }),
@@ -530,7 +549,7 @@ function render(main, ev, isNew, predicted = null) {
     section("pratique", "Infos pratiques", null, h("div", { class: "fields" },
       field({ label: "Lignes d'informations", control: listEditor({ values: m.practical, label: "Info pratique", placeholder: "Le son est fort : des bouchons d'oreilles sont offerts à l'entrée", addLabel: "Ajouter une info", onChange: (v) => { m.practical = [...v]; touch(); } }), name: "practical", hint: "Conseils et règles du soir (bouchons, hydratation, parking…). Les prix vont dans « Billetterie et entrée ». « Dès 16 ans » et le nombre de participants (« 250 participant·es ») alimentent aussi les repères de la fiche." }),
       field({ label: "Liens complémentaires", control: linksEditor({ values: m.links, onChange: (v) => { m.links = v.map((l) => ({ ...l })); touch(); } }), name: "links", hint: "Événement Facebook, page d'un partenaire… (affichés à la fin des infos pratiques)." }))),
-    section("seo", "Référencement et partage", "Facultatif : par défaut, le nom, la date et le résumé sont utilisés.", h("div", { class: "fields fields--2" },
+    section("seo", "Référencement et partage", "Facultatif. Par défaut : titre « Nom — Tekno Never Dies » dans Google, « Nom · date » dans les partages, et une description faite de la date, des horaires, du lieu, des styles et du prix.", h("div", { class: "fields fields--2" },
       h("div", { class: "fields" },
         field({ label: "Titre pour Google et les partages", control: seoTitle, name: "seoTitle", counter: charCounter(seoTitle, 90, 60) }),
         field({ label: "Description pour Google et les partages", control: seoDesc, name: "seoDescription", counter: charCounter(seoDesc, 300, 160) })),
@@ -592,13 +611,13 @@ function render(main, ev, isNew, predicted = null) {
   };
   const scheduleBtn = h("button", { type: "button", class: `btn ${predicted ? "btn--primary" : ""}`, onclick: scheduleForm, title: "Appliquer ces modifications automatiquement à une date (rien n'est visible avant)" }, icon("clock"), predicted ? "Programmer ces modifications" : "Programmer…");
   append(savebar, [stateText, h("span", { class: "spacer" }),
-    !isNew && !predicted ? h("a", { class: "btn btn--ghost", href: `/preview/event-${m.id}/evenement-${ev.slug}.html`, target: "_blank", rel: "noopener" }, icon("eye"), "Aperçu") : null,
+    !isNew && !predicted ? h("a", { class: "btn btn--ghost", href: `/preview/event-${m.id}/evenement-${ev.slug}.html`, target: "_blank", rel: "noopener", "aria-label": "Aperçu" }, icon("eye"), h("span", { class: "btn__label" }, "Aperçu")) : null,
     !isNew && can("content.publish") ? scheduleBtn : null,
     predicted ? null : saveBtn]);
   form.append(savebar);
 
   /* ---------- Colonne latérale ---------- */
-  const side = h("div", { class: "split__side" });
+  const side = h("div", { class: "split__side", id: "fiche-suivi" });
   const prepare = (local) => navigate(`/admin/events/${ev.id}?at=${encodeURIComponent(local)}`);
   if (predicted) {
     side.append(pendingCard({ type: "event", id: ev.id, onPrepare: prepare }));
@@ -616,7 +635,7 @@ function render(main, ev, isNew, predicted = null) {
       breadcrumb: [["Soirées", "/admin/events"], [isNew ? "Nouvelle" : formatDate(m.date)]],
       actions: isNew ? [] : [statusBadge(m.status, m.statusLabel)]
     }),
-    h("div", { class: "split" }, form, side));
+    h("div", { class: "split split--form" }, form, side));
   touch();
   loadTranslations();
   if (isNew) title.focus();

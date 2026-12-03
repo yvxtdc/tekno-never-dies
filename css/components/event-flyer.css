@@ -39,12 +39,12 @@
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
   align-items:end;
-  column-gap:clamp(28px,5vw,80px);
+  column-gap:clamp(28px,calc(5vw / var(--zoom-units, 1)),80px);
 }
 .event-hero__text{
   display:flex;
   flex-direction:column;
-  gap:clamp(20px,3vw,32px);
+  gap:clamp(20px,calc(3vw / var(--zoom-units, 1)),32px);
   min-width:0;
 }
 .event-hero.has-flyer .event-hero__text{grid-column:1;grid-row:1}
@@ -56,7 +56,7 @@
   align-self:center;
   margin:0;
   /* limité aussi par la hauteur d'écran : l'affiche et son lien restent visibles sur PC */
-  width:min(clamp(220px,26vw,380px),calc((100svh - 260px) * .8));
+  width:min(clamp(220px,calc(26vw / var(--zoom-units, 1)),380px),calc((calc(100svh / var(--zoom-units, 1)) - 260px) * .8));
   transform:rotate(2.5deg);
   transition:transform .6s cubic-bezier(.22,1,.36,1);
 }
@@ -117,7 +117,7 @@
     grid-column:1;
     grid-row:1;
     justify-self:start;
-    width:min(64vw,280px);
+    width:min(calc(64vw / var(--zoom-units, 1)),280px);
     transform:rotate(-2deg);
   }
   .event-hero.has-flyer .event-hero__text{grid-row:2}

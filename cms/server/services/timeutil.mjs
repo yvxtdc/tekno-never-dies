@@ -63,6 +63,35 @@ export function parisToday(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
+/**
+ * Soirée pas encore terminée, même règle que le site (eventStatus, js/pages/helpers.js) : sa date est
+ * aujourd'hui ou plus tard, ou elle a commencé hier et finit après minuit sans avoir atteint son heure
+ * de fin (« 21:00 → 04:00 » reste à venir jusqu'à 4 h le lendemain). Heure de Paris.
+ * ev : { date, datePrecision, startTime, endTime } (modèle du CMS).
+ */
+export function eventNotOver(ev, now = new Date()) {
+  const { today, yesterday, time } = nightCutoff(now);
+  if (ev.date >= today) return true;
+  return ev.date === yesterday && ev.datePrecision !== "month" && Boolean(ev.startTime && ev.endTime) && ev.endTime < ev.startTime && time < ev.endTime;
+}
+
+/** Même règle en SQL sur la table events (préfixe « e. » si besoin) : { sql, params }. */
+export function eventNotOverSql(prefix = "", now = new Date()) {
+  const { today, yesterday, time } = nightCutoff(now);
+  const c = (name) => `${prefix}${name}`;
+  return {
+    sql: `(${c("date")} >= ? OR (${c("date")} = ? AND COALESCE(${c("date_precision")}, 'day') <> 'month' AND ${c("start_time")} IS NOT NULL AND ${c("end_time")} IS NOT NULL AND ${c("end_time")} < ${c("start_time")} AND ? < ${c("end_time")}))`,
+    params: [today, yesterday, time]
+  };
+}
+
+function nightCutoff(now) {
+  const [today, time] = utcToParis(now).local.split("T");
+  const day = new Date(`${today}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return { today, yesterday: day.toISOString().slice(0, 10), time };
+}
+
 /** Instant (ISO UTC ou millisecondes) -> heure de Paris « AAAA-MM-JJTHH:MM » et décalage (« +01:00 »). */
 export function utcToParis(value) {
   const parts = new Intl.DateTimeFormat("en-CA", {

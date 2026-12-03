@@ -1,9 +1,10 @@
 import { EVENTS } from "../data/events.js";
 import { SITE } from "../data/site.js";
-import { formatDate, formatTime, esc, eventStatus, safeUrl, track, eventPath } from "./helpers.js";
+import { formatDate, formatTime, esc, eventStatus, track, eventPath } from "./helpers.js";
 import { collectArtists, artistPhoto } from "../components/artists.js";
 import { eventStats } from "../components/event-stats.js";
-import { eventRange } from "./ics.js";
+import { eventRange, isLive } from "./ics.js";
+import { ticketingUrl } from "../components/tickets.js";
 import { t, tr, plural, locale } from "../i18n/i18n.js";
 
 const upcomingRoot = document.getElementById("upcoming-events");
@@ -17,7 +18,9 @@ const genresList = (ev) => ev.genres?.length
 /* ---------- À venir : chaque soirée en grand (flyer incliné, compte à rebours en jours, infos, boutons) ---------- */
 function featured(ev) {
   // Soirée annulée : reste annoncée (pour les personnes qui avaient la date), sans billetterie.
-  const ticketUrl = ev.cancelled ? "" : safeUrl(ev.ticketUrl);
+  // Billetterie seulement si la vente en ligne est ouverte (même règle que la fiche, ticketingUrl).
+  const ticketUrl = ticketingUrl(ev);
+  const live = isLive(ev);
   const range = eventRange(ev);
   const days = range ? Math.ceil((range.start.getTime() - Date.now()) / 864e5) : null;
   const visual = flyerOf(ev);
@@ -28,6 +31,8 @@ function featured(ev) {
       <div class="events-feature__body">
         ${ev.cancelled
           ? `<p class="event-status is-cancelled"><span>Soirée annulée</span></p>`
+          : live
+          ? `<p class="event-status is-upcoming is-live"><span class="event-status__dot" aria-hidden="true"></span><span>Soirée en cours</span></p>`
           : `<p class="event-status is-upcoming"><span class="event-status__dot" aria-hidden="true"></span><span>Prochaine soirée</span>${days > 1 ? `<span class="event-status__count">${esc(t("J-{n}", { n: days }))}</span>` : ""}</p>`}
         <h3><a href="${eventPath(ev.slug)}" translate="no">${esc(ev.title)}</a></h3>
         ${ev.about?.title ? `<p class="events-feature__tagline">${esc(tr(ev.about.title))}</p>` : ""}
@@ -36,7 +41,7 @@ function featured(ev) {
         ${genresList(ev)}
         <div class="events-feature__actions">
           ${ticketUrl ? `<a class="btn btn-solid" href="${esc(ticketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>` : ""}
-          <a class="btn btn-hero-line" href="${eventPath(ev.slug)}">Découvrir la soirée →</a>
+          <a class="btn ${ticketUrl ? "btn-hero-line" : "btn-solid"}" href="${eventPath(ev.slug)}${live ? "#lineup-title" : ""}">${live ? "Voir le line-up en direct" : "Découvrir la soirée →"}</a>
         </div>
       </div>
     </article>`;

@@ -18,7 +18,7 @@ import { uniqueSlug, slugify } from "./slug.mjs";
 import { like, saveRevision } from "./audit.mjs";
 import { serializeMedia } from "./media.mjs";
 import { serializeVenue, venuePlace } from "./venues.mjs";
-import { nightMinutes, duration, parisToday } from "./timeutil.mjs";
+import { nightMinutes, duration, eventNotOver, eventNotOverSql } from "./timeutil.mjs";
 import { validateTickets, normalizeTicket, normalizeContest, sortTickets } from "./tickets.mjs";
 
 export const STATUSES = {
@@ -146,9 +146,10 @@ export function listEvents(db, { q = "", status = "", period = "", sort = "date_
   }
   if (status === "active") where.push("e.status <> 'archived'");
   else if (STATUSES[status]) { where.push("e.status = ?"); params.push(status); }
-  const today = parisToday();
-  if (period === "upcoming") { where.push("e.date >= ?"); params.push(today); }
-  if (period === "past") { where.push("e.date < ?"); params.push(today); }
+  // À venir / passées : comme le site, une soirée reste à venir jusqu'à son heure de fin (après minuit).
+  const notOver = eventNotOverSql("e.");
+  if (period === "upcoming") { where.push(notOver.sql); params.push(...notOver.params); }
+  if (period === "past") { where.push(`NOT ${notOver.sql}`); params.push(...notOver.params); }
   const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const order = {
     date_desc: "e.date DESC, e.start_time DESC",
@@ -182,7 +183,7 @@ export function listEvents(db, { q = "", status = "", period = "", sort = "date_
       lineupCount: r.lineup_count,
       hasTickets: Boolean(r.ticket_url),
       thumbUrl: visual ? `/api/media/${visual}/thumb` : null,
-      upcoming: r.date >= today,
+      upcoming: eventNotOver({ date: r.date, datePrecision: r.date_precision, startTime: r.start_time, endTime: r.end_time }),
       updatedAt: r.updated_at
     };
   });
@@ -203,7 +204,7 @@ export function listEvents(db, { q = "", status = "", period = "", sort = "date_
 export function eventCheckItems(db, ev) {
   const items = [];
   const add = (id, section, label, level, message = "") => items.push({ id, section, label, level, message });
-  const upcoming = ev.date >= parisToday();
+  const upcoming = eventNotOver(ev);
   const sellable = upcoming && ev.status !== "cancelled";
 
   // Essentiel

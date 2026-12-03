@@ -51,6 +51,18 @@ for (const file of files.filter((f) => /\.(html|css|js)$/.test(f))) {
   }
 }
 
+/* ---------- 1 bis. unités d'écran compensées (zoom des grands écrans, css/style.css) ----------
+   Le zoom agrandit aussi vw / vh : chaque taille de ce type s'écrit calc(4vw / var(--zoom-units, 1)). */
+const VIEWPORT_UNIT = /(?<![\w.#-])-?\d*\.?\d+(?:vw|vh|svh|dvh|lvh|vmin|vmax)\b/g;
+for (const file of files.filter((f) => f.endsWith(".css"))) {
+  const source = read(file).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  for (const m of source.matchAll(VIEWPORT_UNIT)) {
+    if (source.startsWith(" / var(--zoom-units, 1))", m.index + m[0].length) && source.slice(Math.max(0, m.index - 5), m.index) === "calc(") continue;
+    const line = source.slice(0, m.index).split("\n").length;
+    err(file, `ligne ${line} : « ${m[0]} » à écrire calc(${m[0]} / var(--zoom-units, 1)) (zoom des grands écrans, css/style.css)`);
+  }
+}
+
 /* ---------- 2. header / footer synchronisés ---------- */
 const sync = spawnSync(process.execPath, [path.join(root, "tools", "sync-partials.mjs"), "--check"], { encoding: "utf8" });
 if (sync.status !== 0) errors.push(...sync.stderr.trim().split("\n").filter(Boolean));

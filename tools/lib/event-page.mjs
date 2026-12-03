@@ -30,7 +30,9 @@ function setMeta(html, attr, value) {
  */
 export function renderEventPage(template, ev, { og = null, alias = null } = {}) {
   const url = new URL(eventPath(ev.slug), SITE.url).href;
-  const title = `${ev.title} — Tekno Never Dies`;
+  // Titre de l'onglet et des résultats Google : titre saisi dans le CMS (Référencement), sinon « Nom — Tekno
+  // Never Dies ». Mêmes règles dans js/pages/evenement.js, tools/langues.mjs et l'aperçu du CMS (event-edit.js).
+  const title = ev.seo?.title || `${ev.title} — Tekno Never Dies`;
   const when = [longDate(ev.date, ev.datePrecision), ev.time].filter(Boolean).join(" · ");
   // Aperçu au partage : titre avec la date, description courte et factuelle (js/components/event-preview.js),
   // ou titre et description SEO saisis dans le CMS.

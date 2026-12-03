@@ -13,22 +13,22 @@
    comme le hero de l'accueil (avant, le hero opaque s'arrêtait net au-dessus de « La soirée »).
    Le fondu ne couvre que cette marge : textes, boutons et flyer restent entiers. */
 .event-hero{
-  --hero-fade:clamp(64px,8vw,112px);
+  --hero-fade:clamp(64px,calc(8vw / var(--zoom-units, 1)),112px);
   min-height:auto;padding-bottom:var(--hero-fade);
   -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - var(--hero-fade)),transparent);
           mask-image:linear-gradient(180deg,#000 calc(100% - var(--hero-fade)),transparent);
 }
-.event-hero__text{gap:clamp(18px,2.4vw,26px)}
-.event-hero h1{font-size:clamp(3.2rem,8.4vw,7.4rem)}
+.event-hero__text{gap:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),26px)}
+.event-hero h1{font-size:clamp(3.2rem,calc(8.4vw / var(--zoom-units, 1)),7.4rem)}
 
 /* Fiche technique : quatre cases à fin filet, libellé lavande, valeur en blanc */
 .event-facts{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(18px,2.4vw,32px);
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(18px,calc(2.4vw / var(--zoom-units, 1)),32px);
   max-width:720px;margin:0;
 }
 .event-facts__item{padding:14px 0 12px;border-top:1px solid rgba(255,255,255,.16)}
 .event-facts dt{margin:0 0 6px;color:var(--lav);font-size:.66rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
-.event-facts dd{margin:0;color:#fff;font-weight:700;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.35}
+.event-facts dd{margin:0;color:#fff;font-weight:700;font-size:clamp(1rem,calc(1.4vw / var(--zoom-units, 1)),1.15rem);line-height:1.35}
 .event-facts dd small{display:block;margin-top:3px;color:var(--muted);font-weight:400;font-size:.82rem}
 
 .event-actions{display:flex;flex-wrap:wrap;gap:10px}
@@ -39,14 +39,14 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 /* ---------- « La soirée » : texte à gauche, deux photos encadrées et légendées à droite ---------- */
 /* Pas de marge haute : le fondu en bas du hero (--hero-fade) suffit à séparer les deux sections */
 .event-about{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);gap:clamp(28px,5vw,72px);align-items:center;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);gap:clamp(28px,calc(5vw / var(--zoom-units, 1)),72px);align-items:center;
   margin:0;
 }
 .event-about.has-photos{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
 .event-about__intro .event-eyebrow{margin-bottom:14px}
 .event-about h2{
   margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;
-  font-size:clamp(2.1rem,4.4vw,3.8rem);line-height:.92;letter-spacing:-.02em;
+  font-size:clamp(2.1rem,calc(4.4vw / var(--zoom-units, 1)),3.8rem);line-height:.92;letter-spacing:-.02em;
   background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .event-about__text{max-width:58ch;margin:20px 0 0;color:rgba(255,255,255,.82);font-size:1rem;line-height:1.8;white-space:pre-line}
@@ -54,18 +54,18 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 .event-about .event-story__stamp{width:min(100%,200px)}
 
 /* Chiffres clés : une ligne sous le texte */
-.event-stats{display:flex;flex-wrap:wrap;gap:16px clamp(22px,3vw,40px);margin:26px 0 0;padding:20px 0 0;list-style:none;border-top:1px solid var(--line)}
+.event-stats{display:flex;flex-wrap:wrap;gap:16px clamp(22px,calc(3vw / var(--zoom-units, 1)),40px);margin:26px 0 0;padding:20px 0 0;list-style:none;border-top:1px solid var(--line)}
 .event-stats li{display:grid;gap:4px}
 .event-stats b{
-  font-family:var(--display);font-weight:400;font-size:clamp(1.7rem,2.6vw,2.2rem);line-height:1;
+  font-family:var(--display);font-weight:400;font-size:clamp(1.7rem,calc(2.6vw / var(--zoom-units, 1)),2.2rem);line-height:1;
   background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .event-stats span{color:var(--muted);font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 
 /* Photos : cadre fin à coins marqués, légèrement de travers, légende en italique dessous */
-.event-about__photos{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2.4vw,32px);align-items:start}
+.event-about__photos{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,calc(2.4vw / var(--zoom-units, 1)),32px);align-items:start}
 .event-photo{margin:0}
-.event-photo:nth-child(2){margin-top:clamp(28px,5vw,64px)}
+.event-photo:nth-child(2){margin-top:clamp(28px,calc(5vw / var(--zoom-units, 1)),64px)}
 .event-photo__frame{
   position:relative;display:block;padding:8px;
   border:1px solid rgba(149,106,255,.45);
@@ -86,20 +86,20 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
    Deux colonnes dans l'ordre de passage. Chaque carte : grand numéro chromé qui déborde, photo dans un
    anneau en dégradé, horaire en pastille, et en bas une barre « timetable » qui situe le set dans la nuit
    (--from / --to, js/pages/evenement.js). Un axe des heures surmonte la grille. */
-.event-lineup{margin:clamp(56px,8vw,100px) 0}
+.event-lineup{margin:clamp(56px,calc(8vw / var(--zoom-units, 1)),100px) 0}
 .lineup-axis{display:flex;align-items:center;gap:12px;margin:0 0 16px;color:var(--lav);font-size:.68rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 .lineup-axis i{flex:1;height:1px;background:linear-gradient(90deg,rgba(149,106,255,.15),rgba(149,106,255,.6),rgba(182,38,154,.4))}
 .lineup-axis span:nth-child(3){color:rgba(255,255,255,.55)}
 .event-lineup .lineup-rows{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--rows,3),auto);grid-auto-flow:column;
-  gap:14px clamp(14px,1.8vw,22px);padding:0;
+  gap:14px clamp(14px,calc(1.8vw / var(--zoom-units, 1)),22px);padding:0;
 }
 .event-lineup .lineup-rows::before{display:none}
 .event-lineup .lineup-row,
 .event-lineup .lineup-row:nth-child(even){
   position:relative;overflow:hidden;isolation:isolate;
   flex-direction:row;text-align:left;
-  gap:clamp(14px,1.8vw,20px);padding:16px clamp(16px,2vw,24px) 24px;
+  gap:clamp(14px,calc(1.8vw / var(--zoom-units, 1)),20px);padding:16px clamp(16px,calc(2vw / var(--zoom-units, 1)),24px) 24px;
   border:1px solid rgba(149,106,255,.22);border-radius:22px;
   background:
     repeating-linear-gradient(135deg,rgba(149,106,255,.05) 0 2px,transparent 2px 14px),
@@ -111,11 +111,11 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 /* Numéro chromé en grand, en filigrane à droite de la carte */
 .event-lineup .lineup-row__num{
   position:absolute;right:-4px;bottom:-14px;z-index:-1;
-  font-size:clamp(4rem,6.4vw,5.6rem);opacity:.5;
+  font-size:clamp(4rem,calc(6.4vw / var(--zoom-units, 1)),5.6rem);opacity:.5;
 }
 .event-lineup .lineup-row:hover .lineup-row__num{opacity:.85}
 /* Photo dans un anneau dégradé */
-.event-lineup .lineup-row__photo{--photo:clamp(56px,5vw,70px);border:0;padding:3px;background:var(--gradient-tnd)}
+.event-lineup .lineup-row__photo{--photo:clamp(56px,calc(5vw / var(--zoom-units, 1)),70px);border:0;padding:3px;background:var(--gradient-tnd)}
 .event-lineup .lineup-row__photo img{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:50%}.event-lineup .lineup-row__photos .lineup-row__photo + .lineup-row__photo{box-shadow:0 0 0 3px #120b38}
 /* Artiste pas encore dévoilé : « ? » blanc sur fond sombre, dans l'anneau dégradé */
 .event-lineup .lineup-row__photo--mystery{padding:0;border:3px solid transparent;background:linear-gradient(#120b38,#120b38) padding-box,var(--gradient-tnd) border-box;color:#fff;font-size:calc(var(--photo) * .5)}
@@ -123,22 +123,22 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
   display:inline-block;margin-bottom:6px;padding:3px 10px;border-radius:999px;
   background:rgba(149,106,255,.18);border:1px solid rgba(149,106,255,.35);color:#fff;font-size:.66rem;
 }
-.event-lineup .lineup-row h3{font-size:clamp(1.25rem,2vw,1.7rem)}
+.event-lineup .lineup-row h3{font-size:clamp(1.25rem,calc(2vw / var(--zoom-units, 1)),1.7rem)}
 /* Barre timetable : piste de la nuit, segment du set */
-.lineup-row__bar{position:absolute;left:clamp(16px,2vw,24px);right:clamp(16px,2vw,24px);bottom:11px;height:4px;border-radius:4px;background:rgba(255,255,255,.08)}
+.lineup-row__bar{position:absolute;left:clamp(16px,calc(2vw / var(--zoom-units, 1)),24px);right:clamp(16px,calc(2vw / var(--zoom-units, 1)),24px);bottom:11px;height:4px;border-radius:4px;background:rgba(255,255,255,.08)}
 .lineup-row__bar i{position:absolute;top:0;bottom:0;left:calc(var(--from) * 100%);width:calc((var(--to) - var(--from)) * 100%);border-radius:4px;background:var(--gradient-tnd);box-shadow:0 0 10px rgba(182,38,154,.55)}
 .event-lineup .lineup-row.is-live{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 0 34px rgba(182,38,154,.35)}
 
 /* ---------- « Y aller » : une carte, infos à gauche, plan avec médaillon de zoom à droite ---------- */
-.event-access{margin:clamp(56px,8vw,100px) 0}
+.event-access{margin:clamp(56px,calc(8vw / var(--zoom-units, 1)),100px) 0}
 .event-access__card{
-  display:grid;grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr);gap:clamp(20px,3vw,40px);align-items:center;
-  padding:clamp(16px,2vw,22px);
+  display:grid;grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr);gap:clamp(20px,calc(3vw / var(--zoom-units, 1)),40px);align-items:center;
+  padding:clamp(16px,calc(2vw / var(--zoom-units, 1)),22px);
   border:1px solid rgba(149,106,255,.3);border-radius:28px;
   background:linear-gradient(130deg,rgba(66,38,182,.2),rgba(11,7,34,.35) 70%);
 }
-.event-access__info{display:grid;justify-items:start;gap:10px;padding:clamp(6px,1.4vw,16px)}
-.event-access__venue{margin:0;font-family:var(--display);font-size:clamp(1.6rem,2.8vw,2.3rem);line-height:.95;text-transform:uppercase}
+.event-access__info{display:grid;justify-items:start;gap:10px;padding:clamp(6px,calc(1.4vw / var(--zoom-units, 1)),16px)}
+.event-access__venue{margin:0;font-family:var(--display);font-size:clamp(1.6rem,calc(2.8vw / var(--zoom-units, 1)),2.3rem);line-height:.95;text-transform:uppercase}
 .event-access__address{margin:0;color:var(--muted);font-size:.95rem}
 .event-access__links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .event-access__links a{
@@ -185,14 +185,14 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 /* ---------- Infos pratiques : liste à lire d'un trait ----------
    Chaque info commence par son sujet en gras, la phrase continue sur la même ligne. Deux colonnes
    dès qu'elles tiennent (largeur de colonne, pas de seuil d'écran), une seule sur téléphone. */
-.event-practical{margin:0 0 clamp(56px,8vw,100px)}
+.event-practical{margin:0 0 clamp(56px,calc(8vw / var(--zoom-units, 1)),100px)}
 .event-practical .event-practical__list{
   display:block;margin:0;padding:0;list-style:none;
-  columns:2 24rem;column-gap:clamp(36px,6vw,88px);
+  columns:2 24rem;column-gap:clamp(36px,calc(6vw / var(--zoom-units, 1)),88px);
 }
 .event-practical .event-practical__list li{
-  break-inside:avoid;padding:clamp(14px,1.6vw,18px) 0;border:0;border-bottom:1px solid var(--line);
-  color:rgba(255,255,255,.74);font-size:clamp(.92rem,.4vw + .8rem,1rem);line-height:1.62;
+  break-inside:avoid;padding:clamp(14px,calc(1.6vw / var(--zoom-units, 1)),18px) 0;border:0;border-bottom:1px solid var(--line);
+  color:rgba(255,255,255,.74);font-size:clamp(.92rem,calc(.4vw / var(--zoom-units, 1)) + .8rem,1rem);line-height:1.62;
   max-width:52ch;
 }
 .event-practical__list li:first-child{border-top:0}
@@ -203,9 +203,9 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 /* ---------- Billets : les tarifs sur une ligne, reliés par un fil (prévente → caisse du soir) ----------
    Chaque tarif est un « ticket » à encoches. Le tarif en vente est mis en avant (anneau dégradé) ;
    épuisé : grisé, prix barré ; bientôt / terminé : estompé. La caisse du soir ferme la ligne. */
-.event-tickets{margin:0 0 clamp(56px,8vw,100px)}
+.event-tickets{margin:0 0 clamp(56px,calc(8vw / var(--zoom-units, 1)),100px)}
 .event-tickets__list{
-  position:relative;display:flex;justify-content:center;align-items:stretch;gap:clamp(12px,1.6vw,20px);
+  position:relative;display:flex;justify-content:center;align-items:stretch;gap:clamp(12px,calc(1.6vw / var(--zoom-units, 1)),20px);
   margin:0;padding:8px 0 0;list-style:none;counter-reset:none;
 }
 .event-tickets__list::before{
@@ -245,7 +245,7 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 }
 .ticket__label{display:flex;align-items:center;min-height:2.6em;color:var(--lav);font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
 .ticket__price{
-  margin-top:22px;font-family:var(--display);font-size:clamp(2rem,3.2vw,2.8rem);line-height:1;
+  margin-top:22px;font-family:var(--display);font-size:clamp(2rem,calc(3.2vw / var(--zoom-units, 1)),2.8rem);line-height:1;
   background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .ticket__price s{text-decoration-thickness:3px;text-decoration-color:rgba(255,255,255,.75)}
@@ -293,7 +293,7 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 .ticket.is-current .ticket__code::before{opacity:.8}
 .event-tickets.is-past .ticket{filter:saturate(.6)}
 
-.event-tickets__foot{display:grid;justify-items:center;gap:10px;margin-top:clamp(22px,3vw,34px)}
+.event-tickets__foot{display:grid;justify-items:center;gap:10px;margin-top:clamp(22px,calc(3vw / var(--zoom-units, 1)),34px)}
 .event-tickets__cta{padding:.95em 2.2em;font-size:1rem}
 .btn.is-disabled{
   background:rgba(255,255,255,.08) border-box;border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.6);
@@ -301,6 +301,12 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 }
 .btn.is-disabled:hover{transform:none;box-shadow:none}
 .event-tickets__hint{margin:0;color:rgba(255,255,255,.5);font-size:.74rem}
+/* Billetterie fermée (prévente terminée, pas encore ouverte, caisse du soir…) : une information, pas un faux bouton */
+.event-tickets__closed{
+  margin:0;max-width:34rem;padding:.85em 1.4em;
+  border:1px dashed rgba(149,106,255,.5);border-radius:16px;background:rgba(11,7,34,.45);
+  color:rgba(255,255,255,.85);font-weight:600;line-height:1.45;text-align:center;
+}
 
 /* ---------- Line-up : la place du DJ Contest (artiste mystère) ---------- */
 .event-lineup .lineup-row--contest{border-style:dashed;border-color:rgba(213,79,192,.55)}
@@ -321,14 +327,14 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 
 /* Fenêtre du DJ Contest */
 .contest-dialog{
-  width:min(860px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;border:0;background:transparent;color:#fff;overflow:visible;
+  width:min(860px,calc(100% - 32px));max-height:calc(calc(100dvh / var(--zoom-units, 1)) - 32px);padding:0;border:0;background:transparent;color:#fff;overflow:visible;
 }
-.contest-dialog::backdrop{background:rgba(5,3,20,.78);backdrop-filter:blur(6px)}
+.contest-dialog::backdrop{background:rgba(5,3,20,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .contest-dialog[open]{animation:contest-in .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes contest-in{from{opacity:0;transform:translateY(18px) scale(.97)}}
 .contest-dialog__card{
   position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
-  max-height:calc(100dvh - 32px);overflow:auto;
+  max-height:calc(calc(100dvh / var(--zoom-units, 1)) - 32px);overflow:auto;
   border:1px solid rgba(149,106,255,.45);border-radius:28px;
   background:linear-gradient(150deg,#1a0f4d,#0b0722 70%);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(149,106,255,.18);
 }
@@ -338,10 +344,10 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
   position:absolute;left:18px;bottom:18px;padding:6px 12px;border-radius:999px;background:var(--gradient-tnd);
   font-family:var(--display);font-size:.8rem;letter-spacing:.08em;
 }
-.contest-dialog__body{display:grid;align-content:center;gap:14px;padding:clamp(24px,4vw,44px)}
+.contest-dialog__body{display:grid;align-content:center;gap:14px;padding:clamp(24px,calc(4vw / var(--zoom-units, 1)),44px)}
 .contest-dialog__body .event-eyebrow{margin:0}
 .contest-dialog h2{
-  margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(1.8rem,3.4vw,2.6rem);line-height:.95;
+  margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(1.8rem,calc(3.4vw / var(--zoom-units, 1)),2.6rem);line-height:.95;
   background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .contest-dialog__intro{margin:0;color:rgba(255,255,255,.82);line-height:1.65}
@@ -383,7 +389,7 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 /* ---------- Téléphone ---------- */
 @media (max-width:760px){
   .event-hero{padding-top:104px}
-  .event-hero h1{font-size:clamp(2.8rem,15vw,4.2rem)}
+  .event-hero h1{font-size:clamp(2.8rem,calc(15vw / var(--zoom-units, 1)),4.2rem)}
   .event-facts{grid-template-columns:1fr 1fr}
   .event-actions .btn{flex:1 1 auto;text-align:center}
   .event-actions .btn-solid{flex-basis:100%}
@@ -458,8 +464,8 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
   .event-tickets__foot{justify-items:stretch;text-align:center}
   .event-tickets__cta{text-align:center}
   .contest-dialog__card{grid-template-columns:1fr}
-  .contest-dialog__visual{max-height:34vh;overflow:hidden}
-  .contest-dialog__visual img{height:34vh;object-position:center 30%}
+  .contest-dialog__visual{max-height:calc(34vh / var(--zoom-units, 1));overflow:hidden}
+  .contest-dialog__visual img{height:calc(34vh / var(--zoom-units, 1));object-position:center 30%}
   .contest-dialog__actions .btn{flex:1 1 100%;text-align:center}
 }
 @media (max-width:420px){
