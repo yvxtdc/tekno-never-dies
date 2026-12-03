@@ -40,6 +40,19 @@ export function eventStatus(ev) {
   return ev.date >= now.slice(0, 10) ? "a-venir" : "passe";
 }
 
+/**
+ * Zoom des grands écrans (css/style.css, « Zoom des grands écrans ») : 1,25 si 1 px de mise en page
+ * occupe 1,25 px à l'écran, 1 sinon. Les positions de la souris (clientX), getBoundingClientRect() et
+ * scrollY sont en pixels d'écran ; offsetWidth / offsetTop et les styles posés en px, en pixels de mise
+ * en page : diviser les premières par ce facteur avant de les poser dans un style.
+ */
+export function layoutZoom() {
+  if (typeof document === "undefined") return 1;
+  const root = document.documentElement;
+  const zoom = root.offsetWidth ? root.getBoundingClientRect().width / root.offsetWidth : 1;
+  return Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+}
+
 /** Échappe le texte avant de l'insérer dans du HTML (innerHTML). */
 export function esc(s) {
   return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

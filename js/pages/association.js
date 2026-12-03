@@ -9,6 +9,7 @@ import { EVENTS } from "../data/events.js";
 import { TEAM } from "../data/equipe.js";
 import { HISTORY } from "../data/histoire.js";
 import { eventStatus, esc, eventPath } from "./helpers.js";
+import { isLive } from "./ics.js";
 import { collectArtists } from "../components/artists.js";
 import { eventStats } from "../components/event-stats.js";
 import { t, tr, locale } from "../i18n/i18n.js";
@@ -17,6 +18,8 @@ const events = EVENTS
   .filter((ev) => !ev.cancelled && !ev.demo)
   .sort((a, b) => a.date.localeCompare(b.date));
 const isNext = (ev) => eventStatus(ev) === "a-venir";
+// Étiquette d'une soirée à venir : « En ce moment » pendant la soirée.
+const nextLabel = (ev) => tr(isLive(ev) ? "En ce moment" : "À venir");
 const town = (ev) => (ev.place || "").split(",").at(-1).trim();
 const dayMonth = (ev) => new Intl.DateTimeFormat(locale, ev.datePrecision === "month" ? { month: "long", timeZone: "UTC" } : { day: "numeric", month: "long", timeZone: "UTC" })
   .format(new Date(`${ev.date}T12:00:00Z`));
@@ -58,13 +61,13 @@ if (chapters) {
           ${list.map((ev) => `
             <a class="asso-flyer${isNext(ev) ? " is-next" : ""}" href="${esc(eventPath(ev.slug))}" tabindex="-1" aria-hidden="true">
               ${ev.flyer || ev.cover ? `<img src="${esc(ev.flyer || ev.cover)}" alt="" loading="lazy" decoding="async" />` : `<span translate="no">${esc(ev.title)}</span>`}
-              ${isNext(ev) ? `<span class="asso-flyer__tag">${esc(tr("À venir"))}</span>` : ""}
+              ${isNext(ev) ? `<span class="asso-flyer__tag">${esc(nextLabel(ev))}</span>` : ""}
             </a>`).join("")}
         </div>
         <div class="asso-chapter__text">
           <h3>${esc(tr(title))}</h3>
           <ul class="asso-chapter__events">${list.map((ev) => `
-            <li><a href="${esc(eventPath(ev.slug))}" translate="no">${esc(ev.title)}</a><span>${esc([dayMonth(ev), town(ev)].filter(Boolean).join(" · "))}${isNext(ev) ? ` · <b>${esc(tr("À venir"))}</b>` : ""}</span></li>`).join("")}
+            <li><a href="${esc(eventPath(ev.slug))}" translate="no">${esc(ev.title)}</a><span>${esc([dayMonth(ev), town(ev)].filter(Boolean).join(" · "))}${isNext(ev) ? ` · <b>${esc(nextLabel(ev))}</b>` : ""}</span></li>`).join("")}
           </ul>
         </div>
       </li>`;

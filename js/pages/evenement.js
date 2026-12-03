@@ -11,9 +11,10 @@ import { photoCreditFor } from "../components/photo-credit.js";
 import { SITE } from "../data/site.js";
 import { formatDate, formatTime, readParam, eventStatus, safeUrl, trackEvent, eventPath } from "./helpers.js";
 import { t, tr, plural, locale } from "../i18n/i18n.js";
-import { downloadICS, eventRange, googleCalendarUrl } from "./ics.js";
+import { downloadICS, eventRange, googleCalendarUrl, isLive } from "./ics.js";
 import { eventStats } from "../components/event-stats.js";
-import { sortedTickets, ticketState, formatPrice, priceSummary } from "../components/tickets.js";
+import { eventPreview } from "../components/event-preview.js";
+import { sortedTickets, ticketState, formatPrice, priceSummary, ticketingUrl } from "../components/tickets.js";
 
 // Fiche statique (evenement-….html) : le slug est écrit sur <body data-slug>.
 // Ancienne adresse evenement.html?slug=… (liens déjà partagés) : on passe sur la fiche statique.
@@ -31,6 +32,9 @@ const root = document.getElementById("event-detail");
 const ev = EVENTS.find((event) => event.slug === (document.body.dataset.slug || legacyTarget));
 // Soirée annulée : plus de billetterie.
 const ticketUrl = ev?.cancelled ? "" : safeUrl(ev?.ticketUrl);
+// Billetterie réellement ouverte (prévente en vente, ou soirée pas commencée sans tarifs saisis) :
+// même règle que le header, le menu, l'accueil et la liste des événements.
+const openTicketUrl = ev ? ticketingUrl(ev) : "";
 
 const escapeHTML = (value = "") =>
   String(value).replace(/[&<>"']/g, (char) => ({
@@ -118,15 +122,19 @@ if (!root) {
 } else {
   const status = eventStatus(ev);
   const range = eventRange(ev);
-  const pageTitle = `${ev.title} — Tekno Never Dies`;
-  const summary = `${formatDate(ev.date, ev.datePrecision)}${ev.place ? ` · ${ev.place}` : ""}. ${tr(ev.description) || ""}`.trim();
+  // Titre et description dans la langue de la page, mêmes règles que la page générée (tools/lib/event-page.mjs,
+  // tools/langues.mjs) : ceux saisis dans le CMS (Référencement), sinon l'aperçu factuel de event-preview.js.
+  const preview = eventPreview(ev, { tr, locale, time: formatTime });
+  const pageTitle = ev.seo?.title || `${ev.title} — Tekno Never Dies`;
+  const shareTitle = ev.seo?.title || preview.title;
+  const summary = ev.seo?.description ? tr(ev.seo.description) : preview.description;
   const visual = ev.flyer || ev.cover;
   document.title = pageTitle;
   const setMeta = (selector, value) => document.head.querySelector(selector)?.setAttribute("content", value);
   setMeta('meta[name="description"]', summary);
-  setMeta('meta[property="og:title"]', pageTitle);
+  setMeta('meta[property="og:title"]', shareTitle);
   setMeta('meta[property="og:description"]', summary);
-  setMeta('meta[name="twitter:title"]', pageTitle);
+  setMeta('meta[name="twitter:title"]', shareTitle);
   setMeta('meta[name="twitter:description"]', summary);
   if (visual) {
     const visualUrl = new URL(visual, SITE.url).href;
@@ -185,10 +193,12 @@ if (!root) {
     return text.charAt(0).toUpperCase() + text.slice(1);
   })();
   const daysLeft = range ? Math.ceil((range.start.getTime() - Date.now()) / 864e5) : null;
+  // Pendant la soirée : « Soirée en cours » (mis à jour par updateLive, plus bas, si la page reste ouverte).
+  const live = isLive(ev);
   const statusLine = ev.cancelled
     ? `<p class="event-status is-cancelled"><span>Soirée annulée</span><span class="event-status__count" translate="no">${escapeHTML(ev.date.slice(0, 4))}</span></p>`
     : status === "a-venir"
-    ? `<p class="event-status is-upcoming"><span class="event-status__dot" aria-hidden="true"></span><span>Prochaine soirée</span>${daysLeft > 1 ? `<span class="event-status__count">${escapeHTML(t("J-{n}", { n: daysLeft }))}</span>` : ""}</p>`
+    ? `<p class="event-status is-upcoming${live ? " is-live" : ""}"><span class="event-status__dot" aria-hidden="true"></span><span class="event-status__label">${live ? "Soirée en cours" : "Prochaine soirée"}</span>${daysLeft > 1 ? `<span class="event-status__count">${escapeHTML(t("J-{n}", { n: daysLeft }))}</span>` : ""}</p>`
     : `<p class="event-status is-past"><span>Soirée passée</span><span class="event-status__count" translate="no">${escapeHTML(ev.date.slice(0, 4))}</span></p>`;
   // Âge : champ "age", sinon une info pratique « Dès 16 ans »
   const ageText = ev.age || (ev.practical || []).find((item) => /^Dès \d+ ans$/i.test(item)) || "";
@@ -220,14 +230,16 @@ if (!root) {
       ]
     : [];
 
-  // Boutons du haut : l'action principale d'abord (billetterie, ou les photos d'une soirée passée)
-  const mainAction = ticketUrl
-    ? `<a class="btn btn-solid" href="${escapeHTML(ticketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`
+  // Boutons du haut : l'action principale d'abord (billetterie ouverte ; pendant la soirée, le line-up en
+  // direct ; les photos d'une soirée passée). « Ajouter à l'agenda » n'a plus de sens une fois la soirée commencée.
+  const mainAction = openTicketUrl
+    ? `<a class="btn btn-solid" href="${escapeHTML(openTicketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`
+    : live && lineup.length ? `<a class="btn btn-solid" href="#lineup-title">Voir le line-up en direct</a>`
     : ev.gallerySlug ? `<a class="btn btn-solid" href="galerie.html#${encodeURIComponent(ev.gallerySlug)}">Voir les photos ↗</a>` : "";
   const heroActions = `
     <div class="event-actions">
       ${mainAction}
-      ${status === "a-venir" && !ev.cancelled ? `<button type="button" class="btn btn-hero-line" id="add-to-calendar">Ajouter à l'agenda</button>` : ""}
+      ${status === "a-venir" && !ev.cancelled && !live ? `<button type="button" class="btn btn-hero-line" id="add-to-calendar">Ajouter à l'agenda</button>` : ""}
       ${ev.venue ? `<a class="btn btn-hero-line" href="#access-title">Y aller</a>` : ""}
       <button type="button" class="btn btn-hero-line js-share"><span>Partager</span></button>
     </div>`;
@@ -348,7 +360,12 @@ if (!root) {
 
   /* ---------- « Billets » : les tarifs sur une ligne (caisse du soir en dernier), puis la billetterie ---------- */
   const tickets = sortedTickets(ev);
-  const ticketStates = tickets.map((ticket) => ticketState(ticket));
+  // Soirée finie (ou annulée) : plus rien n'est en vente, caisse du soir comprise. Tous les tarifs passent
+  // en « Terminé » (grisés), sauf ceux déjà « Épuisé » (prix barré), gardés pour l'historique.
+  const ticketStates = tickets.map((ticket) => {
+    const state = ticketState(ticket);
+    return status === "a-venir" && !ev.cancelled ? state : state === "soldout" ? "soldout" : "closed";
+  });
   // Tarif mis en avant : le premier en vente en prévente (sinon la caisse du soir).
   const currentIndex = (() => {
     const i = tickets.findIndex((ticket, j) => !ticket.door && ticketStates[j] === "available");
@@ -357,17 +374,23 @@ if (!root) {
   const STATE_LABELS = { available: "En vente", soldout: "Épuisé", soon: "Bientôt", closed: "Terminé" };
   const upcoming = status === "a-venir" && !ev.cancelled;
   const presaleOpen = tickets.some((ticket, i) => !ticket.door && ticketStates[i] === "available");
+  const presaleSoon = tickets.some((ticket, i) => !ticket.door && ticketStates[i] === "soon");
+  const doorOpen = tickets.some((ticket, i) => ticket.door && ticketStates[i] === "available");
   const shortDate = (iso) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+  // Bouton de la section : actif seulement si la billetterie est ouverte (ticketingUrl) ; sinon la raison,
+  // sans lien : prévente pas encore ouverte, lien pas encore saisi, ou caisse du soir.
   const ticketButton = (() => {
-    if (upcoming && ticketUrl && (presaleOpen || !tickets.some((ticket) => !ticket.door))) {
-      return `<a class="btn btn-solid event-tickets__cta" href="${escapeHTML(ticketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`;
+    if (openTicketUrl) {
+      return `<a class="btn btn-solid event-tickets__cta" href="${escapeHTML(openTicketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`;
     }
     const reason = ev.cancelled ? "Soirée annulée"
       : !upcoming ? "Billetterie fermée"
-      : !ticketUrl ? "Billetterie bientôt en ligne"
-      : tickets.some((ticket, i) => ticket.door && ticketStates[i] === "available") ? "Prévente terminée : rendez-vous à la caisse du soir"
+      : !live && presaleSoon ? "Prévente bientôt ouverte"
+      : !live && !ticketUrl && presaleOpen ? "Billetterie bientôt en ligne"
+      : doorOpen ? "Prévente terminée : rendez-vous à la caisse du soir"
+      : !live && !ticketUrl ? "Billetterie bientôt en ligne"
       : "Prévente terminée";
-    return `<span class="btn btn-solid event-tickets__cta is-disabled" role="link" aria-disabled="true">${escapeHTML(tr(reason))}</span>`;
+    return `<p class="event-tickets__closed">${escapeHTML(tr(reason))}</p>`;
   })();
   const ticketsContent = tickets.length
     ? `<section class="event-tickets${upcoming ? "" : " is-past"}" aria-labelledby="tickets-title">
@@ -393,7 +416,7 @@ if (!root) {
         }).join("")}</ol>
         <div class="event-tickets__foot">
           ${ticketButton}
-          ${upcoming && ticketUrl && /helloasso\./i.test(ticketUrl) ? `<p class="event-tickets__hint">Paiement sécurisé sur HelloAsso.</p>` : ""}
+          ${openTicketUrl && /helloasso\./i.test(openTicketUrl) ? `<p class="event-tickets__hint">Paiement sécurisé sur HelloAsso.</p>` : ""}
         </div>
       </section>`
     : "";
@@ -479,6 +502,9 @@ if (!root) {
 
   layoutMap(root.querySelector(".event-mapstage"));
   setupContest(root, ev, status);
+  // Lien vers une section (« Voir le line-up en direct » de l'accueil : #lineup-title) : la fiche est
+  // construite après le chargement, le navigateur n'a pas pu y défiler tout seul.
+  if (location.hash.length > 1) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 
   // Android : Google Agenda n'importe pas un .ics téléchargé, on ouvre sa fiche d'ajout à la place.
   // Ailleurs (iPhone, ordinateur) : le fichier .ics, compris par tous les agendas.
@@ -518,10 +544,18 @@ if (!root) {
     const rows = [...root.querySelectorAll(".lineup-row[data-slot]")]
       .map((row) => ({ row, slot: row.dataset.slot && eventRange(ev, row.dataset.slot) }))
       .filter(({ slot }) => slot);
+    const statusEl = root.querySelector(".event-status.is-upcoming");
     const updateLive = () => {
       const now = Date.now();
+      const liveNow = isLive(ev, now);
       rows.forEach(({ row, slot }) => row.classList.toggle("is-live", now >= slot.start.getTime() && now < slot.end.getTime()));
-      root.querySelector(".event-hero")?.classList.toggle("is-live", now >= range.start.getTime() && now < range.end.getTime());
+      root.querySelector(".event-hero")?.classList.toggle("is-live", liveNow);
+      // Statut du haut : « Prochaine soirée » → « Soirée en cours » à l'heure de début, sans recharger.
+      if (statusEl) {
+        statusEl.classList.toggle("is-live", liveNow);
+        statusEl.querySelector(".event-status__label").textContent = tr(liveNow ? "Soirée en cours" : "Prochaine soirée");
+        if (liveNow) statusEl.querySelector(".event-status__count")?.remove();
+      }
       if (now >= range.end.getTime()) clearInterval(timer);
     };
     const timer = setInterval(updateLive, 30_000);

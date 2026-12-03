@@ -11,6 +11,8 @@ import { buildSiteData } from "../export/site-data.mjs";
 import { renderModules } from "../export/modules.mjs";
 import { variantFile } from "../services/media.mjs";
 import { renderEventPage } from "../../../tools/lib/event-page.mjs";
+import { syncInfoHtml } from "../../../tools/lib/infos.mjs";
+import { infoValues, parseInfoSpec, TRANSLATABLE_INFO } from "../../../js/components/association-info.js";
 import { safeResolve, serveFile } from "../http/static.mjs";
 import { sendText, MIME } from "../http/respond.mjs";
 import { now } from "../db/index.mjs";
@@ -51,6 +53,56 @@ const editBar = (id) => {
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+/* ---------- Infos de l'association à jour dans les pages ----------
+   Les coordonnées (e-mail, téléphone, adresse, hébergeur…) sont écrites dans le HTML des pages à la mise
+   en ligne (tools/sync-infos.mjs, attributs data-info ; pages de/ et en/ régénérées ensuite). Sans ce
+   traitement, l'aperçu montrerait les anciennes valeurs jusqu'à la prochaine mise en ligne. */
+const escText = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escAttr = (v) => escText(v).replace(/"/g, "&quot;");
+
+/** Objet JSON d'un module généré (« export const X = {…}; » ou « export default {…}; »), ou null. */
+function readModuleJson(file) {
+  try {
+    const src = fs.readFileSync(file, "utf8");
+    return JSON.parse(src.slice(src.indexOf("{", src.indexOf("export")), src.lastIndexOf("}") + 1));
+  } catch {
+    return null;
+  }
+}
+
+function withCurrentInfos(html, rel, data, siteDir) {
+  const values = infoValues(data.ASSOCIATION);
+  const lang = rel.match(/^(de|en)\//)?.[1];
+  // Pages françaises : valeurs marquées data-info réécrites comme à la mise en ligne.
+  if (!lang) {
+    try {
+      return syncInfoHtml(html, values, parseInfoSpec);
+    } catch {
+      return html;
+    }
+  }
+  // Pages traduites : le marquage a été retiré à leur génération ; les valeurs publiées (copie du site)
+  // y sont remplacées par les valeurs actuelles, seulement là où elles forment un texte ou un attribut entier.
+  const published = readModuleJson(path.join(siteDir, "js/data/association.js"));
+  if (!published) return html;
+  const before = infoValues(published);
+  const oldDict = readModuleJson(path.join(siteDir, `js/i18n/contenus-${lang}.js`)) || {};
+  const newDict = data.translations[lang] || {};
+  for (const name of Object.keys(values)) {
+    const shown = (v, dict) => (TRANSLATABLE_INFO.has(name) ? dict[v] ?? v : v);
+    const from = shown(before[name], oldDict);
+    const to = shown(values[name], newDict);
+    if (!from || from === to) continue;
+    html = html.split(`>${escText(from)}<`).join(`>${escText(to)}<`).split(`="${escAttr(from)}"`).join(`="${escAttr(to)}"`);
+  }
+  return html;
+}
+
+/** Plan pas encore généré (aperçu) : fond de carte neutre et mention. */
+const MAP_PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760"><rect width="1200" height="760" fill="#120b38"/>` +
+  `<path d="M0 380H1200M600 0V760" stroke="#956aff" stroke-opacity=".25" stroke-width="2"/>` +
+  `<text x="600" y="395" fill="#c1b1ff" font-family="Montserrat, sans-serif" font-size="34" font-weight="700" text-anchor="middle">Plan généré à la mise en ligne</text></svg>`;
+
 export function createPreviewToken(db, eventId, userId, days = 7) {
   const token = crypto.randomBytes(24).toString("base64url");
   const expires = new Date(Date.now() + days * 86400e3).toISOString();
@@ -75,11 +127,12 @@ export function purgePreviewTokens(db) {
  * @param {object} opts
  * @param {string} opts.subPath chemin relatif au site (« evenement-x.html », « js/data/events.js »…)
  * @param {number[]} opts.includeEventIds soirées à montrer même si elles ne sont pas publiées
- * @param {boolean} opts.includeScheduled montrer aussi les soirées programmées
+ * @param {boolean} opts.includeScheduled montrer aussi les autres soirées programmées (non : l'aperçu montre
+ *   le site tel qu'il sera en ligne ; les programmations se voient avec `at`)
  * @param {string|null} opts.at site public tel qu'il sera à cette date (ISO) : programmations prévues
  *   d'ici là appliquées dans une transaction annulée (rien n'est modifié ni exécuté pour de vrai)
  */
-export async function servePreview(req, res, { config, db, subPath, includeEventIds = [], includeScheduled = true, at = null, label = "non publié", editLinks = false }) {
+export async function servePreview(req, res, { config, db, subPath, includeEventIds = [], includeScheduled = false, at = null, label = "non publié", editLinks = false }) {
   const rel = subPath.replace(/^\/+/, "") || "index.html";
   const data = at
     ? db.dryRun(() => {
@@ -90,6 +143,16 @@ export async function servePreview(req, res, { config, db, subPath, includeEvent
   if (at) {
     const [date, time] = utcToParis(at).local.split("T");
     label = `état prévu le ${date.split("-").reverse().join("/")} à ${time.replace(":", "h")}`;
+  }
+  // Plans « Y aller » absents (lieu nouveau ou modifié) : sans génération des plans à la mise en ligne
+  // (CMS_RUN_MAPS), la soirée sera publiée sans cette section (publisher.dropMissingMaps) ; l'aperçu fait
+  // de même. Avec la génération, les plans manquants s'affichent comme « générés à la mise en ligne ».
+  if (!config.runMaps) {
+    for (const ev of data.events) {
+      if (!ev.venue) continue;
+      const maps = [`${ev.slug}-village`, ...(ev.venue.precise === false ? [] : [`${ev.slug}-lieu`])];
+      if (!maps.every((m) => fs.existsSync(path.join(config.siteDir, "assets/img/maps", `${m}.svg`)))) delete ev.venue;
+    }
   }
   const modules = renderModules(data);
 
@@ -113,27 +176,35 @@ export async function servePreview(req, res, { config, db, subPath, includeEvent
     if (!db.get("SELECT 1 FROM media WHERE storage = 'repo' AND repo_path = ?", rel)) throw notFound();
   }
 
-  // Fiche d'une soirée (ou ancienne adresse), rendue avec le modèle du site.
-  const eventMatch = rel.match(/^evenement-([a-z0-9-]+)\.html$/);
+  // Fiche d'une soirée (ou ancienne adresse), rendue avec le modèle du site. Version allemande ou anglaise :
+  // la même fiche, en <html lang> de la langue avec <base href="../"> (comme les pages de/ et en/) ; js/i18n
+  // traduit la page au chargement. Les fichiers de/ et en/ du disque dateraient de la dernière mise en ligne
+  // (une soirée en brouillon n'y existe pas).
+  const eventMatch = rel.match(/^(?:(de|en)\/)?evenement-([a-z0-9-]+)\.html$/);
   if (eventMatch) {
     const template = fs.readFileSync(path.join(config.siteDir, "evenement.html"), "utf8");
-    const slug = eventMatch[1];
+    const [, eventLang, slug] = eventMatch;
     const target = data.eventRedirects[slug];
     const ev = data.events.find((e) => e.slug === (target || slug));
     if (!ev) throw notFound("Cette soirée n'est pas visible dans l'aperçu.");
     const og = fs.existsSync(path.join(config.siteDir, `assets/img/events/og/${ev.slug}.jpg`)) ? `assets/img/events/og/${ev.slug}.jpg` : null;
-    let html = renderEventPage(template, ev, { og, alias: target ? slug : null });
+    let html = withCurrentInfos(renderEventPage(template, ev, { og, alias: target ? slug : null }), "evenement.html", data, config.siteDir);
+    if (eventLang) html = html.replace(/<html lang="fr">/, `<html lang="${eventLang}">`).replace(/(<meta charset="utf-8" \/>)/, '$1\n  <base href="../" />');
     const status = { draft: "brouillon", scheduled: "programmé", archived: "archivé" }[ev.previewStatus];
     const eventId = editLinks ? db.get("SELECT id FROM events WHERE slug = ?", ev.slug)?.id : null;
     html = html.replace(/(<body[^>]*>)/, `$1${banner(escapeHtml(status ? `${ev.title} — ${status}` : label))}${eventId ? editBar(eventId) : ""}`);
     return sendText(res, 200, html, MIME[".html"], HEADERS);
   }
 
+  if (/^assets\/img\/maps\/[a-z0-9-]+\.svg$/.test(rel) && !fs.existsSync(path.join(config.siteDir, rel))) {
+    return sendText(res, 200, MAP_PLACEHOLDER, MIME[".svg"], HEADERS);
+  }
+
   if (BLOCKED.test(rel)) throw notFound();
   const file = safeResolve(config.siteDir, rel);
   if (!file) throw notFound();
   if (file.endsWith(".html") && fs.existsSync(file)) {
-    const html = fs.readFileSync(file, "utf8").replace(/(<body[^>]*>)/, `$1${banner(escapeHtml(label))}`);
+    const html = withCurrentInfos(fs.readFileSync(file, "utf8"), rel, data, config.siteDir).replace(/(<body[^>]*>)/, `$1${banner(escapeHtml(label))}`);
     return sendText(res, 200, html, MIME[".html"], HEADERS);
   }
   if (serveFile(req, res, file, { root: config.siteDir, allowed: ALLOWED, headers: HEADERS, cache: "no-cache" })) return;

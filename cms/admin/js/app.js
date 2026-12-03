@@ -245,6 +245,15 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// Colonne de droite des fiches (.split__side, css/admin.css) : quand elle dépasse de l'écran, la molette la
+// fait défiler sans jamais passer à la page (is-scrollable : overscroll-behavior: contain). Décidé à l'entrée
+// de la souris (son contenu change : cartes chargées après coup, sections dépliées) ; une colonne qui tient
+// à l'écran laisse la molette faire défiler la page.
+document.addEventListener("pointerover", (e) => {
+  const side = e.target.closest?.(".split__side");
+  if (side) side.classList.toggle("is-scrollable", side.scrollHeight > side.clientHeight + 1);
+});
+
 export { navigate, setCsrf };
 boot().catch((error) => {
   console.error(error);

@@ -3,8 +3,11 @@
  * js/data/*.js que lisent les pages et les outils existants (aucun changement de rendu).
  *
  *  mode "public"  : contenus publiés (soirées publiées ou annulées, albums et membres publiés) ;
- *  mode "preview" : idem + soirées programmées (sauf includeScheduled: false) + soirées demandées
- *                   (brouillons en prévisualisation).
+ *  mode "preview" : idem + soirées demandées (brouillons ou programmées, montrées dans leur propre aperçu).
+ *                   Les autres soirées programmées n'y figurent pas (pas encore en ligne : l'aperçu
+ *                   « état prévu à une date » les montre) ; includeScheduled: true les ajoute.
+ *                   Les albums non publiés n'y figurent pas non plus : l'aperçu montre la galerie (et les
+ *                   liens « Voir les photos ») telle qu'elle sera en ligne.
  */
 import { fromJson } from "../db/index.mjs";
 import { artistKey } from "../services/slug.mjs";
@@ -20,7 +23,7 @@ import { exportTicket, exportContest, normalizeTicket, sortTickets } from "../se
 
 const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 
-export function buildSiteData(db, { mode = "public", includeEventIds = [], includeScheduled = true } = {}) {
+export function buildSiteData(db, { mode = "public", includeEventIds = [], includeScheduled = false } = {}) {
   const files = new Map(); // chemin publié -> { media, variant }
   const mediaById = new Map();
   const mediaRow = (id) => {
@@ -110,7 +113,8 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
       if (venue.map_span_km) ev.venue.span = venue.map_span_km;
     }
     const album = e.gallery_album_id ? albums.get(e.gallery_album_id) : null;
-    if (album && (album.published || mode === "preview")) ev.gallerySlug = album.slug;
+    // Album non publié : ni lien sur la fiche, ni dans l'aperçu (il ne serait pas en ligne).
+    if (album?.published) ev.gallerySlug = album.slug;
     if (e.status === "cancelled") ev.cancelled = true;
     if (e.doors_time) ev.doors = frenchTime(e.doors_time);
     const links = fromJson(e.links, []);
@@ -166,7 +170,7 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
 
   /* ---------- Galerie ---------- */
   const byYear = new Map();
-  for (const album of db.all(`SELECT * FROM gallery_albums ${mode === "preview" ? "" : "WHERE published = 1"} ORDER BY date DESC, id DESC`)) {
+  for (const album of db.all("SELECT * FROM gallery_albums WHERE published = 1 ORDER BY date DESC, id DESC")) {
     const photos = db.all("SELECT media_id FROM gallery_photos WHERE album_id = ? ORDER BY position", album.id).map(({ media_id }) => {
       const media = mediaRow(media_id);
       const photo = { src: ref(media_id, "web"), thumb: ref(media_id, "gallery_thumb") };

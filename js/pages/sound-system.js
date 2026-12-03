@@ -1,6 +1,7 @@
 import { EVENTS } from "../data/events.js";
 import { eventStatus, esc, eventPath, formatDate } from "./helpers.js";
 import { t, tr, plural } from "../i18n/i18n.js";
+import { isLive } from "./ics.js";
 import { collectArtists, artistUrl, artistPhoto, artistStyle, instagramHandle } from "../components/artists.js";
 
 /* ---------- Page Sound System (nos-actions.html) ----------
@@ -121,14 +122,14 @@ if (roster) {
   }).join("");
 }
 
-/* ---------- Prochaine soirée (hors soirées annulées), comme sur l'accueil ---------- */
+/* ---------- Prochaine soirée (hors soirées annulées), comme sur l'accueil ; « Soirée en cours » pendant la soirée ---------- */
 const nextLine = document.getElementById("ss-next");
 const next = EVENTS
   .filter((ev) => eventStatus(ev) === "a-venir" && !ev.cancelled)
   .sort((a, b) => a.date.localeCompare(b.date))[0];
 if (nextLine && next) {
   nextLine.innerHTML = `
-    <span class="ss-next__label">${esc(tr("Prochaine soirée"))}</span>
+    <span class="ss-next__label">${esc(tr(isLive(next) ? "Soirée en cours" : "Prochaine soirée"))}</span>
     <a class="ss-next__link" href="${eventPath(next.slug)}" translate="no">${esc(next.title)}</a>
     <span class="ss-next__date">${esc(formatDate(next.date, next.datePrecision))}</span>`;
   nextLine.hidden = false;

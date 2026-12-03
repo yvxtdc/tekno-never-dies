@@ -68,6 +68,7 @@ vendor/three/                     Three.js
 | Traduire un texte (allemand, anglais) | `js/i18n/de.js` et `en.js` : `"texte français": "traduction"`, puis `npm run langues` (voir « Langues ») |
 | Modifier le header, le menu ou le footer | `partials/header.html` ou `footer.html`, puis `npm run partials` |
 | Changer couleurs, tailles, espacements | `css/style.css` (variables en haut, dans `:root`) |
+| Rendu sur grand écran (référence : 1920 px affiché à 125 % par Windows) | `css/style.css`, section « Zoom des grands écrans » : au-delà de 1680 px, la page est zoomée pour garder ces proportions. Toute taille en `vw` / `vh` / `svh` / `dvh` s'écrit `calc(4vw / var(--zoom-units, 1))` (sinon `npm run validate` échoue) ; dans un script, une position de souris ou un `getBoundingClientRect()` posé dans un style se divise par `layoutZoom()` (`js/pages/helpers.js`). |
 | Régler les étoiles (vitesse, couleurs, on/off) | `js/stars/config.js` |
 | E-mail, téléphone, Instagram, adresse du siège, responsable de publication, hébergeur | CMS → **Infos de l'association** (administrateurs), puis **Mise en ligne** : écrits partout (en-tête, pied de page, Contact, pages légales) là où la page marque la valeur d'un attribut `data-info` (`tools/sync-infos.mjs`, `js/components/association-info.js`). Ne jamais modifier ces valeurs à la main dans les pages. |
 | Étapes clés de « Notre histoire » (page L'association) | CMS → **Notre histoire** (les années de soirées s'ajoutent seules) |

@@ -144,7 +144,7 @@ export async function artistEditView(ctx, main) {
   }
   replace(main,
     pageHead({ title: isNew ? "Nouvel artiste" : m.name, breadcrumb: [["Artistes", "/admin/artists"], [isNew ? "Nouveau" : m.name]] }),
-    h("div", { class: "split" }, ed.form, side));
+    h("div", { class: "split split--form" }, ed.form, side));
   ed.touch();
   if (isNew) name.focus();
   return { isDirty: ed.isDirty };

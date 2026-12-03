@@ -1,8 +1,8 @@
 import { EVENTS } from "../data/events.js";
-import { eventStatus, esc, safeUrl, eventPath, formatDate, formatTime } from "./helpers.js";
+import { eventStatus, esc, eventPath, formatDate, formatTime, layoutZoom } from "./helpers.js";
 import { t, tr } from "../i18n/i18n.js";
-import { priceSummary } from "../components/tickets.js";
-import { eventRange } from "./ics.js";
+import { priceSummary, ticketingUrl } from "../components/tickets.js";
+import { eventRange, isLive } from "./ics.js";
 
 /* ---------- Prochaine soirée (sous le hero) ----------
    Prend la première date à venir de js/data/events.js (hors soirées annulées) ; le bloc reste masqué s'il n'y en a aucune. */
@@ -12,35 +12,39 @@ const next = EVENTS
   .sort((a, b) => a.date.localeCompare(b.date))[0];
 
 // Bouton du hero : « Nos événements » par défaut (index.html), « Prochaine soirée » vers sa fiche s'il y en a une,
-// « Soirée en cours » pendant la soirée (de l'heure de début à l'heure de fin, comme le compte à rebours).
-// Le petit titre du bloc « Prochaine soirée » suit le même libellé.
+// « Soirée en cours » pendant la soirée (de l'heure de début à l'heure de fin, isLive). Le petit titre et les
+// boutons du bloc « Prochaine soirée » suivent : pendant la soirée, plus de « Prendre ma place » si la vente
+// en ligne est fermée (ticketingUrl), la fiche devient le bouton principal.
 const heroNext = document.getElementById("hero-cta-next");
 if (heroNext && next) heroNext.href = eventPath(next.slug);
 const nextRange = next ? eventRange(next) : null;
-function setNextLabel() {
+function renderNext() {
   if (!next) return;
-  const now = Date.now();
-  const live = Boolean(nextRange) && now >= nextRange.start.getTime() && now < nextRange.end.getTime();
+  const live = isLive(next);
   const label = tr(live ? "Soirée en cours" : "Prochaine soirée");
   if (heroNext) heroNext.querySelector("span").textContent = label;
-  const eyebrow = nextBlock?.querySelector(".eyebrow");
-  if (eyebrow) eyebrow.textContent = label;
+  if (!nextBlock) return;
+  const eyebrow = nextBlock.querySelector(".eyebrow");
+  if (eyebrow) {
+    eyebrow.textContent = label;
+    eyebrow.classList.toggle("is-live", live);
+  }
+  const ficheUrl = eventPath(next.slug);
+  const ticketUrl = ticketingUrl(next);
+  nextBlock.querySelector(".home-next__actions").innerHTML = `
+    ${ticketUrl ? `<a class="btn btn-solid" href="${esc(ticketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>` : ""}
+    <a class="btn ${ticketUrl ? "btn-hero-line" : "btn-solid"}" href="${ficheUrl}${live ? "#lineup-title" : ""}">${live ? "Voir le line-up en direct" : "Voir la soirée"}</a>`;
 }
-setNextLabel();
-// Page ouverte avant le début (dans les 24 h) : le libellé change tout seul à l'heure de début.
+// Page ouverte avant le début (dans les 24 h) : libellé et boutons changent tout seuls à l'heure de début.
 const untilStart = nextRange ? nextRange.start.getTime() - Date.now() : -1;
-if (untilStart > 0 && untilStart < 864e5) setTimeout(setNextLabel, untilStart + 1000);
+if (untilStart > 0 && untilStart < 864e5) setTimeout(renderNext, untilStart + 1000);
 
 if (nextBlock && next) {
   const ficheUrl = eventPath(next.slug);
-  const ticketUrl = safeUrl(next.ticketUrl);
   nextBlock.querySelector("h2").innerHTML = `<a href="${ficheUrl}">${esc(next.title)}</a>`;
   // Date, heure et lieu sous le titre : on sait tout de suite quand et où, sans ouvrir la fiche.
   nextBlock.querySelector(".home-next__when").textContent = [formatDate(next.date, next.datePrecision), formatTime(next.time), next.place].filter(Boolean).join(" · ");
   nextBlock.querySelector(".home-next__price").textContent = [priceSummary(next), tr(next.age || "")].filter(Boolean).join(" · ");
-  nextBlock.querySelector(".home-next__actions").innerHTML = `
-    ${ticketUrl ? `<a class="btn btn-solid" href="${esc(ticketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>` : ""}
-    <a class="btn btn-hero-line" href="${ficheUrl}">Voir la soirée</a>`;
   // Flyer de la soirée (ou sa photo) : le visuel de l'événement fait ressortir la section.
   const visual = next.flyer || next.cover;
   const flyer = nextBlock.querySelector(".home-next__flyer");
@@ -53,15 +57,18 @@ if (nextBlock && next) {
   nextBlock.hidden = false;
   startCountdown(next);
 }
+renderNext();
 
 /* ---------- Cadre chromé : reflet blanc qui suit la souris (ordinateur) ---------- */
 const frame = nextBlock?.querySelector(".home-next__frame");
 if (frame) {
   nextBlock.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
+    // Position en pixels d'écran ramenée en pixels de mise en page (zoom des grands écrans).
     const r = frame.getBoundingClientRect();
-    frame.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    frame.style.setProperty("--my", `${e.clientY - r.top}px`);
+    const zoom = layoutZoom();
+    frame.style.setProperty("--mx", `${(e.clientX - r.left) / zoom}px`);
+    frame.style.setProperty("--my", `${(e.clientY - r.top) / zoom}px`);
   });
   nextBlock.addEventListener("pointerleave", () => {
     frame.style.setProperty("--mx", "-400px");

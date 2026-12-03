@@ -44,6 +44,53 @@ describe("prévisualisation", () => {
     assert.doesNotMatch((await editor.get("/preview/site/js/data/events.js")).data, /brouillon-apercu-2030/);
   });
 
+  test("album non publié : absent de l'aperçu (galerie et lien « Voir les photos »), comme en ligne", async () => {
+    const album = cms.db.get("SELECT id, slug FROM gallery_albums WHERE published = 1 ORDER BY id LIMIT 1");
+    assert.ok(album, "le site importé a au moins un album publié");
+    const linked = cms.db.get("SELECT id, slug FROM events WHERE gallery_album_id = ?", album.id);
+    const slugPattern = new RegExp(`"(eventSlug|gallerySlug)": "${album.slug}"`);
+    assert.match((await editor.get("/preview/site/js/data/galerie.js")).data, slugPattern);
+    cms.db.run("UPDATE gallery_albums SET published = 0 WHERE id = ?", album.id);
+    try {
+      for (const prefix of ["/preview/site", ...(linked ? [`/preview/event-${linked.id}`] : [])]) {
+        assert.doesNotMatch((await editor.get(`${prefix}/js/data/galerie.js`)).data, slugPattern, prefix);
+        assert.doesNotMatch((await editor.get(`${prefix}/js/data/events.js`)).data, slugPattern, prefix);
+      }
+    } finally {
+      cms.db.run("UPDATE gallery_albums SET published = 1 WHERE id = ?", album.id);
+    }
+  });
+
+  test("soirée programmée : absente de l'aperçu du site (pas encore en ligne), visible dans son propre aperçu", async () => {
+    const planned = (await editor.post("/api/events", eventInput({ title: "Programmée aperçu", slug: "programmee-apercu-2030" }))).data;
+    cms.db.run("UPDATE events SET status = 'scheduled', publish_at = ? WHERE id = ?", "2030-01-01T10:00:00.000Z", planned.id);
+    assert.doesNotMatch((await editor.get("/preview/site/js/data/events.js")).data, /programmee-apercu-2030/);
+    assert.equal((await editor.get(`/preview/site/evenement-${planned.slug}.html`)).status, 404);
+    assert.match((await editor.get(`/preview/event-${planned.id}/js/data/events.js`)).data, /programmee-apercu-2030/);
+  });
+
+  test("fiche allemande ou anglaise d'un brouillon : servie à jour (langue et base de la page traduite)", async () => {
+    const page = await editor.get(`/preview/event-${draft.id}/de/evenement-${draft.slug}.html`);
+    assert.equal(page.status, 200);
+    assert.match(page.data, /<html lang="de">/);
+    assert.match(page.data, /<base href="\.\.\/" \/>/);
+    assert.match(page.data, /data-slug="brouillon-apercu-2030"/);
+  });
+
+  test("coordonnées de l'association modifiées : à jour dans les pages de l'aperçu (FR, DE, fiches)", async () => {
+    const before = cms.db.get("SELECT email FROM site_info WHERE id = 1").email;
+    cms.db.run("UPDATE site_info SET email = ? WHERE id = 1", "nouvelle-adresse@example.org");
+    try {
+      for (const url of ["/preview/site/contact.html", "/preview/site/de/contact.html", "/preview/site/en/index.html", `/preview/event-${draft.id}/evenement-${draft.slug}.html`]) {
+        const html = (await editor.get(url)).data;
+        assert.match(html, /mailto:nouvelle-adresse@example\.org/, url);
+        assert.doesNotMatch(html, new RegExp(`mailto:${before.replace(/\./g, "\\.")}`), url);
+      }
+    } finally {
+      cms.db.run("UPDATE site_info SET email = ? WHERE id = 1", before);
+    }
+  });
+
   test("fichiers hors du site jamais servis", async () => {
     for (const url of ["/preview/site/cms/server/config.mjs", "/preview/site/package.json", "/preview/site/%2e%2e/%2e%2e/etc/passwd", "/preview/site/.git/config", "/preview/site/tools/validate.mjs", "/preview/site/README.md", "/preview/site/.cms-data/cms.sqlite"]) {
       assert.equal((await editor.get(url)).status, 404, url);

@@ -1,5 +1,6 @@
 import { EVENTS } from "../data/events.js";
 import { eventStatus, esc, eventPath } from "./helpers.js";
+import { isLive } from "./ics.js";
 import { t, tr, plural } from "../i18n/i18n.js";
 import { collectArtists, artistUrl, artistPhoto, artistStyle, artistKey, instagramHandle } from "../components/artists.js";
 
@@ -38,6 +39,8 @@ const pad = (n) => String(n).padStart(2, "0");
 const anchor = (name) => `artiste-${artistKey(name)}`;
 const styleList = (name) => (artistStyle(name) || "").split("/").map((s) => s.trim()).filter(Boolean);
 const isUpcoming = (ev) => eventStatus(ev) === "a-venir" && !ev.cancelled;
+// Libellé d'une soirée à venir dans la liste des passages : « En ce moment » pendant la soirée.
+const upcomingLabel = (ev) => tr(isLive(ev) ? "En ce moment" : "À venir");
 
 /**
  * Tailles des pages pour n artistes : [{ kind, size }].
@@ -156,7 +159,7 @@ function entry(artist, i, role) {
         <p class="ar-entry__count">${esc(t("{n} {nights} chez TND", { n: count, nights: plural(count, "soirée", "soirées") }))}</p>
         <ol class="ar-entry__sets" role="list">
           ${artist.sets.map(({ ev, with: partners }) => `
-            <li><a href="${eventPath(ev.slug)}" translate="no"><span class="ar-entry__year">${isUpcoming(ev) ? esc(tr("À venir")) : year(ev)}</span> <span>${esc(ev.title)}${partners.length ? ` <small>b2b ${esc(partners.join(", "))}</small>` : ""}</span></a></li>`).join("")}
+            <li><a href="${eventPath(ev.slug)}" translate="no"><span class="ar-entry__year">${isUpcoming(ev) ? esc(upcomingLabel(ev)) : year(ev)}</span> <span>${esc(ev.title)}${partners.length ? ` <small>b2b ${esc(partners.join(", "))}</small>` : ""}</span></a></li>`).join("")}
         </ol>
         ${url ? `<a class="ar-entry__link" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span class="ar-entry__platform">Instagram</span> <span translate="no">${esc(instagramHandle(url))}</span> <span aria-hidden="true">↗</span><span class="sr-only"> ${esc(tr("(nouvel onglet)"))}</span></a>` : ""}
       </div>

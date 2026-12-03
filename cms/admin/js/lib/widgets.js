@@ -1,7 +1,7 @@
 /** Champs composés : étiquettes, listes, liens, choix dans une liste (combobox), choix d'image. */
 import { h, append, clear, replace, debounce, uid } from "./dom.js";
 import { get, upload, qs } from "./api.js";
-import { icon, dialog, toast, errorMessage, loadingState, emptyState, input } from "./ui.js";
+import { icon, dialog, toast, errorMessage, loadingState, emptyState, input, textarea } from "./ui.js";
 import { fileSize } from "./format.js";
 
 /** Étiquettes (styles musicaux, missions…) : Entrée ou virgule pour ajouter. */
@@ -50,14 +50,41 @@ export function tagInput({ values = [], placeholder = "Ajouter…", label, onCha
   return root;
 }
 
-/** Liste de lignes de texte (infos pratiques…), réordonnable. */
+/**
+ * Hauteur d'une zone de texte ajustée à son contenu : une phrase longue se lit en entier (téléphone),
+ * au lieu d'être coupée dans un champ d'une ligne. Réajustée quand la largeur change.
+ */
+const fitWidths = new WeakMap();
+const fitObserver = typeof ResizeObserver === "function" ? new ResizeObserver((entries) => entries.forEach(({ target, contentRect }) => {
+  // Seul un changement de largeur demande un nouveau calcul (sinon la hauteur posée relancerait l'observateur).
+  if (fitWidths.get(target) === contentRect.width) return;
+  fitWidths.set(target, contentRect.width);
+  fitHeight(target);
+})) : null;
+function fitHeight(el) {
+  if (!el.isConnected) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+}
+
+/** Liste de lignes de texte (infos pratiques…), réordonnable. Chaque ligne reste un texte sans retour à la ligne. */
 export function listEditor({ values = [], placeholder = "", label, onChange, addLabel = "Ajouter une ligne", max = 12 }) {
   let items = values.length ? [...values] : [];
   const root = h("div", { class: "list-editor" });
   const render = (focusIndex) => {
     clear(root);
     items.forEach((value, i) => {
-      const field = input({ value, placeholder, "aria-label": `${label} ${i + 1}`, oninput: (e) => { items[i] = e.target.value; onChange(items); } });
+      const field = textarea({ value, placeholder, rows: 1, class: "textarea textarea--line", "aria-label": `${label} ${i + 1}`,
+        // Entrée ne crée pas de nouvelle ligne ; un texte collé sur plusieurs lignes est remis sur une seule.
+        onkeydown: (e) => { if (e.key === "Enter") e.preventDefault(); },
+        oninput: (e) => {
+          const text = e.target.value.replace(/\s*[\r\n]+\s*/g, " ");
+          if (text !== e.target.value) e.target.value = text;
+          items[i] = text;
+          fitHeight(e.target);
+          onChange(items);
+        } });
+      fitObserver?.observe(field);
       root.append(h("div", { class: "list-editor__row" }, field,
         h("div", { class: "actions" },
           h("button", { type: "button", class: "btn btn--icon btn--sm btn--ghost", "aria-label": `Monter la ligne ${i + 1}`, disabled: i === 0, onclick: () => { [items[i - 1], items[i]] = [items[i], items[i - 1]]; onChange(items); render(i - 1); } }, icon("up")),

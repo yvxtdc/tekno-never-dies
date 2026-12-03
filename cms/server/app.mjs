@@ -35,8 +35,10 @@ const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SHARED = { "richtext.mjs": "services/richtext.mjs", "timeutil.mjs": "services/timeutil.mjs", "slug.mjs": "services/slug.mjs" };
 // Fichiers du site servis tels quels à l'interface (liste fermée) : catalogue et pictogrammes des
 // missions, et rendu d'une carte de l'équipe pour l'éditeur de mise en page (team-card.js et les modules
-// qu'il importe, styles du bandeau) : l'aperçu est exactement la carte publiée.
+// qu'il importe, styles du bandeau) : l'aperçu est exactement la carte publiée. event-preview.js : titre et
+// description d'une fiche soirée, pour l'« Aperçu dans Google » de la fiche dans l'administration.
 const SHARED_SITE = {
+  "event-preview.js": "js/components/event-preview.js",
   "mission-icons.js": "js/components/mission-icons.js",
   "team-card.js": "js/components/team-card.js",
   "team-layout.js": "js/components/team-layout.js",
@@ -215,8 +217,8 @@ export function createApp({ config, db, log = createLogger(config.logLevel), pub
       if (p.startsWith("/preview/")) {
         if (!SAFE_METHODS.has(req.method)) throw new HttpError(405, "Méthode non autorisée.");
         if (!session) return redirect(res, `/admin/login?next=${encodeURIComponent(p)}`);
-        // /preview/site/…  : site tel qu'il serait après la prochaine mise en ligne (+ soirées programmées)
-        // /preview/event-12/… : idem + la soirée 12, même en brouillon
+        // /preview/site/…  : site tel qu'il serait après la prochaine mise en ligne (contenus publiés seulement)
+        // /preview/event-12/… : idem + la soirée 12, même en brouillon ou programmée
         // /preview/at-1767225600/… : site tel qu'il sera à cette date (secondes Unix), programmations appliquées
         const m = p.match(/^\/preview\/(site|event-(\d{1,12})|at-(\d{9,11}))(\/.*)?$/);
         if (!m) throw notFound();

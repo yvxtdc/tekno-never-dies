@@ -9,7 +9,7 @@
  */
 import { TEAM } from '../data/equipe.js';
 import { t } from '../i18n/i18n.js';
-import { track as trackClick } from '../pages/helpers.js';
+import { track as trackClick, layoutZoom } from '../pages/helpers.js';
 import { cardComposition } from './team-composition.js';
 import { teamSlide, missionBadge, chromeObject } from './team-card.js';
 
@@ -217,9 +217,11 @@ carousel.addEventListener(
 
     if (Math.abs(event.clientX - startX) > 6) dragged = true;
 
+    // Déplacement du pointeur (pixels d'écran) ramené en pixels de mise en page : la bande suit
+    // exactement la souris, même avec le zoom des grands écrans.
     offset =
       startOffset +
-      (event.clientX - startX);
+      (event.clientX - startX) / layoutZoom();
 
     normalize();
     render();
