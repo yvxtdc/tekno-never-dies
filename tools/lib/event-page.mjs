@@ -64,7 +64,7 @@ export function renderEventPage(template, ev, { og = null, alias = null } = {}) 
     const image = new URL(og || visual, SITE.url).href;
     html = setMeta(html, 'property="og:image"', image);
     html = setMeta(html, 'name="twitter:image"', image);
-    html = setMeta(html, 'property="og:image:alt"', `Flyer de ${ev.title}`);
+    html = setMeta(html, 'property="og:image:alt"', ev.flyerAlt || `Flyer de ${ev.title}`);
     if (og) {
       html = setMeta(html, 'property="og:image:width"', String(OG_W));
       html = setMeta(html, 'property="og:image:height"', String(OG_H));

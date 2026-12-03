@@ -62,6 +62,12 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
 
   // Médias : enregistrement préalable (asynchrone), puis écriture de la base en une transaction.
   const mediaIds = new Map();
+  // Texte alternatif et crédit exportés avec une photo (site-data.mjs) : relus dans la médiathèque
+  // (aller-retour export → import identique). Une valeur déjà saisie n'est pas écrasée.
+  const keepMediaText = (id, p) => {
+    if (p.alt) db.run("UPDATE media SET alt = ? WHERE id = ? AND alt = ''", p.alt, id);
+    if (p.credit) db.run("UPDATE media SET credit = ? WHERE id = ? AND credit = ''", p.credit, id);
+  };
   const media = async (repoPath, options) => {
     if (!repoPath) return null;
     if (mediaIds.has(repoPath) && !options) return mediaIds.get(repoPath);
@@ -111,6 +117,7 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
         album.photos.forEach((p, i) => {
           const mid = mediaIds.get(p.src);
           if (mid) db.run("INSERT OR IGNORE INTO gallery_photos (album_id, media_id, position) VALUES (?, ?, ?)", id, mid, i);
+          if (mid) keepMediaText(mid, p);
         });
         albumPos++;
       }
@@ -189,10 +196,12 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
         ev.about?.title || "", ev.about?.text || "", ev.gallerySlug ? albumIds.get(ev.gallerySlug) ?? null : null, notes.join("\n"), t, t, t
       );
       const eventId = Number(lastInsertRowid);
+      if (ev.flyerAlt && mediaIds.get(ev.flyer)) keepMediaText(mediaIds.get(ev.flyer), { alt: ev.flyerAlt });
       if (ev.gallerySlug && !albumIds.has(ev.gallerySlug)) warnings.push(`Soirée « ${ev.slug} » : album « ${ev.gallerySlug} » introuvable dans la galerie.`);
       (ev.about?.photos || []).forEach((p, i) => {
         const mid = mediaIds.get(p.src);
         if (mid) db.run("INSERT INTO event_photos (event_id, media_id, caption, position) VALUES (?, ?, ?, ?)", eventId, mid, p.caption || "", i);
+        if (mid) keepMediaText(mid, p);
       });
       (ev.lineup || []).forEach((slot, i) => {
         const name = (slot.name || "").trim();

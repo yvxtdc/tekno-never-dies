@@ -1,7 +1,7 @@
 import { GALLERY } from "../data/galerie.js";
 import { thumb, esc, track } from "./helpers.js";
-import { photoCreditFor } from "../components/photo-credit.js";
-import { t, tr } from "../i18n/i18n.js";
+import { photoCredit } from "../components/photo-credit.js";
+import { t } from "../i18n/i18n.js";
 
 const root = document.getElementById("gallery-root");
 
@@ -41,7 +41,7 @@ if (!GALLERY.length) {
         ${yearBlock.events
           .map((ev) => {
             const photos = ev.photos.map((p) => norm(p, ev.title));
-            const credit = tr(photos.map((photo) => photoCreditFor(photo.src)).find(Boolean) || "");
+            const credit = photos.map(photoCredit).find(Boolean) || "";
             const setIdx = sets.push({ title: ev.title, photos }) - 1;
             return `
           <div class="gallery-event" id="${esc(anchorOf(ev))}">
@@ -156,8 +156,8 @@ function show(setIdx, i) {
   $(".lb-img").alt = p.alt;
   $(".lb-title").textContent = s.title;
   $(".lb-count").textContent = `${cur.i + 1} / ${n}`;
-  const credit = photoCreditFor(p.src);
-  $(".lb-credit").textContent = tr(credit);
+  const credit = photoCredit(p);
+  $(".lb-credit").textContent = credit;
   $(".lb-credit").hidden = !credit;
   const file = p.full || p.src; // JPEG haute qualité si dispo, sinon le WebP
   const dl = $(".lb-dl");

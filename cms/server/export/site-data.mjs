@@ -70,6 +70,8 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
       const photo = { src: ref(p.media_id, "web") };
       if (p.caption) photo.caption = p.caption;
       if (media?.alt) photo.alt = media.alt;
+      // Crédit saisi dans la médiathèque : affiché sous les photos (js/components/photo-credit.js).
+      if (media?.credit) photo.credit = media.credit;
       return photo;
     });
     // Format de js/data/events.js : les champs facultatifs vides sont omis, pas exportés vides. L'aller-retour
@@ -90,6 +92,8 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
         return tickets.length ? { tickets: tickets.map(exportTicket) } : {};
       })(),
       flyer: ref(e.flyer_media_id, "flyer"),
+      // Texte alternatif de l'affiche (médiathèque) : sinon le site écrit « Flyer de <nom> ».
+      ...(mediaRow(e.flyer_media_id)?.alt ? { flyerAlt: mediaRow(e.flyer_media_id).alt } : {}),
       cover: ref(e.cover_media_id, "web"),
       genres: fromJson(e.genres, []),
       description: e.description,
@@ -179,6 +183,9 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
       const { w, h } = media.storage === "repo" ? { w: media.width, h: media.height } : fitted(media, VARIANTS.web.resize.width);
       photo.w = w;
       photo.h = h;
+      // Texte alternatif et crédit de la médiathèque (sans texte alternatif, le site met le titre de l'album).
+      if (media.alt) photo.alt = media.alt;
+      if (media.credit) photo.credit = media.credit;
       return photo;
     });
     if (!photos.length) continue;

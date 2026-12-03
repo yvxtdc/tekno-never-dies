@@ -81,7 +81,7 @@ function eventMeta(file, lang) {
   if (!ev) return null;
   const tr = (text) => dicts[lang][norm(text || "")] ?? text;
   const preview = eventPreview(ev, { tr, locale: LOCALES[lang], time: (t) => t.replace(/(\d{1,2})h(\d{2})/g, "$1:$2") });
-  const alt = (dicts[lang]["Flyer de {title}"] ?? "Flyer de {title}").replace("{title}", ev.title);
+  const alt = ev.flyerAlt ? tr(ev.flyerAlt) : (dicts[lang]["Flyer de {title}"] ?? "Flyer de {title}").replace("{title}", ev.title);
   // Titre et description saisis dans le CMS (Référencement) : prioritaires, comme sur la fiche française
   // (tools/lib/event-page.mjs) ; la description est traduite (CMS → Traductions).
   return { title: ev.seo?.title || preview.title, description: ev.seo?.description ? tr(ev.seo.description) : preview.description, alt };

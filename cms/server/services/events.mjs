@@ -230,9 +230,11 @@ export function eventCheckItems(db, ev) {
 
   // Visuels (affiche ou photo : liste des soirées, aperçus de partage)
   add("visual", "visuels", "Affiche ou photo", ev.flyer || ev.cover ? "ok" : "warning", ev.flyer || ev.cover ? "" : "Aucun visuel : ajoutez l'affiche (ou une photo) pour la liste et les partages.");
-  for (const [key, media, label] of [["flyer-alt", ev.flyer, "Texte alternatif de l'affiche"], ["cover-alt", ev.cover, "Texte alternatif de la photo de fond"]]) {
-    if (media) add(key, "visuels", label, media.alt ? "ok" : "warning", media.alt ? "" : `${label} manquant (lecteurs d'écran) : à renseigner dans la médiathèque.`);
-  }
+  // Texte alternatif : l'affiche (image de la fiche, aperçus de partage) en a besoin ; la photo de fond est un
+  // décor CSS, sans texte alternatif possible. Les photos de « La soirée » aussi (section soiree).
+  if (ev.flyer) add("flyer-alt", "visuels", "Texte alternatif de l'affiche", ev.flyer.alt ? "ok" : "warning", ev.flyer.alt ? "" : "Texte alternatif de l'affiche manquant (lecteurs d'écran ; sinon « Flyer de <nom> ») : à renseigner dans la médiathèque.");
+  const photosWithoutAlt = (ev.photos || []).filter((p) => !(p.media?.alt ?? p.alt)).length;
+  if ((ev.photos || []).length) add("photos-alt", "soiree", "Texte alternatif des photos", photosWithoutAlt ? "warning" : "ok", photosWithoutAlt ? `${photosWithoutAlt} photo(s) de « La soirée » sans texte alternatif (lecteurs d'écran) : à renseigner dans la médiathèque.` : "");
 
   // Billetterie (sans objet pour une soirée passée ou annulée)
   const tickets = ev.tickets || [];
