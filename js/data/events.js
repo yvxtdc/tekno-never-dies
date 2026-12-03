@@ -35,6 +35,7 @@ export const EVENTS = [
         "label": "Caisse du soir",
         "price": 18,
         "note": "Sur place, dans la limite des places disponibles",
+        "status": "closed",
         "door": true
       }
     ],
