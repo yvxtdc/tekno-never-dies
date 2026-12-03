@@ -18,7 +18,7 @@ import { uniqueSlug, slugify } from "./slug.mjs";
 import { like, saveRevision } from "./audit.mjs";
 import { serializeMedia } from "./media.mjs";
 import { serializeVenue, venuePlace } from "./venues.mjs";
-import { nightMinutes, duration, eventNotOver, eventNotOverSql } from "./timeutil.mjs";
+import { nightMinutes, duration, eventNotOver, eventNotOverSql, utcToParis } from "./timeutil.mjs";
 import { validateTickets, normalizeTicket, normalizeContest, sortTickets } from "./tickets.mjs";
 
 export const STATUSES = {
@@ -233,8 +233,20 @@ export function eventCheckItems(db, ev) {
   // Texte alternatif : l'affiche (image de la fiche, aperçus de partage) en a besoin ; la photo de fond est un
   // décor CSS, sans texte alternatif possible. Les photos de « La soirée » aussi (section soiree).
   if (ev.flyer) add("flyer-alt", "visuels", "Texte alternatif de l'affiche", ev.flyer.alt ? "ok" : "warning", ev.flyer.alt ? "" : "Texte alternatif de l'affiche manquant (lecteurs d'écran ; sinon « Flyer de <nom> ») : à renseigner dans la médiathèque.");
-  const photosWithoutAlt = (ev.photos || []).filter((p) => !(p.media?.alt ?? p.alt)).length;
-  if ((ev.photos || []).length) add("photos-alt", "soiree", "Texte alternatif des photos", photosWithoutAlt ? "warning" : "ok", photosWithoutAlt ? `${photosWithoutAlt} photo(s) de « La soirée » sans texte alternatif (lecteurs d'écran) : à renseigner dans la médiathèque.` : "");
+  // Photos de « La soirée » et de l'album lié : texte alternatif (lecteurs d'écran) et crédit (photographe,
+  // affiché sous les photos). Rappel aussi dans le suivi des soirées (lifecycle.mjs, tâche « photos-infos »).
+  const soireePhotos = (ev.photos || []).map((p) => p.media || p).filter(Boolean);
+  const albumPhotos = ev.gallery ? db.all("SELECT m.alt, m.credit FROM gallery_photos g JOIN media m ON m.id = g.media_id WHERE g.album_id = ?", ev.gallery.id) : [];
+  if (soireePhotos.length || albumPhotos.length) {
+    const count = (list, key) => list.filter((m) => !String(m[key] || "").trim()).length;
+    const where = (key) => [
+      count(soireePhotos, key) ? `${count(soireePhotos, key)} de « La soirée »` : "",
+      count(albumPhotos, key) ? `${count(albumPhotos, key)} de l'album « ${ev.gallery.title} »` : ""
+    ].filter(Boolean).join(" et ");
+    const alt = where("alt"), credit = where("credit");
+    add("photos-alt", "soiree", "Texte alternatif des photos", alt ? "warning" : "ok", alt ? `Photos sans texte alternatif (lecteurs d'écran) : ${alt}. Médiathèque → filtre « Sans texte alternatif » (sélection multiple pour en traiter plusieurs).` : "");
+    add("photos-credit", "soiree", "Crédit des photos", credit ? "warning" : "ok", credit ? `Photos sans crédit (photographe) : ${credit}. Médiathèque → filtre « Sans crédit », puis « Sélectionner » pour saisir le crédit une seule fois.` : "");
+  }
 
   // Billetterie (sans objet pour une soirée passée ou annulée)
   const tickets = ev.tickets || [];
@@ -271,7 +283,18 @@ export function eventCheckItems(db, ev) {
   // Référencement et « La soirée »
   if (ev.seoDescription) add("seo-length", "seo", "Description SEO", ev.seoDescription.length > 170 ? "warning" : "ok", ev.seoDescription.length > 170 ? `Description SEO longue (${ev.seoDescription.length} caractères) : Google la coupe vers 160.` : "");
   if (ev.photos.length) add("photo-captions", "soiree", "Légendes des photos", ev.photos.some((p) => !p.caption) ? "warning" : "ok", ev.photos.some((p) => !p.caption) ? "Une photo « La soirée » n'a pas de légende." : "");
-  if (ev.gallery && !ev.gallery.published) add("gallery", "soiree", "Album photo", "warning", "L'album lié n'est pas publié : le lien « Voir les photos » n'apparaîtra pas.");
+  if (ev.gallery && !ev.gallery.published) {
+    // Publication de l'album programmée (services/schedule.mjs) : le lien apparaîtra seul à cette date.
+    const planned = db.get(
+      `SELECT id, run_at FROM scheduled_changes WHERE entity_type = 'album' AND entity_id = ? AND status = 'pending'
+         AND entity_generation IS (SELECT generation FROM gallery_albums WHERE id = ?)
+         AND EXISTS (SELECT 1 FROM json_each(changes) WHERE json_extract(value, '$.key') = 'published' AND json_extract(value, '$.to') = 1)
+       ORDER BY run_at, id LIMIT 1`, ev.gallery.id, ev.gallery.id);
+    if (planned) {
+      const [date, time] = utcToParis(planned.run_at).local.split("T");
+      add("gallery", "soiree", "Album photo", "ok", `Album pas encore publié : « Voir les photos » apparaîtra le ${date.split("-").reverse().join("/")} à ${time.replace(":", "h")} (programmation n° ${planned.id}).`);
+    } else add("gallery", "soiree", "Album photo", "warning", "L'album lié n'est pas publié : « Voir les photos » n'apparaîtra qu'à sa publication (à faire ou à programmer depuis l'album).");
+  }
 
   // Line-up
   const lineupProblems = [];

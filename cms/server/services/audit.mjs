@@ -10,7 +10,10 @@ export function audit(db, actor, action, entityType = null, entityId = null, sum
 
 const KEEP_REVISIONS = 200;
 /** Table de chaque type de fiche (génération du contenu enregistrée avec chaque version). */
-const TABLES = { event: "events", artist: "artists", venue: "venues", faq: "faq_items", team: "team_members" };
+const TABLES = {
+  event: "events", artist: "artists", venue: "venues", faq: "faq_items", team: "team_members",
+  album: "gallery_albums", timeline: "history_items", association: "site_info"
+};
 
 /** Champs d'une version qui ne sont que de l'affichage ou du suivi (jamais comparés). */
 const VOLATILE = new Set([

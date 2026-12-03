@@ -13,7 +13,7 @@ import {
 } from "../lib/ui.js";
 import { tagInput, listEditor, linksEditor, combobox, mediaSlot } from "../lib/widgets.js";
 import { formatDate, formatDateTime, relative, toLocalInput } from "../lib/format.js";
-import { scheduleChangesDialog, pendingCard, historyCard, predictedBanner, loadPredicted, askDate, formatLocal } from "../lib/schedule.js";
+import { scheduleChangesDialog, pendingCard, historyCard, predictedBanner, loadPredicted, askDate, formatLocal, scheduledCounts, scheduleVisibility, changeBadge } from "../lib/schedule.js";
 import { can, isAdmin } from "../lib/session.js";
 import { nightMinutes, duration, frenchRange, parisToday, eventNotOver } from "/admin/shared/timeutil.mjs";
 import { eventPreview } from "/admin/shared/event-preview.js";
@@ -446,11 +446,39 @@ function render(main, ev, isNew, predicted = null) {
 
   /* ---------- Album, SEO ---------- */
   const album = select([["", "Aucun album"]], { "aria-label": "Album photo" });
-  get("/api/albums").then((albums) => {
-    for (const a of albums) album.append(h("option", { value: String(a.id) }, `${a.title} (${a.photoCount} photos${a.published ? "" : ", non publié"})`));
+  // État de l'album choisi : le site n'affiche « Voir les photos » qu'une fois l'album publié. On peut
+  // donc le choisir dès maintenant et programmer sa publication (depuis ici ou depuis l'album).
+  const albumState = h("div", { class: "stack", "aria-live": "polite" });
+  let albumList = [];
+  let albumPlans = new Map();
+  const renderAlbumState = () => {
+    const a = albumList.find((x) => x.id === m.galleryAlbumId);
+    if (!a) return replace(albumState);
+    const plan = albumPlans.get(a.id);
+    const planned = plan && plan.status === "pending" && /^Publication/.test(plan.summary);
+    replace(albumState,
+      h("p", { class: "hint", style: { margin: 0 } }, a.published
+        ? "Album publié : « Voir les photos » est sur la fiche (après la mise en ligne)."
+        : planned
+          ? ["Album pas encore publié : « Voir les photos » apparaîtra le ", h("strong", {}, formatLocal(plan.runAtLocal)), ", à sa publication programmée."]
+          : "Album pas encore publié : « Voir les photos » n'apparaîtra qu'à sa publication. Rien d'autre à faire ici : la fiche se mettra à jour seule."),
+      h("div", { class: "row" },
+        plan ? changeBadge(plan) : null,
+        !a.published && !planned && can("content.publish") ? h("button", { type: "button", class: "btn btn--sm", onclick: () => scheduleVisibility({ type: "album", id: a.id, name: a.title, visible: true, onDone: loadAlbums }) }, icon("clock"), "Programmer la publication de l'album…") : null,
+        h("a", { class: "btn btn--sm btn--ghost", href: `/admin/gallery/${a.id}`, target: "_blank", rel: "noopener" }, "Ouvrir l'album")));
+  };
+  const loadAlbums = async () => {
+    try {
+      [albumList, albumPlans] = await Promise.all([get("/api/albums"), scheduledCounts("album").catch(() => new Map())]);
+    } catch {
+      return;
+    }
+    replace(album, h("option", { value: "" }, "Aucun album"), ...albumList.map((a) => h("option", { value: String(a.id) }, `${a.title} (${a.photoCount} photos${a.published ? "" : ", non publié"})`)));
     album.value = m.galleryAlbumId ? String(m.galleryAlbumId) : "";
-  }).catch(() => {});
-  album.addEventListener("change", () => { m.galleryAlbumId = album.value ? Number(album.value) : null; touch(); });
+    renderAlbumState();
+  };
+  loadAlbums();
+  album.addEventListener("change", () => { m.galleryAlbumId = album.value ? Number(album.value) : null; touch(); renderAlbumState(); });
   const seoTitle = bind("seoTitle", input({ value: m.seoTitle, maxlength: 90 }));
   const seoDesc = bind("seoDescription", textarea({ value: m.seoDescription, rows: 3, maxlength: 300 }));
   const serp = h("div", { class: "serp", "aria-label": "Aperçu du résultat Google", role: "img" });
@@ -545,7 +573,7 @@ function render(main, ev, isNew, predicted = null) {
       field({ label: "Accroche", control: bind("aboutTitle", input({ value: m.aboutTitle, maxlength: 120, placeholder: "Froid dehors, brûlant dedans." })), name: "aboutTitle" }),
       field({ label: "Présentation", control: bind("aboutText", textarea({ value: m.aboutText, rows: 5, maxlength: 2000 })), name: "aboutText", wide: true }),
       h("div", { class: "field field--wide", dataset: { field: "photos" } }, h("span", { class: "label" }, "Photos (2 maximum)"), photosBox, h("p", { class: "error-text", hidden: true })),
-      field({ label: "Album de la galerie", control: album, name: "galleryAlbumId", hint: "Ajoute « Voir les photos » sur la fiche." }))),
+      h("div", { class: "stack" }, field({ label: "Album de la galerie", control: album, name: "galleryAlbumId", hint: "Ajoute « Voir les photos » sur la fiche, dès que l'album est publié." }), albumState))),
     section("pratique", "Infos pratiques", null, h("div", { class: "fields" },
       field({ label: "Lignes d'informations", control: listEditor({ values: m.practical, label: "Info pratique", placeholder: "Le son est fort : des bouchons d'oreilles sont offerts à l'entrée", addLabel: "Ajouter une info", onChange: (v) => { m.practical = [...v]; touch(); } }), name: "practical", hint: "Conseils et règles du soir (bouchons, hydratation, parking…). Les prix vont dans « Billetterie et entrée ». « Dès 16 ans » et le nombre de participants (« 250 participant·es ») alimentent aussi les repères de la fiche." }),
       field({ label: "Liens complémentaires", control: linksEditor({ values: m.links, onChange: (v) => { m.links = v.map((l) => ({ ...l })); touch(); } }), name: "links", hint: "Événement Facebook, page d'un partenaire… (affichés à la fin des infos pratiques)." }))),

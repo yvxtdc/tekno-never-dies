@@ -183,16 +183,37 @@ export async function busy(button, fn) {
   }
 }
 
+/**
+ * Numéros de page affichés : la première, la dernière et deux de chaque côté de la page actuelle, « … »
+ * entre les trous (1 … 4 5 [6] 7 8 … 12). Une seule page « cachée » est montrée plutôt que « … ».
+ */
+export function pageNumbers(page, pages) {
+  const shown = new Set([1, pages]);
+  for (let p = page - 2; p <= page + 2; p++) if (p >= 1 && p <= pages) shown.add(p);
+  const list = [...shown].sort((a, b) => a - b);
+  const out = [];
+  list.forEach((p, i) => {
+    const prev = list[i - 1];
+    if (prev && p - prev === 2) out.push(p - 1);
+    else if (prev && p - prev > 2) out.push(null);
+    out.push(p);
+  });
+  return out;
+}
+
+/** Pagination : précédent, numéros de page cliquables (aller directement à une page), suivant. */
 export function pagination({ page, pageSize, total, onChange }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const from = total ? (page - 1) * pageSize + 1 : 0;
   const to = Math.min(total, page * pageSize);
   return h("nav", { class: "pagination", "aria-label": "Pagination" },
     h("span", {}, total ? `${from}–${to} sur ${total}` : "Aucun résultat"),
-    h("div", { class: "actions" },
-      h("button", { type: "button", class: "btn btn--sm", disabled: page <= 1, onclick: () => onChange(page - 1) }, "← Précédent"),
-      h("span", { class: "small" }, `Page ${page} / ${pages}`),
-      h("button", { type: "button", class: "btn btn--sm", disabled: page >= pages, onclick: () => onChange(page + 1) }, "Suivant →")));
+    pages > 1 ? h("div", { class: "pagination__pages" },
+      h("button", { type: "button", class: "btn btn--sm", disabled: page <= 1, onclick: () => onChange(page - 1), "aria-label": "Page précédente" }, "←", h("span", { class: "pagination__word" }, " Précédent")),
+      pageNumbers(page, pages).map((p) => (p === null
+        ? h("span", { class: "pagination__gap", "aria-hidden": "true" }, "…")
+        : h("button", { type: "button", class: `btn btn--sm pagination__num${p === page ? " is-current" : ""}`, "aria-current": p === page ? "page" : null, "aria-label": `Page ${p}`, onclick: () => p !== page && onChange(p) }, String(p)))),
+      h("button", { type: "button", class: "btn btn--sm", disabled: page >= pages, onclick: () => onChange(page + 1), "aria-label": "Page suivante" }, h("span", { class: "pagination__word" }, "Suivant "), "→")) : null);
 }
 
 /**

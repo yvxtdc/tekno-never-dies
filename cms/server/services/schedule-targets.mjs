@@ -9,12 +9,19 @@
  *  - « slot:<uid> » : ajout ou retrait d'un passage du line-up ;
  *  - « slot:<uid>:<champ> » : un champ d'un passage (artistes, horaires, nom affiché, style, notes) ;
  *  - « order:<uid> » : place d'un passage (après le passage indiqué).
+ *
+ * Options d'un type : perm (permission supplémentaire pour le programmer, en plus de content.publish :
+ * infos de l'association = administrateurs), fixedName (contenu unique sans colonne de nom), publicKey
+ * (champ de visibilité sur le site : « Publier / Masquer à une date »).
  */
 import * as events from "./events.mjs";
 import * as artists from "./artists.mjs";
 import * as venues from "./venues.mjs";
 import * as faq from "./faq.mjs";
 import * as team from "./team.mjs";
+import * as gallery from "./gallery.mjs";
+import * as timeline from "./timeline.mjs";
+import * as siteInfo from "./site-info.mjs";
 import { TICKET_STATUSES } from "./tickets.mjs";
 import { frenchRange } from "./timeutil.mjs";
 import { layoutSummary } from "../../../js/components/team-layout.js";
@@ -110,7 +117,7 @@ export const TARGETS = {
     load: (db, id) => faq.getFaq(db, id),
     save: (db, id, input, options, user = null) => faq.updateFaq(db, id, input, user, options),
     name: (x) => x.question,
-    adminPath: () => "/admin/faq",
+    adminPath: (id) => `/admin/faq?edit=${id}`, // ouvre la fenêtre d'édition
     toInput: (x) => ({ ...x }),
     fields: { question: f("Question"), answer: f("Réponse"), category: f("Catégorie"), needsValidation: f("À faire valider"), published: f("Affichée sur le site") },
     publicKey: "published",
@@ -123,7 +130,7 @@ export const TARGETS = {
     load: (db, id) => team.getMember(db, id),
     save: (db, id, input, options, user = null) => team.updateMember(db, id, input, user, options),
     name: (x) => x.name,
-    adminPath: () => "/admin/team",
+    adminPath: (id) => `/admin/team?edit=${id}`, // ouvre la fenêtre d'édition
     toInput: (x) => ({ ...x }),
     fields: {
       name: f("Nom"), slug: internal("Adresse"), role: f("Rôle"), photoMediaId: f("Photo", { ref: "media" }), tags: f("Missions"),
@@ -131,8 +138,64 @@ export const TARGETS = {
     },
     publicKey: "published",
     isPublicValue: (value) => value === true
+  },
+  album: {
+    label: "Album photo",
+    table: "gallery_albums",
+    nameColumn: "title",
+    load: (db, id) => gallery.getAlbum(db, id),
+    save: (db, id, input, options, user = null) => gallery.updateAlbum(db, id, input, user, options),
+    name: (x) => x.title,
+    adminPath: (id) => `/admin/gallery/${id}`,
+    toInput: (x) => ({ title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: [...x.photoIds] }),
+    fields: {
+      title: f("Titre"), slug: internal("Identifiant (ancre)"), date: f("Date"), photoIds: f("Photos et ordre", { ref: "medias" }),
+      published: f("Publié sur la page Galerie")
+    },
+    publicKey: "published",
+    isPublicValue: (value) => value === true
+  },
+  timeline: {
+    label: "Étape « Notre histoire »",
+    table: "history_items",
+    nameColumn: "title",
+    load: (db, id) => timeline.getTimelineItem(db, id),
+    save: (db, id, input, options, user = null) => timeline.updateTimelineItem(db, id, input, user, options),
+    name: (x) => x.title,
+    adminPath: (id) => `/admin/histoire?edit=${id}`, // ouvre la fenêtre d'édition
+    toInput: (x) => ({ date: x.date, datePrecision: x.datePrecision, title: x.title, text: x.text, visual: x.visual, mediaId: x.mediaId, published: x.published }),
+    fields: {
+      date: f("Date"), datePrecision: f("Précision de la date"), title: f("Titre"), text: f("Texte"), visual: f("Illustration"),
+      mediaId: f("Photo", { ref: "media" }), published: f("Affichée sur la page L'association")
+    },
+    publicKey: "published",
+    isPublicValue: (value) => value === true
+  },
+  association: {
+    label: "Infos de l'association",
+    table: "site_info",
+    fixedName: "Infos de l'association",
+    // Mentions légales : modifier (ou programmer) est réservé aux administrateurs, comme la route PUT.
+    perm: "settings.manage",
+    load: (db) => ({ ...siteInfo.getSiteInfo(db), id: 1 }),
+    save: (db, id, input, options, user = null) => siteInfo.updateSiteInfo(db, input, user, options),
+    name: () => "Infos de l'association",
+    adminPath: () => "/admin/association",
+    toInput: ({ id, updatedAt, ...x }) => ({ ...x }),
+    fields: {
+      email: f("Adresse e-mail"), phone: f("Téléphone"), instagram: f("Compte Instagram"), street: f("Rue du siège"), postalCode: f("Code postal du siège"),
+      city: f("Ville du siège"), publisherName: f("Responsable de publication"), publisherRole: f("Fonction du responsable"),
+      hostName: f("Hébergeur"), hostAddress: f("Adresse de l'hébergeur"), hostUrl: f("Site de l'hébergeur")
+    }
   }
 };
+
+/** Nom d'un contenu programmé (contenu unique : nom fixe). */
+export function entityName(db, type, id) {
+  const t = TARGETS[type];
+  if (t.fixedName) return t.fixedName;
+  return db.get(`SELECT ${t.nameColumn} AS n FROM ${t.table} WHERE id = ?`, id)?.n ?? null;
+}
 
 export const exists = (db, type, id) => Boolean(db.get(`SELECT 1 FROM ${TARGETS[type].table} WHERE id = ?`, id));
 
@@ -164,9 +227,15 @@ const yesNo = (v) => (v ? "Oui" : "Non");
 const euro = (p) => (p === null || p === undefined || p === "" ? "?" : Number(p) === 0 ? "gratuit" : `${String(p).replace(".", ",")} €`);
 
 function refName(db, ref, id) {
-  if (!id) return EMPTY;
+  if (!id && ref !== "medias") return EMPTY;
   if (ref === "venue") return db.get("SELECT name FROM venues WHERE id = ?", id)?.name || `Lieu n° ${id} (supprimé)`;
   if (ref === "album") return db.get("SELECT title FROM gallery_albums WHERE id = ?", id)?.title || `Album n° ${id} (supprimé)`;
+  if (ref === "medias") {
+    const ids = id || [];
+    if (!ids.length) return "aucune photo";
+    const names = ids.slice(0, 4).map((m) => refName(db, "media", m));
+    return `${ids.length} photo(s) : ${names.join(", ")}${ids.length > 4 ? "…" : ""}`;
+  }
   const m = db.get("SELECT original_name, repo_path FROM media WHERE id = ?", id);
   return m ? m.original_name || m.repo_path : `Image n° ${id} (supprimée)`;
 }
@@ -193,6 +262,8 @@ export function showValue(db, type, key, value) {
   const def = TARGETS[type].fields[key];
   if (def?.ref) return refName(db, def.ref, value);
   if (type === "team" && key === "layout") return layoutSummary(value);
+  if (type === "timeline" && key === "visual") return timeline.VISUALS[value] || String(value ?? EMPTY);
+  if (key === "datePrecision") return { ...timeline.PRECISIONS, day: "Date exacte", month: "Mois seulement" }[value] || String(value ?? EMPTY);
   if (value === null || value === undefined || value === "") return EMPTY;
   if (typeof value === "boolean") return yesNo(value);
   if (key === "tickets") return value.length ? value.map((t) => `${t.label} : ${euro(t.price)}${t.status !== "available" ? ` (${TICKET_STATUSES[t.status] || t.status})` : ""}`).join(" · ") : EMPTY;

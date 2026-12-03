@@ -47,7 +47,13 @@ describe("Notre histoire (CMS)", { timeout: 120e3 }, () => {
     assert.equal(month.data.date, "2025-03-01");
     const year = await editor.put(`/api/timeline/${month.data.id}`, { ...month.data, datePrecision: "year" });
     assert.equal(year.data.date, "2025-01-01");
-    assert.equal((await editor.put(`/api/timeline/${month.data.id}`, { ...month.data, version: 1 })).status, 409, "version périmée");
+    // Version périmée : fusion champ par champ, comme les autres fiches (api/content.mjs saveMerged).
+    // Précision changée des deux côtés, différemment : refus.
+    assert.equal((await editor.put(`/api/timeline/${month.data.id}`, { ...month.data, datePrecision: "day", version: 1 })).status, 409, "conflit sur la précision");
+    // Texte changé seulement dans le formulaire : enregistré, la précision « année » de l'autre côté est gardée.
+    const merged = await editor.put(`/api/timeline/${month.data.id}`, { ...month.data, text: "Le mur de son est monté, enfin.", version: 1 });
+    assert.equal(merged.status, 200, JSON.stringify(merged.data));
+    assert.deepEqual([merged.data.text, merged.data.datePrecision, merged.data.mergedFields], ["Le mur de son est monté, enfin.", "year", ["Date", "Précision de la date"]]);
   });
 
   test("export : étapes publiées seulement, par date ; traductions à faire ; à mettre en ligne", async () => {

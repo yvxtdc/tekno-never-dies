@@ -4,7 +4,7 @@ import { get, post, put, del } from "../lib/api.js";
 import { icon, pageHead, loadingState, errorState, emptyState, field, input, textarea, select, checkbox, toast, errorMessage, confirm, dialog, busy, sortableList, showFieldErrors, statusBadge } from "../lib/ui.js";
 import { richTextToHtml, richTextToPlain, richTextProblems } from "/admin/shared/richtext.mjs";
 import { can, isAdmin } from "../lib/session.js";
-import { scheduleChangesDialog, scheduledCounts, formatLocal, changeBadge } from "../lib/schedule.js";
+import { scheduleChangesDialog, scheduledCounts, formatLocal, changeBadge, visibilityButtons, loadPredicted } from "../lib/schedule.js";
 
 /** Champ de texte enrichi : barre (gras, italique, lien) et aperçu du rendu sur le site. */
 export function richTextField({ value = "", label, name, rows = 5 }) {
@@ -90,7 +90,9 @@ export async function faqView(ctx, main) {
     const answer = richTextField({ value: item?.answer || "", label: "Réponse", name: "answer" });
     const published = checkbox("Affichée sur le site", { checked: item ? item.published : true });
     const needs = checkbox("À faire valider par l'équipe (signalé par npm run validate)", { checked: item?.needsValidation });
-    const form = h("div", { class: "stack" }, field({ label: "Question", control: q, name: "question", required: true }), field({ label: "Catégorie", control: category, name: "category" }), answer, published, needs);
+    const form = h("div", { class: "stack" }, field({ label: "Question", control: q, name: "question", required: true }), field({ label: "Catégorie", control: category, name: "category" }), answer, published,
+      isNew || predicted ? null : visibilityButtons({ type: "faq", id: item.id, name: item.question, isPublic: item.published, onDone: async () => { d.close(); [items, scheduled] = await Promise.all([get("/api/faq"), scheduledCounts("faq")]); renderList(); } }),
+      needs);
     const ok = h("button", { type: "button", class: "btn btn--primary", hidden: Boolean(predicted) }, isNew ? "Ajouter" : "Enregistrer");
     const formData = () => ({ question: q.value, category: category.value, answer: answer.area.value, published: published.input.checked, needsValidation: needs.input.checked, version: item?.version });
     const reload = async () => {
@@ -117,6 +119,7 @@ export async function faqView(ctx, main) {
       scheduleChangesDialog({
         type: "faq", id: target.id, input: data,
         basis: predicted ? predicted.basis : { mode: "current", version: target.version },
+        replaceId: predicted?.replaceId || null,
         runAtLocal: predicted ? predicted.atLocal : null,
         title: isNew ? "Programmer l'affichage de la question" : "Programmer la modification de la question",
         onPredict: async (local) => {
@@ -171,4 +174,14 @@ export async function faqView(ctx, main) {
     pageHead({ title: "FAQ", subtitle: "Questions fréquentes de la page FAQ. Glissez-les pour changer l'ordre.", actions: can("content.write") ? [h("button", { type: "button", class: "btn btn--primary", onclick: () => edit(null) }, icon("plus"), "Nouvelle question")] : [] }),
     listBox);
   renderList();
+  // Ouverture directe (onglet Programmations, détail d'une programmation) : ?edit=… [&at=… | &change=…]
+  const target = items.find((x) => x.id === Number(ctx.query.get("edit")));
+  if (target) {
+    try {
+      const predicted = await loadPredicted("faq", target.id, ctx.query);
+      edit(predicted ? predicted.entity : target, predicted);
+    } catch (error) {
+      toast(errorMessage(error), "error");
+    }
+  }
 }

@@ -7,7 +7,7 @@ import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { startCms, copySite, eventInput } from "./helpers.mjs";
+import { startCms, copySite, eventInput, testImage } from "./helpers.mjs";
 import { openDatabase } from "../server/db/index.mjs";
 import { runDue, executeChange, parseRunAt } from "../server/services/schedule.mjs";
 import { TARGETS, pick } from "../server/services/schedule-targets.mjs";
@@ -460,6 +460,89 @@ describe("programmations ciblées", { timeout: 120e3 }, () => {
     const list = (await editor.get("/api/schedule?status=attention")).data;
     assert.ok(list.items.every((c) => ["conflict", "blocked", "failed"].includes(c.status)));
   });
+
+  /* ---------- Tous les contenus programmables (migration 010) ---------- */
+
+  const photo = async (r) => (await editor.upload("/api/media", await testImage({ color: { r, g: 40, b: 120 } }), `album-${r}.png`)).data.media.id;
+  const visibility = (client, entityType, entityId, visible, runAt) => client.post("/api/schedule/visibility", { entityType, entityId, visible, runAt });
+  const galleryHas = (slug) => publicData(cms.db).GALLERY.some((y) => y.events.some((a) => a.eventSlug === slug));
+
+  test("25. album : publication programmée ; la soirée liée affiche « Voir les photos » seulement à cette heure", async () => {
+    const album = (await editor.post("/api/albums", { title: "Album programmé", date: "2030-05-01", published: false, photoIds: [await photo(10), await photo(20)] })).data;
+    assert.deepEqual(album.photoIds.length, 2);
+    // Soirée liée à l'album dès maintenant : avertissement, pas de lien sur le site.
+    const ev = await publishedEvent({ title: "Soirée de l'album" });
+    const link = await schedule("event", ev.id, { ...ev, galleryAlbumId: album.id }, local(40), undefined);
+    assert.equal(link.status, 200, JSON.stringify(link.data));
+    assert.ok(link.data.warnings.some((w) => /n'est pas publié/.test(w)), "avertissement : album pas publié");
+    run(local(40));
+    assert.equal(publicData(cms.db).events.find((e) => e.slug === ev.slug).gallerySlug, undefined, "pas de lien tant que l'album est masqué");
+    assert.ok((await getEvent(ev.id)).checks.warnings.some((w) => /album lié n'est pas publié/.test(w)), "contrôle : album pas publié");
+
+    const pub = await visibility(editor, "album", album.id, true, local(42, "20:00"));
+    assert.equal(pub.status, 200, JSON.stringify(pub.data));
+    assert.equal(pub.data.change.summary, "Publication sur le site");
+    assert.deepEqual(pub.data.change.changes.map((c) => c.key), ["published"]);
+    const checks = (await getEvent(ev.id)).checks;
+    assert.ok(![...checks.errors, ...checks.warnings].some((w) => /album lié n'est pas publié/.test(w)), "plus d'avertissement : publication programmée");
+    assert.equal((await visibility(editor, "album", album.id, true, local(43))).status, 422, "déjà visible à cette date");
+    assert.ok(!galleryHas(album.slug));
+    run(local(42, "19:59"));
+    assert.ok(!galleryHas(album.slug), "rien avant l'heure");
+    run(local(42, "20:00"));
+    assert.ok(galleryHas(album.slug), "album publié à l'heure");
+    assert.equal(publicData(cms.db).events.find((e) => e.slug === ev.slug).gallerySlug, album.slug, "« Voir les photos » apparaît avec l'album");
+  });
+
+  test("26. album : titre, photos et ordre programmés depuis le formulaire ; historique et suppression", async () => {
+    const [a, b, c] = [await photo(30), await photo(40), await photo(50)];
+    const album = (await editor.post("/api/albums", { title: "Album à compléter", date: "2030-06-01", published: true, photoIds: [a, b] })).data;
+    const res = await schedule("album", album.id, { ...album, title: "Album complété", photoIds: [c, b, a] }, local(44));
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    assert.deepEqual(res.data.change.changes.map((x) => x.key).sort(), ["photoIds", "title"]);
+    assert.match(res.data.change.changes.find((x) => x.key === "photoIds").to, /^3 photo\(s\)/);
+    run(local(44));
+    const after = (await editor.get(`/api/albums/${album.id}`)).data;
+    assert.deepEqual([after.title, after.photoIds], ["Album complété", [c, b, a]]);
+    const history = (await editor.get(`/api/history/album/${album.id}`)).data;
+    assert.ok(history.revisions.some((r) => r.change_id === res.data.change.id && r.changeLabels.includes("Photos et ordre")));
+    // Album supprimé : ses programmations ouvertes échouent, rien ne réapparaît.
+    const later = await visibility(editor, "album", album.id, false, local(45));
+    assert.equal(later.status, 200);
+    assert.equal((await admin.delete(`/api/albums/${album.id}`)).status, 200);
+    assert.equal((await change(later.data.change.id)).status, "failed");
+  });
+
+  test("27. « Notre histoire » : affichage et texte d'une étape programmés", async () => {
+    const step = (await editor.post("/api/timeline", { date: "2030-01-15", title: "Étape à venir", text: "Brouillon", published: false })).data;
+    const text = await schedule("timeline", step.id, { ...step, text: "Le texte définitif." }, local(46, "10:00"));
+    assert.equal(text.status, 200, JSON.stringify(text.data));
+    assert.ok(text.data.warnings.some((w) => /n'est pas visible/.test(w)), "contenu masqué : avertissement");
+    const show = await visibility(editor, "timeline", step.id, true, local(46, "12:00"));
+    assert.equal(show.status, 200, JSON.stringify(show.data));
+    const hasStep = () => publicData(cms.db).HISTORY.find((it) => it.title === "Étape à venir");
+    run(local(46, "11:00"));
+    assert.equal(hasStep(), undefined);
+    run(local(46, "12:00"));
+    assert.equal(hasStep()?.text, "Le texte définitif.");
+  });
+
+  test("28. infos de l'association : programmables par les administrateurs seulement", async () => {
+    const info = (await admin.get("/api/site-info")).data;
+    const input = { ...info, email: "nouveau-contact@example.org" };
+    const denied = await editor.post("/api/schedule", { entityType: "association", entityId: 1, input, runAt: local(47), basis: { mode: "current", version: info.version } });
+    assert.equal(denied.status, 403, "éditeur : refusé, comme la modification directe");
+    const res = await admin.post("/api/schedule", { entityType: "association", entityId: 1, input, runAt: local(47), basis: { mode: "current", version: info.version } });
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    assert.equal(res.data.change.entityName, "Infos de l'association");
+    assert.equal((await editor.post(`/api/schedule/${res.data.change.id}/cancel`, {})).status, 403, "éditeur : ne peut pas l'annuler non plus");
+    assert.equal(publicData(cms.db).ASSOCIATION.email, info.email);
+    run(local(47));
+    assert.equal(publicData(cms.db).ASSOCIATION.email, "nouveau-contact@example.org");
+    const history = (await admin.get("/api/history/association/1")).data;
+    assert.ok(history.revisions.some((r) => r.change_id === res.data.change.id));
+    assert.equal((await visibility(admin, "association", 1, false, local(48))).status, 400, "toujours visible : rien à masquer");
+  });
 });
 
 describe("programmations : lecture puis réenregistrement sans perte (contenus réels importés)", { timeout: 120e3 }, () => {
@@ -808,6 +891,49 @@ describe("mode push : seuls les commits du CMS sont envoyés (dépôt distant te
       assert.deepEqual(git(remote, "log", "--format=%ae", "-2", "main").split("\n"), [cms.config.gitAuthorEmail, cms.config.gitAuthorEmail]);
     } finally {
       await cleanup();
+    }
+  });
+});
+
+describe("migration 010 sur une base existante (programmations étendues)", () => {
+  test("programmations et journal conservés à l'identique, nouveaux contenus numérotés, intégrité intacte", async () => {
+    const { tempDir } = await import("./helpers.mjs");
+    const { listMigrations } = await import("../server/db/migrate.mjs");
+    const dir = tempDir();
+    const db = openDatabase(path.join(dir, "cms.sqlite"));
+    try {
+      // Base de production avant cette évolution : migrations 001 à 009, avec une programmation et son journal.
+      db.exec("CREATE TABLE schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)");
+      for (const name of listMigrations().filter((n) => n < "010")) {
+        db.exec(fs.readFileSync(path.join(import.meta.dirname, "../server/db/migrations", name), "utf8"));
+        db.run("INSERT INTO schema_migrations VALUES (?, ?)", name, new Date().toISOString());
+      }
+      const t = new Date().toISOString();
+      db.run("INSERT INTO events (slug, title, status, date, start_time, created_at, updated_at) VALUES ('ev-2030', 'Soirée', 'published', '2030-05-01', '21:00', ?, ?)", t, t);
+      db.run("INSERT INTO gallery_albums (slug, title, date, published, created_at, updated_at) VALUES ('album', 'Album', '2030-05-01', 0, ?, ?)", t, t);
+      const generation = db.get("SELECT generation FROM events WHERE id = 1").generation;
+      db.run(`INSERT INTO scheduled_changes (id, entity_type, entity_id, entity_generation, entity_label, summary, changes, run_at, created_at, updated_at)
+        VALUES (7, 'event', 1, ?, 'Soirée', 'Prix', '[{"key":"price","kind":"field","base":"","from":"","to":"12 €"}]', '2030-01-01T17:00:00.000Z', ?, ?)`, generation, t, t);
+      db.run("INSERT INTO scheduled_change_log (change_id, action, message, created_at) VALUES (7, 'created', 'Prix — prévue.', ?), (7, 'edited', 'Date changée.', ?)", t, t);
+      const before = { changes: db.all("SELECT * FROM scheduled_changes"), log: db.all("SELECT * FROM scheduled_change_log") };
+      assert.deepEqual(db.migrate(), listMigrations().filter((n) => n >= "010"));
+      assert.deepEqual(db.all("SELECT * FROM scheduled_changes"), before.changes, "programmations identiques (numéros compris)");
+      assert.deepEqual(db.all("SELECT * FROM scheduled_change_log"), before.log, "journal intact (aucune suppression en cascade)");
+      assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
+      assert.equal(db.get("PRAGMA integrity_check").integrity_check, "ok");
+      assert.ok(db.get("SELECT generation FROM gallery_albums WHERE id = 1").generation, "album existant numéroté");
+      assert.ok(db.get("SELECT generation FROM site_info WHERE id = 1").generation, "infos de l'association numérotées");
+      // Le journal suit toujours sa programmation (clé étrangère reconstruite) ; nouveaux types acceptés.
+      db.run("INSERT INTO scheduled_change_log (change_id, action, created_at) VALUES (7, 'applied', ?)", t);
+      assert.throws(() => db.run("INSERT INTO scheduled_change_log (change_id, action, created_at) VALUES (999, 'x', ?)", t), /FOREIGN KEY/);
+      db.run(`INSERT INTO scheduled_changes (entity_type, entity_id, entity_generation, changes, run_at, created_at, updated_at) VALUES ('album', 1, ?, '[]', ?, ?, ?)`,
+        db.get("SELECT generation FROM gallery_albums WHERE id = 1").generation, t, t, t);
+      assert.throws(() => db.run("INSERT INTO scheduled_changes (entity_type, entity_id, entity_generation, changes, run_at, created_at, updated_at) VALUES ('users', 1, 1, '[]', ?, ?, ?)", t, t, t), /CHECK/);
+      db.run("DELETE FROM scheduled_changes WHERE id = 7");
+      assert.equal(db.get("SELECT COUNT(*) AS n FROM scheduled_change_log WHERE change_id = 7").n, 0, "suppression en cascade toujours active");
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 });

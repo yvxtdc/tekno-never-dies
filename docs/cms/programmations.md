@@ -12,13 +12,23 @@ programmables), `api/schedule.mjs` (routes), `publish/scheduler.mjs` (exécution
 
 ## 1. Utilisation
 
+Principe, le même pour tous les contenus : **« Enregistrer »** applique maintenant, **« Programmer… »**
+applique à une date (seuls les éléments changés) ; pour un contenu qui a une visibilité, **« Publier à une
+date… » / « Masquer à une date… »** ne change que cette visibilité. Le menu **Programmations** permet aussi
+de tout créer depuis un seul endroit (**+ Nouvelle programmation**) et de tout suivre.
+
 | Je veux… | Dans l'administration |
 |---|---|
 | Publier une nouvelle soirée à 18 h | Créer la soirée (brouillon), puis carte **Publication → Programmer…**. Elle reste invisible (statut « Programmé ») jusqu'à l'heure dite. |
 | Changer un prix, un horaire, le line-up, les infos pratiques… plus tard | Modifier le formulaire, puis **Programmer…** (barre du bas) au lieu d'**Enregistrer** : le dialogue montre exactement les éléments qui changeront (avant → programmé). Le formulaire revient ensuite à l'état actuel. |
 | Préparer une modification qui suit une autre déjà programmée (prix à 18 h, puis autre prix à 20 h) | Carte **Programmations → Préparer l'état à une date…** (ou **Programmer…** sans rien modifier) : le formulaire affiche l'état prévu à cette date, programmations antérieures incluses. Modifier, puis **Programmer ces modifications**. |
 | Annuler, retirer ou archiver une soirée à une date | Carte **Publication → Programmer un changement de statut…** |
-| Ajouter un membre de l'équipe (ou une question) à une date | **Équipe → Nouveau membre → Ajouter masqué et programmer l'affichage…** |
+| Ajouter un membre de l'équipe (ou une question, une étape de « Notre histoire ») à une date | **Équipe → Nouveau membre → Ajouter masqué et programmer l'affichage…** (de même dans FAQ et Notre histoire) |
+| Publier un album photo (ou une étape, une question, un membre) à une date | Le contenu → **Publier à une date…** (à côté de la case « Publié »), ou **Programmations → + Nouvelle programmation → Publier à cette date** |
+| Ajouter des photos à un album, changer leur ordre ou le titre plus tard | Album : modifier photos et champs, puis **Programmer…** (les photos font partie de l'album et s'enregistrent avec lui) |
+| Préparer une soirée et son album d'un coup | Choisir l'album dans la soirée dès maintenant (même non publié), puis programmer la publication de l'album (raccourci dans la fiche de la soirée) : « Voir les photos » apparaît seul à cette heure-là |
+| Changer les coordonnées ou l'hébergeur à une date | **Infos de l'association → Programmer…** (administrateurs seulement, comme la modification directe) |
+| Tout programmer depuis un seul endroit | **Programmations → + Nouvelle programmation** : contenu, élément, opération (modifier le contenu, publier, masquer, annuler ou archiver une soirée), date. « Modifier le contenu » ouvre le formulaire sur l'état prévu à cette date |
 | Voir tout ce qui est prévu | Menu **Programmations** : filtres (à venir, à traiter, appliquées, en ligne, annulées), type de contenu, **Aperçu à une date** (le site tel qu'il sera). |
 | Changer la date, le contenu, annuler, exécuter maintenant | **Détails** d'une programmation (vue Programmations, carte de la fiche, tableau de bord). |
 | Résoudre un conflit | **Résoudre** : valeurs de référence, actuelle et programmée ; **Imposer la valeur programmée** ou **Garder la valeur actuelle (annuler)**. |
@@ -39,12 +49,30 @@ Droits : programmer, déplacer, annuler, résoudre = permission `content.publish
 | Soirée | tous les champs du formulaire (nom, date, horaires, lieu, prix, tarifs, billetterie, visuels, styles, résumé, infos pratiques, liens, « La soirée », album, SEO, DJ Contest) ; **chaque passage du line-up** (ajout, retrait, artistes, horaires, nom affiché, style, ordre) ; **statut** (publication, annulation, retrait, archivage) |
 | Artiste | nom, photo, styles, origine, biographie, liens, artiste mystère, archivage |
 | Lieu | nom, libellé, adresse, ville, coordonnées, plan, description, accès, site, capacité, archivage |
-| Membre de l'équipe | nom, rôle, photo, missions, détails, présentation, **affichage sur le site** |
+| Membre de l'équipe | nom, rôle, photo, missions, détails, présentation, mise en page de la carte, **affichage sur le site** |
 | Question (FAQ) | question, réponse, catégorie, « à faire valider », **affichage sur le site** |
+| Album photo | titre, date, **photos et leur ordre**, **publication sur la page Galerie** |
+| Étape « Notre histoire » | date, précision, titre, texte, illustration, photo, **affichage sur la page L'association** |
+| Infos de l'association | e-mail, téléphone, Instagram, siège, responsable de publication, hébergeur (administrateurs) |
 
-Ne se programment pas (à enregistrer directement) : l'adresse (`slug`) d'une fiche, les notes et
-contacts internes, la galerie photo, les traductions, les pages institutionnelles et textes
-d'interface (ils sont dans le code, voir [architecture.md](architecture.md)). La suppression
+Ne se programment pas (à enregistrer directement), et pourquoi :
+- l'adresse (`slug`) d'une fiche et l'identifiant d'un album : changer l'adresse publique à une date
+  casserait les liens partagés entre-temps ;
+- les notes et contacts internes : jamais publiés ;
+- les **traductions** : elles suivent leur texte. Une traduction n'est exportée que si son texte français
+  est en ligne (`export/site-data.mjs`) : enregistrée tout de suite, elle n'apparaît qu'avec le texte
+  programmé. Un texte qui n'existe encore que dans une programmation se traduit une fois appliqué ;
+- le texte alternatif et le crédit des images (médiathèque) : sans effet visible propre, appliqués à la
+  mise en ligne suivante ;
+- l'ordre des listes (FAQ, équipe) : réordonné directement ;
+- les pages institutionnelles et textes d'interface (dans le code, voir [architecture.md](architecture.md)).
+
+**Dépendances entre contenus.** Le site n'affiche jamais un contenu non publié, ni un lien vers lui : une
+soirée peut pointer dès maintenant vers un album masqué, « Voir les photos » n'apparaît qu'à la publication
+de l'album (programmée ou non). La fiche de la soirée l'indique (état de l'album, date de publication
+programmée, raccourci « Programmer la publication de l'album… ») ; les contrôles avant publication le
+signalent (avertissement s'il n'est ni publié ni programmé) ; programmer le choix d'un album encore
+masqué affiche aussi un avertissement. La suppression
 définitive n'est pas programmable : on programme un **retrait du site** (archivage, masquage), la
 suppression reste une action manuelle d'administrateur.
 
