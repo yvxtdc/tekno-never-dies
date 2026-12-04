@@ -1,22 +1,24 @@
-/** Formats français (dates, tailles, durées relatives). */
+/** Formats des dates, tailles et durées relatives, dans la langue de l'interface (lib/i18n.js). */
+import { lang, locale } from "./i18n.js";
+
 const TZ = "Europe/Paris";
 
 export function formatDate(iso, { weekday = false, month = "long" } = {}) {
   if (!iso) return "";
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return new Intl.DateTimeFormat("fr-FR", { ...(weekday ? { weekday: "long" } : {}), day: "numeric", month, year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+  return new Intl.DateTimeFormat(locale, { ...(weekday ? { weekday: "long" } : {}), day: "numeric", month, year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 export function formatDateTime(iso) {
   if (!iso) return "";
-  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
 }
 
 export function relative(iso) {
   if (!iso) return "";
   const diff = (Date.parse(iso) - Date.now()) / 1000;
   const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
   if (abs < 60) return "à l'instant";
   if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
@@ -29,15 +31,16 @@ export const shortDay = (iso) => {
   const date = new Date(Date.UTC(y, m - 1, d));
   return {
     day: String(d),
-    month: new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" }).format(date).replace(".", ""),
+    month: new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(date).replace(".", ""),
     year: String(y)
   };
 };
 
 export function fileSize(bytes) {
-  if (bytes < 1024) return `${bytes} o`;
-  if (bytes < 1048576) return `${Math.round(bytes / 1024)} Ko`;
-  return `${(bytes / 1048576).toFixed(1).replace(".", ",")} Mo`;
+  const [b, kb, mb] = lang === "fr" ? ["o", "Ko", "Mo"] : ["B", "KB", "MB"];
+  if (bytes < 1024) return `${bytes} ${b}`;
+  if (bytes < 1048576) return `${Math.round(bytes / 1024)} ${kb}`;
+  return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytes / 1048576)} ${mb}`;
 }
 
 export const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;

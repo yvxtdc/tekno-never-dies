@@ -118,7 +118,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 @keyframes nav-pulse { 50% { opacity: .55; } }
 .sidebar__foot { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 .me { text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px; padding: 6px 8px; }
-.me__avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--gradient); display: grid; place-items: center; font-weight: 700; flex: none; }
+/* Pastille d'une personne (lib/ui.js avatar) : photo de profil, sinon initiale sur le dégradé */
+.avatar { --avatar-size: 34px; width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; background: var(--gradient); display: inline-grid; place-items: center; font-weight: 700; font-size: calc(var(--avatar-size) * .44); line-height: 1; color: #fff; flex: none; overflow: hidden; }
+.avatar--photo { background: var(--card-2); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .me__name { font-weight: 700; line-height: 1.2; }
 .me__role { font-size: 12px; color: var(--muted); }
 
@@ -154,6 +157,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
 @media (max-width: 600px) { .card { padding: 16px 14px; } }
 .card + .card { margin-top: 16px; }
+/* Dans une grille, l'écart vient de gap : pas de marge en plus (cartes alignées en haut de ligne) */
+.grid > .card + .card { margin-top: 0; }
 .card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .card__head p { color: var(--muted); font-size: 13px; margin: 2px 0 0; width: 100%; }
 .card--accent { border-color: rgba(149, 106, 255, .5); background: linear-gradient(160deg, rgba(66, 38, 182, .35), var(--card) 60%); }
@@ -591,6 +596,13 @@ dialog.dialog::backdrop { background: rgba(5, 3, 20, .72); -webkit-backdrop-filt
 .auth h1 { text-align: center; font-size: 26px; margin-bottom: 6px; }
 .auth__sub { text-align: center; color: var(--muted); margin-bottom: 22px; }
 .auth .btn { width: 100%; margin-top: 6px; }
+/* Choix discret de la langue, sous la carte de connexion */
+.auth { align-content: center; }
+.auth__langs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 18px; }
+.auth__langs button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--faint); font: inherit; font-size: 13px; cursor: pointer; }
+.auth__langs button:hover { color: var(--ink); }
+.auth__langs button[aria-pressed="true"] { color: var(--ink); border-color: var(--line); }
+.auth__langs img { width: 18px; height: 12px; border-radius: 2px; opacity: .85; }
 .log { background: #07041a; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; max-height: 420px; overflow: auto; font: 12.5px/1.55 ui-monospace, monospace; white-space: pre-wrap; color: #d9d3f5; }
 .diff-list { margin: 0; padding-left: 18px; }
 
@@ -835,3 +847,22 @@ dialog.dialog--layout { width: min(1240px, calc(100vw - 24px)); }
   .layout-editor__main { grid-template-columns: 1fr; }
   .layout-stage { padding: 24px 16px 32px; }
 }
+
+/* ---------- Préférences (views/settings.js) ---------- */
+.lang-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.lang-option { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .03); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.lang-option:hover:not(:disabled) { border-color: var(--line-strong); background: rgba(255, 255, 255, .07); }
+.lang-option[aria-pressed="true"] { border-color: var(--lav); background: rgba(149, 106, 255, .22); box-shadow: inset 0 0 0 1px var(--lav); }
+.lang-option__flag { width: 36px; height: 24px; border-radius: 3px; box-shadow: 0 0 0 1px var(--line); flex: none; }
+.lang-option__text { display: grid; min-width: 0; }
+.lang-option__note { color: var(--muted); font-size: 12px; font-weight: 400; }
+.settings-label { margin: 0 0 6px; font-weight: 600; }
+/* Texte plus grand : l'interface est en px, on agrandit l'ensemble comme le zoom du navigateur. */
+html.pref-text-large { zoom: 1.125; }
+/* Animations réduites à la demande, comme prefers-reduced-motion */
+html.pref-reduce-motion *, html.pref-reduce-motion *::before, html.pref-reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* ---------- Mon compte : photo de profil (views/account.js) ---------- */
+.profile { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.profile__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.user-cell { display: flex; align-items: center; gap: 10px; }

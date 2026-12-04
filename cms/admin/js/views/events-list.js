@@ -4,6 +4,7 @@ import { get, qs } from "../lib/api.js";
 import { navigate } from "../lib/router.js";
 import { icon, pageHead, loadingState, errorState, emptyState, statusBadge, pagination, select } from "../lib/ui.js";
 import { formatDate, relative } from "../lib/format.js";
+import { locale } from "../lib/i18n.js";
 
 const STATUS_FILTERS = [["active", "Toutes"], ["draft", "Brouillons"], ["scheduled", "Programmées"], ["published", "Publiées"], ["cancelled", "Annulées"], ["archived", "Archivées"]];
 
@@ -41,7 +42,7 @@ export async function eventsListView(ctx, main) {
               h("td", { "data-label": "Date" }, h("span", { class: "nowrap" }, formatDate(ev.date, { month: "short" })), ev.upcoming ? h("div", {}, h("span", { class: "pill" }, "À venir")) : null),
               h("td", { "data-label": "Lieu" }, ev.venue || h("span", { class: "muted" }, "—")),
               h("td", { "data-label": "Line-up" }, ev.lineupCount ? `${ev.lineupCount} passage${ev.lineupCount > 1 ? "s" : ""}` : h("span", { class: "muted" }, "vide")),
-              h("td", {}, statusBadge(ev.status, ev.statusLabel), ev.status === "scheduled" && ev.publishAt ? h("div", { class: "small muted" }, `le ${new Date(ev.publishAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" })}`) : null),
+              h("td", {}, statusBadge(ev.status, ev.statusLabel), ev.status === "scheduled" && ev.publishAt ? h("div", { class: "small muted" }, `le ${new Date(ev.publishAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" })}`) : null),
               h("td", {}, h("div", { class: "actions", style: { justifyContent: "flex-end" } },
                 h("a", { class: "btn btn--sm", href: `/admin/events/${ev.id}` }, "Modifier"),
                 h("a", { class: "btn btn--sm btn--icon btn--ghost", href: `/preview/event-${ev.id}/evenement-${ev.slug}.html`, target: "_blank", rel: "noopener", "aria-label": `Aperçu de ${ev.title} (nouvel onglet)`, title: "Aperçu" }, icon("eye"))))))))),

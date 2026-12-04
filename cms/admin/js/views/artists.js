@@ -28,7 +28,7 @@ export async function artistsListView(ctx, main) {
               a.photo ? h("img", { class: "thumb thumb--round", src: a.photo.thumbUrl, alt: "", loading: "lazy" }) : h("span", { class: "thumb thumb--round", "aria-hidden": "true" }),
               h("div", {}, h("a", { href: `/admin/artists/${a.id}` }, a.name), a.mystery ? h("span", { class: "pill", style: { marginLeft: "6px" } }, "Artiste mystère") : null, a.archived ? h("div", {}, statusBadge("archived", "Archivé")) : null))),
             h("td", { "data-label": "Styles" }, a.styles || h("span", { class: "muted" }, "—")),
-            h("td", { "data-label": "Soirées" }, a.eventCount ? `${a.eventCount}${a.lastDate ? ` (dernière : ${formatDate(a.lastDate, { month: "short" })})` : ""}` : h("span", { class: "muted" }, "aucune")),
+            h("td", { "data-label": "Soirées" }, a.eventCount ? [String(a.eventCount), a.lastDate ? ` (dernière : ${formatDate(a.lastDate, { month: "short" })})` : ""] : h("span", { class: "muted" }, "aucune")),
             h("td", { "data-label": "Liens" }, a.instagramUrl ? h("a", { href: a.instagramUrl, target: "_blank", rel: "noopener noreferrer" }, "Instagram") : h("span", { class: "muted" }, "—")),
             h("td", {}, h("a", { class: "btn btn--sm", href: `/admin/artists/${a.id}` }, "Modifier"))))))),
         pagination({ page: data.page, pageSize: data.pageSize, total: data.total, onChange: (p) => { state.page = p; load(); } }));

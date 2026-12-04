@@ -6,6 +6,7 @@
  */
 import crypto from "node:crypto";
 import { now } from "../db/index.mjs";
+import { readPreferences, avatarUrl } from "../services/user-profile.mjs";
 
 const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
 
@@ -28,7 +29,8 @@ export function loadSession(db, config, token) {
   const id = sha256(token);
   const row = db.get(
     `SELECT s.id, s.csrf_token, s.last_seen_at, s.expires_at, s.created_at,
-            u.id AS user_id, u.email, u.name, u.role, u.active, u.must_change_password
+            u.id AS user_id, u.email, u.name, u.role, u.active, u.must_change_password,
+            u.preferences, u.avatar_version, u.avatar IS NOT NULL AS has_avatar
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
     id
   );
@@ -44,7 +46,12 @@ export function loadSession(db, config, token) {
   return {
     id,
     csrf: row.csrf_token,
-    user: { id: row.user_id, email: row.email, name: row.name, role: row.role, active: Boolean(row.active), mustChangePassword: Boolean(row.must_change_password) }
+    user: {
+      id: row.user_id, email: row.email, name: row.name, role: row.role, active: Boolean(row.active), mustChangePassword: Boolean(row.must_change_password),
+      // Photo de profil et préférences de l'interface (langue…) : services/users.mjs
+      avatarUrl: avatarUrl(row.user_id, row.avatar_version, Boolean(row.has_avatar)),
+      preferences: readPreferences(row.preferences)
+    }
   };
 }
 

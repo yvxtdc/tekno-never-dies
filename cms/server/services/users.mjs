@@ -5,6 +5,11 @@ import { Validator } from "./validation.mjs";
 import { hashPassword, verifyPassword, passwordProblem, generatePassword } from "../auth/passwords.mjs";
 import { destroyUserSessions } from "../auth/sessions.mjs";
 import { ROLES } from "../auth/permissions.mjs";
+import sharp from "sharp";
+import { inspectUpload } from "./media.mjs";
+
+import { PREFERENCES, readPreferences, avatarUrl } from "./user-profile.mjs";
+export { PREFERENCES, readPreferences, avatarUrl };
 
 const serialize = (r) => ({
   id: r.id,
@@ -15,13 +20,16 @@ const serialize = (r) => ({
   active: Boolean(r.active),
   mustChangePassword: Boolean(r.must_change_password),
   lastLoginAt: r.last_login_at,
-  createdAt: r.created_at
+  createdAt: r.created_at,
+  avatarUrl: avatarUrl(r.id, r.avatar_version, r.has_avatar ?? r.avatar != null)
 });
+// La photo (BLOB) n'est jamais lue pour une liste : seulement sa présence.
+const USER_COLUMNS = "id, email, name, role, active, must_change_password, last_login_at, created_at, avatar_version, avatar IS NOT NULL AS has_avatar";
 
-export const listUsers = (db) => db.all("SELECT * FROM users ORDER BY active DESC, name COLLATE NOCASE").map(serialize);
+export const listUsers = (db) => db.all(`SELECT ${USER_COLUMNS} FROM users ORDER BY active DESC, name COLLATE NOCASE`).map(serialize);
 
 export function getUser(db, id) {
-  const row = db.get("SELECT * FROM users WHERE id = ?", id);
+  const row = db.get(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, id);
   if (!row) throw notFound("Compte introuvable.");
   return serialize(row);
 }
@@ -94,4 +102,48 @@ export function deleteUser(db, id, actor) {
   if (user.role === "admin" && user.active && activeAdmins(db) <= 1) throw badRequest("Il doit rester au moins un administrateur actif.");
   db.run("DELETE FROM users WHERE id = ?", id);
   return user;
+}
+
+/* ---------- Photo de profil et préférences ---------- */
+
+const AVATAR_SIZE = 256;
+
+/**
+ * Photo de profil : mêmes contrôles qu'un import de la médiathèque (type réel, dimensions, décodage
+ * complet), puis recadrée en carré 256 px (visage privilégié) et réencodée en WebP : métadonnées (EXIF,
+ * position GPS) retirées. Stockée dans la base (sauvegardée avec elle).
+ */
+export async function setAvatar(db, id, buffer, originalName) {
+  if (!db.get("SELECT 1 FROM users WHERE id = ?", id)) throw notFound("Compte introuvable.");
+  await inspectUpload(buffer, originalName);
+  const webp = await sharp(buffer, { limitInputPixels: 60e6 }).rotate()
+    .resize(AVATAR_SIZE, AVATAR_SIZE, { fit: "cover", position: "attention" }).webp({ quality: 82 }).toBuffer();
+  db.run("UPDATE users SET avatar = ?, avatar_version = avatar_version + 1, updated_at = ? WHERE id = ?", webp, now(), id);
+  return getUser(db, id);
+}
+
+export function removeAvatar(db, id) {
+  if (!db.get("SELECT 1 FROM users WHERE id = ?", id)) throw notFound("Compte introuvable.");
+  db.run("UPDATE users SET avatar = NULL, avatar_version = avatar_version + 1, updated_at = ? WHERE id = ?", now(), id);
+  return getUser(db, id);
+}
+
+/** Image WebP de la photo, ou null. */
+export const avatarImage = (db, id) => db.get("SELECT avatar FROM users WHERE id = ?", id)?.avatar ?? null;
+
+export const getPreferences = (db, id) => readPreferences(db.get("SELECT preferences FROM users WHERE id = ?", id)?.preferences);
+
+/** Enregistre les préférences fournies (les autres sont conservées) ; valeur hors liste : refusée. */
+export function setPreferences(db, id, input) {
+  const next = getPreferences(db, id);
+  const errors = {};
+  for (const [key, value] of Object.entries(input || {})) {
+    if (!Object.hasOwn(PREFERENCES, key)) continue; // clé inconnue (ou __proto__…) : ignorée
+    const def = PREFERENCES[key];
+    if (!def.values.includes(value)) errors[key] = "Valeur non proposée.";
+    else next[key] = value;
+  }
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  db.run("UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?", JSON.stringify(next), now(), id);
+  return next;
 }

@@ -5,7 +5,9 @@ import { verifyPassword, dummyVerify } from "../auth/passwords.mjs";
 import { createSession, destroySession, destroyUserSessions, sessionCookie, loadSession } from "../auth/sessions.mjs";
 import { loginBlocked, recordLoginAttempt } from "../auth/rate-limit.mjs";
 import { permissionsOf, ROLES } from "../auth/permissions.mjs";
-import { changeOwnPassword } from "../services/users.mjs";
+import { changeOwnPassword, setAvatar, removeAvatar, setPreferences } from "../services/users.mjs";
+import { readBuffer } from "../http/body.mjs";
+import { uploadName } from "./users.mjs";
 import { audit } from "../services/audit.mjs";
 import { now } from "../db/index.mjs";
 import { cleanText } from "../services/validation.mjs";
@@ -64,6 +66,19 @@ export function registerAuthRoutes(router, { config, db }) {
     audit(db, ctx.actor, "auth.password", "user", ctx.user.id, "Mot de passe modifié");
     return { ok: true };
   }, { allowPasswordChange: true });
+
+  /* ---------- Mon compte : photo de profil et préférences de l'interface ---------- */
+  router.put("/api/auth/avatar", async (ctx) => {
+    const user = await setAvatar(db, ctx.user.id, await readBuffer(ctx.req, config.maxUploadBytes), uploadName(ctx.req));
+    audit(db, ctx.actor, "auth.avatar", "user", ctx.user.id, "Photo de profil modifiée");
+    return user;
+  });
+  router.delete("/api/auth/avatar", (ctx) => {
+    const user = removeAvatar(db, ctx.user.id);
+    audit(db, ctx.actor, "auth.avatar", "user", ctx.user.id, "Photo de profil retirée");
+    return user;
+  });
+  router.put("/api/auth/preferences", async (ctx) => setPreferences(db, ctx.user.id, await readJson(ctx.req, 4096)));
 
   router.post("/api/auth/logout-others", (ctx) => {
     destroyUserSessions(db, ctx.user.id, ctx.session.id);

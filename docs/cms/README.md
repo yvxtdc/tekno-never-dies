@@ -63,12 +63,19 @@ la copie de travail. Relisez avec `git diff`, puis committez vous-même. Pour vo
 | Savoir si tout fonctionne | **Santé du CMS** (planificateur, mise en ligne, déploiement ; serveur, base et sauvegardes pour les administrateurs). |
 | Voir la fréquentation | **Statistiques** (GoatCounter : visites, pages, soirées, clics billetterie / agenda / itinéraire / partage). Voir [statistiques.md](statistiques.md). |
 | Revenir en arrière | Carte **Historique** (soirée, artiste, lieu) : comparer les versions, restaurer (nouvelle version, rien n'est effacé). |
+| Mettre une photo de profil | **Mon compte** (clic sur son nom en bas du menu) → **Ajouter une photo** / **Changer la photo** / **Retirer la photo**. Facultative : sans photo, l'initiale du nom s'affiche. Un administrateur peut aussi en choisir une à la création d'un compte (**Comptes → Nouveau compte**). Visible seulement dans l'administration. |
+| Utiliser l'administration en allemand ou en anglais | **Paramètres → Préférences** : langue de l'interface (français par défaut, Deutsch, English), taille du texte, animations réduites. Réglages enregistrés avec le compte (tous les appareils). Seule l'interface change : les contenus du site restent saisis en français et se traduisent dans **Traductions**. Sur l'écran de connexion, le choix discret sous le formulaire (Français · Deutsch · English) change aussitôt la langue de l'écran ; à la connexion, il devient la langue du compte. Sans choix sur cet écran, c'est la langue du compte qui s'applique. |
 
 Statuts d'une soirée : **Brouillon** (invisible), **Programmé**, **Publié**, **Annulé** (visible avec
 mention), **Archivé** (retiré, conservé). « À venir » / « passée » reste calculé par la date.
 
 Rôles : **Administrateur** (tout, y compris comptes, journal, sauvegardes, suppressions définitives)
 et **Éditeur** (contenus, médias, publication, mise en ligne).
+
+Menu : **Programmation** (soirées, suivi, artistes, lieux), **Contenus** (médiathèque, galerie, FAQ, équipe,
+Notre histoire, infos de l'association, traductions), **Site** (programmations, mise en ligne),
+**Paramètres** (statistiques, santé du CMS, préférences), **Administration** (comptes, journal, sauvegardes :
+administrateurs).
 
 Raccourci : **Ctrl/Cmd + S** enregistre la fiche ouverte. Quitter une page avec des modifications non
 enregistrées demande confirmation.
@@ -171,6 +178,14 @@ cms/
   test/                              tests node:test
   deploy/                            exemples : systemd, Caddy, sauvegarde nocturne
 ```
+
+Langues de l'administration : l'interface est écrite en français ; `admin/js/lib/i18n.js` traduit les
+textes affichés (et placeholder, title, aria-label, alt) d'après `admin/js/i18n/de.js` et `en.js`, clés =
+texte français exact, modèles `{1}` pour les valeurs (messages du serveur compris). Un texte ajouté ou modifié
+dans une vue ou un message du serveur doit être ajouté aux deux dictionnaires : `node cms/bin/admin-i18n.mjs`
+(résumé), `--missing` (à traduire), `--unused` (clés devenues inutiles) ; `npm test` échoue s'il en manque
+(`accounts-profile.test.mjs`). Sans traduction, le texte reste en français. Les contenus du site affichés
+dans l'administration (titres, réponses…) ne se traduisent pas : `translate="no"` sur leur élément.
 
 Ajouter un type de contenu : migration SQL → service (validation, `version`, révisions) → routes
 API (`perm`) → export dans `export/site-data.mjs` et `modules.mjs` → vue d'administration → tests.
