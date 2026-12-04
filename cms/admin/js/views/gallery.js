@@ -70,10 +70,41 @@ export async function albumView(ctx, main) {
   const toPayload = (x) => ({ version: x.version, title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: x.photoIds });
   const path = `/admin/gallery/${id}`;
   let sched = null;
+  /**
+   * Rappel au moment de rendre l'album visible (publier, publier à une date, programmer) : photos sans
+   * crédit ou sans texte alternatif. Jamais bloquant : « Publier quand même » continue. Promise<boolean>.
+   */
+  const remindBeforePublish = () => {
+    const photos = m.photoIds.map((mid) => mediaById.get(mid)).filter(Boolean);
+    const noCredit = photos.filter((p) => !p.credit).length;
+    const noAlt = photos.filter((p) => !p.alt).length;
+    if (!noCredit && !noAlt) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let answer = false;
+      const choose = (value) => { answer = value; d.close(); };
+      const usage = noCredit ? "nocredit" : "noalt";
+      const d = dialog({
+        title: "Publier l'album ?",
+        body: h("div", { class: "stack" },
+          h("ul", {}, noCredit ? h("li", {}, `${noCredit} photo(s) sans crédit (photographe)`) : null, noAlt ? h("li", {}, `${noAlt} photo(s) sans texte alternatif (lecteurs d'écran)`) : null),
+          h("p", { class: "small muted" }, "Ce n'est pas obligatoire : l'album peut être publié tel quel et complété ensuite (la mise en ligne suivante mettra le site à jour).")),
+        actions: [
+          h("a", { class: "btn", href: `/admin/media?album=${id}&usage=${usage}`, onclick: () => choose(false) }, "Compléter d'abord"),
+          h("button", { type: "button", class: "btn btn--primary", onclick: () => choose(true) }, "Publier quand même")
+        ],
+        onClose: () => resolve(answer)
+      });
+    });
+  };
+  // Enregistrer qui rend l'album visible : rappel d'abord (puis enregistrement normal).
+  const submit = async () => {
+    if (m.published && !album.published && !(await remindBeforePublish())) return;
+    ed.save();
+  };
   const ed = createEditor({
     model: m, toPayload,
     savedLabel: predicted ? "État prévu (rien à programmer)" : undefined,
-    onSubmit: predicted ? () => sched.schedule() : null,
+    onSubmit: predicted ? () => sched.schedule() : submit,
     onSave: async (data) => {
       const saved = await put(`/api/albums/${id}`, data);
       m.version = saved.version;
@@ -129,7 +160,7 @@ export async function albumView(ctx, main) {
   };
   const published = checkbox("Album publié (visible sur la page Galerie après la mise en ligne)", { checked: m.published });
   ed.bind("published", published.input);
-  const visibility = predicted ? null : visibilityButtons({ type: "album", id, name: () => m.title, isPublic: album.published, onDone: () => navigate(path, { replace: true, force: true }) });
+  const visibility = predicted ? null : visibilityButtons({ type: "album", id, name: () => m.title, isPublic: album.published, confirmFirst: remindBeforePublish, onDone: () => navigate(path, { replace: true, force: true }) });
   append(ed.form, [ed.errors,
     h("section", { class: "card" }, h("div", { class: "fields fields--3" },
       field({ label: "Titre", control: ed.bind("title", input({ value: m.title, maxlength: 120 })), name: "title", required: true }),
@@ -144,7 +175,8 @@ export async function albumView(ctx, main) {
       h("div", { style: { marginTop: "16px" } }, grid)),
     // Barre d'enregistrement en dernier : elle ne passe jamais devant une section qui la suit.
     ed.bar]);
-  sched = editorScheduling({ ed, type: "album", id, model: m, toPayload, predicted, path });
+  sched = editorScheduling({ ed, type: "album", id, model: m, toPayload, predicted, path,
+    beforeSchedule: (payload) => (payload.published && !album.published ? remindBeforePublish() : true) });
   if (sched.banner) ed.form.prepend(sched.banner);
   const side = h("div", { class: "split__side" }, sched.cards);
   replace(main,
@@ -173,9 +205,9 @@ function photoInfoReminder(album) {
   if (!noCredit && !noAlt) return photos.length ? h("p", { class: "small", style: { color: "var(--green)" } }, "✓ Toutes les photos ont un crédit et un texte alternatif.") : null;
   const link = (usage, text) => h("a", { href: `/admin/media?album=${album.id}&usage=${usage}` }, text);
   return h("div", { class: "form-errors", style: { borderColor: "rgba(255, 197, 96, .6)", background: "rgba(255, 197, 96, .08)" }, role: "status" },
-    h("strong", {}, "À compléter avant la mise en ligne de l'album"),
+    h("strong", {}, "Recommandé : crédits et textes alternatifs des photos"),
     h("ul", {},
       noCredit ? h("li", {}, `${noCredit} photo(s) sans crédit (photographe) — `, link("nocredit", "compléter dans la médiathèque")) : null,
       noAlt ? h("li", {}, `${noAlt} photo(s) sans texte alternatif — `, link("noalt", "compléter dans la médiathèque")) : null),
-    h("p", { class: "small muted", style: { margin: "6px 0 0" } }, "Dans la médiathèque : « Sélectionner », « Les N résultats », puis « Modifier la sélection… » pour saisir le crédit une seule fois."));
+    h("p", { class: "small muted", style: { margin: "6px 0 0" } }, "Pas obligatoire : l'album peut être publié sans (un rappel s'affiche au moment de le publier). Dans la médiathèque : « Sélectionner », « Les N résultats », puis « Modifier la sélection… » pour saisir une seule fois pour toutes."));
 }
