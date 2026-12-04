@@ -13,7 +13,7 @@
 import { getEvent, eventCheckItems, PUBLIC_STATUSES } from "./events.mjs";
 import { blockingProblems } from "./event-checklist.mjs";
 import { deploymentView } from "../publish/deploy-tracker.mjs";
-import { parisToday } from "./timeutil.mjs";
+import { parisToday, eventNotOver } from "./timeutil.mjs";
 import { notFound, badRequest, conflict } from "../http/errors.mjs";
 import { now } from "../db/index.mjs";
 
@@ -96,20 +96,24 @@ function deployState(db, ev) {
   return { done: false, text: `${view.label}${view.message ? ` — ${view.message}` : ""}`, publicationId: pub.id, level: view.level };
 }
 
-/** Phase de la soirée : préparation, prête, clôture à faire, clôturée, annulée, archivée, brouillon passé. */
-function phaseOf(ev, today) {
+/**
+ * Phase de la soirée : préparation, prête, clôture à faire, clôturée, annulée, archivée, brouillon passé.
+ * Passée : même règle que le site et le reste du CMS (eventNotOver) : une soirée de 21 h à 4 h reste en
+ * préparation jusqu'à 4 h le lendemain, pas jusqu'à minuit. today imposé (autre jour) : comparaison des dates.
+ */
+function phaseOf(ev, today, now = new Date()) {
   if (ev.status === "archived") return "archived";
-  const past = ev.date < today;
+  const past = today === parisToday(now) ? !eventNotOver(ev, now) : ev.date < today;
   if (past && !PUBLIC_STATUSES.includes(ev.status)) return "unpublished-past";
   if (ev.status === "cancelled") return "cancelled";
   return past ? "after" : "before";
 }
 
 /** Checklist d'une soirée. light : sans le contrôle des fichiers (vue d'ensemble). */
-export function eventLifecycle(db, config, id, { today = parisToday() } = {}) {
+export function eventLifecycle(db, config, id, { today = parisToday(), now = new Date() } = {}) {
   const ev = getEvent(db, id, { withChecks: false });
   const generation = db.get("SELECT generation FROM events WHERE id = ?", id).generation;
-  const phase = phaseOf(ev, today);
+  const phase = phaseOf(ev, today, now);
   const manualRows = new Map(db.all(
     "SELECT t.task_key, t.state, t.note, t.updated_at, u.name AS user_name FROM event_tasks t LEFT JOIN users u ON u.id = t.user_id WHERE t.event_id = ? AND t.event_generation = ?",
     id, generation

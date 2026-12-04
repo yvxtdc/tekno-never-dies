@@ -179,7 +179,7 @@ export async function scheduleView(ctx, main) {
           h("div", { class: "actions", style: { marginTop: "10px" } }, openPreview)),
         h("section", { class: "card" }, h("h2", {}, "Ce qui se programme"),
           h("p", { class: "small", style: { margin: "8px 0" } }, "Tout contenu du site : soirées (champs, line-up, statut), artistes, lieux, albums photo (photos, ordre, publication), étapes de « Notre histoire », membres de l'équipe, questions de la FAQ, infos de l'association (administrateurs). Partout : « Enregistrer » pour maintenant, « Programmer… » pour une date ; « Publier / Masquer à une date… » pour la visibilité seule."),
-          h("p", { class: "small muted", style: { margin: 0 } }, "Ne se programment pas : les traductions (elles suivent leur texte : une traduction enregistrée ne s'affiche qu'avec le texte français en ligne), le texte alternatif et le crédit des images (médiathèque), l'ordre des listes (FAQ, équipe) et les notes internes.")),
+          h("p", { class: "small muted", style: { margin: 0 } }, "Ne se programment pas : les traductions (elles suivent leur texte : une traduction enregistrée ne s'affiche qu'avec le texte français en ligne ; un texte programmé apparaît dans Traductions avec « Programmé le … » pour être traduit à l'avance), le texte alternatif et le crédit des images (médiathèque), l'ordre des listes (FAQ, équipe) et les notes internes.")),
         h("section", { class: "card" }, h("h2", {}, "États"),
           h("dl", { class: "small", style: { display: "grid", gap: "6px", margin: "10px 0 0" } },
             ...[

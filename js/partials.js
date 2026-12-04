@@ -4,7 +4,7 @@
 import { SITE } from "./data/site.js";
 import { EVENTS } from "./data/events.js";
 import { eventStatus, formatDate, formatTime, esc, safeUrl, track, trackEvent, eventPath } from "./pages/helpers.js";
-import { isLive } from "./pages/ics.js";
+import { isLive, onEventStart } from "./pages/ics.js";
 import { ticketingUrl } from "./components/tickets.js";
 import { lang, setLang, savedLang, pageInLang, t } from "./i18n/i18n.js";
 import { guardDecor } from "./components/decor-guard.js";
@@ -184,7 +184,12 @@ function initHeaderTicket() {
   const next = EVENTS
     .filter((ev) => ticketingUrl(ev))
     .sort((a, b) => a.date.localeCompare(b.date))[0];
-  if (!link || !next) return;
+  if (!link) return;
+  // Rappelé à l'heure de début d'une soirée (initLiveRefresh) : plus de billetterie ouverte = bouton masqué.
+  if (!next) {
+    link.hidden = true;
+    return;
+  }
   link.href = ticketingUrl(next);
   link.setAttribute("aria-label", t("Billetterie : {title}", { title: next.title }));
   link.hidden = false;
@@ -311,6 +316,16 @@ function trackLinkClicks() {
   }, { capture: true });
 }
 
+// Page ouverte avant le début de la prochaine soirée : menu (« Soirée en cours ») et bouton Billetterie
+// du header mis à jour à l'heure de début, sans recharger la page.
+function initLiveRefresh() {
+  const next = EVENTS.filter((ev) => eventStatus(ev) === "a-venir" && !ev.cancelled).sort((a, b) => a.date.localeCompare(b.date))[0];
+  onEventStart(next, () => {
+    initMenuNext();
+    initHeaderTicket();
+  });
+}
+
 checkZoomUnits();
 fixAnchorsWithBase();
 markActiveLink();
@@ -318,6 +333,7 @@ initMenuNext();
 initMenu();
 initLangSwitch();
 initHeaderTicket();
+initLiveRefresh();
 initLangSuggestion();
 initScrolledHeader();
 initSeo();

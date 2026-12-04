@@ -11,7 +11,7 @@ import { photoCredit as creditOf } from "../components/photo-credit.js";
 import { SITE } from "../data/site.js";
 import { formatDate, formatTime, readParam, eventStatus, safeUrl, trackEvent, eventPath } from "./helpers.js";
 import { t, tr, plural, locale } from "../i18n/i18n.js";
-import { downloadICS, eventRange, googleCalendarUrl, isLive } from "./ics.js";
+import { downloadICS, eventRange, googleCalendarUrl, isLive, onEventStart } from "./ics.js";
 import { eventStats } from "../components/event-stats.js";
 import { eventPreview } from "../components/event-preview.js";
 import { sortedTickets, ticketState, formatPrice, priceSummary, ticketingUrl } from "../components/tickets.js";
@@ -232,10 +232,12 @@ if (!root) {
 
   // Boutons du haut : l'action principale d'abord (billetterie ouverte ; pendant la soirée, le line-up en
   // direct ; les photos d'une soirée passée). « Ajouter à l'agenda » n'a plus de sens une fois la soirée commencée.
-  const mainAction = openTicketUrl
-    ? `<a class="btn btn-solid" href="${escapeHTML(openTicketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`
-    : live && lineup.length ? `<a class="btn btn-solid" href="#lineup-title">Voir le line-up en direct</a>`
-    : ev.gallerySlug ? `<a class="btn btn-solid" href="galerie.html#${encodeURIComponent(ev.gallerySlug)}">Voir les photos ↗</a>` : "";
+  // Fonction : refaite à l'heure de début si la page est ouverte (onEventStart, plus bas).
+  const mainActionHTML = (liveNow, openUrl) => (openUrl
+    ? `<a class="btn btn-solid event-main-action" href="${escapeHTML(openUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`
+    : liveNow && lineup.length ? `<a class="btn btn-solid event-main-action" href="#lineup-title">Voir le line-up en direct</a>`
+    : ev.gallerySlug ? `<a class="btn btn-solid event-main-action" href="galerie.html#${encodeURIComponent(ev.gallerySlug)}">Voir les photos ↗</a>` : "");
+  const mainAction = mainActionHTML(live, openTicketUrl);
   const heroActions = `
     <div class="event-actions">
       ${mainAction}
@@ -379,10 +381,12 @@ if (!root) {
   const shortDate = (iso) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
   // Bouton de la section : actif seulement si la billetterie est ouverte (ticketingUrl) ; sinon la raison,
   // sans lien : prévente pas encore ouverte, lien pas encore saisi, ou caisse du soir.
-  const ticketButton = (() => {
-    if (openTicketUrl) {
-      return `<a class="btn btn-solid event-tickets__cta" href="${escapeHTML(openTicketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`;
+  const ticketFoot = (liveNow, openUrl) => {
+    if (openUrl) {
+      return `<a class="btn btn-solid event-tickets__cta" href="${escapeHTML(openUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>
+          ${/helloasso\./i.test(openUrl) ? `<p class="event-tickets__hint">Paiement sécurisé sur HelloAsso.</p>` : ""}`;
     }
+    const live = liveNow;
     const reason = ev.cancelled ? "Soirée annulée"
       : !upcoming ? "Billetterie fermée"
       : !live && presaleSoon ? "Prévente bientôt ouverte"
@@ -391,7 +395,7 @@ if (!root) {
       : !live && !ticketUrl ? "Billetterie bientôt en ligne"
       : "Prévente terminée";
     return `<p class="event-tickets__closed">${escapeHTML(tr(reason))}</p>`;
-  })();
+  };
   const ticketsContent = tickets.length
     ? `<section class="event-tickets${upcoming ? "" : " is-past"}" aria-labelledby="tickets-title">
         <div class="event-section-head">
@@ -415,8 +419,7 @@ if (!root) {
           </li>`;
         }).join("")}</ol>
         <div class="event-tickets__foot">
-          ${ticketButton}
-          ${openTicketUrl && /helloasso\./i.test(openTicketUrl) ? `<p class="event-tickets__hint">Paiement sécurisé sur HelloAsso.</p>` : ""}
+          ${ticketFoot(live, openTicketUrl)}
         </div>
       </section>`
     : "";
@@ -502,6 +505,20 @@ if (!root) {
 
   layoutMap(root.querySelector(".event-mapstage"));
   setupContest(root, ev, status);
+  // Page ouverte avant le début : à l'heure dite, statut, bouton principal, « Ajouter à l'agenda » et
+  // billetterie passent en « soirée en cours » sans recharger (même calcul qu'au premier affichage).
+  onEventStart(ev.cancelled ? null : ev, () => {
+    const openUrl = ticketingUrl(ev);
+    const main = root.querySelector(".event-main-action");
+    const html = mainActionHTML(true, openUrl);
+    if (main) main.outerHTML = html;
+    else if (html) root.querySelector(".event-actions")?.insertAdjacentHTML("afterbegin", html);
+    root.querySelector("#add-to-calendar")?.remove();
+    const foot = root.querySelector(".event-tickets__foot");
+    if (foot) foot.innerHTML = ticketFoot(true, openUrl);
+    root.dispatchEvent(new Event("tnd:live"));
+  });
+
   // Lien vers une section (« Voir le line-up en direct » de l'accueil : #lineup-title) : la fiche est
   // construite après le chargement, le navigateur n'a pas pu y défiler tout seul.
   if (location.hash.length > 1) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
@@ -559,6 +576,7 @@ if (!root) {
       if (now >= range.end.getTime()) clearInterval(timer);
     };
     const timer = setInterval(updateLive, 30_000);
+    root.addEventListener("tnd:live", updateLive);
     updateLive();
   }
 }
