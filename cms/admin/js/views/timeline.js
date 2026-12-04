@@ -9,12 +9,13 @@ import { icon, pageHead, loadingState, errorState, emptyState, field, input, tex
 import { mediaSlot } from "../lib/widgets.js";
 import { can } from "../lib/session.js";
 import { scheduleChangesDialog, scheduledCounts, changeBadge, visibilityButtons, loadPredicted, predictedBanner } from "../lib/schedule.js";
+import { locale } from "../lib/i18n.js";
 
 const PRECISIONS = [["day", "Jour précis (4 décembre 2024)"], ["month", "Mois (juin 2023)"], ["year", "Année (2023)"]];
 const VISUALS = [["decor", "Étincelles"], ["badge", "Logo de l'association"], ["photo", "Photo de la médiathèque"]];
 const FORMATS = { day: { day: "numeric", month: "long", year: "numeric" }, month: { month: "long", year: "numeric" }, year: { year: "numeric" } };
 /** Date telle qu'affichée sur le site. */
-const dateLabel = (it) => new Intl.DateTimeFormat("fr-FR", { ...FORMATS[it.datePrecision] || FORMATS.day, timeZone: "UTC" }).format(new Date(`${it.date}T12:00:00Z`));
+const dateLabel = (it) => new Intl.DateTimeFormat(locale, { ...FORMATS[it.datePrecision] || FORMATS.day, timeZone: "UTC" }).format(new Date(`${it.date}T12:00:00Z`));
 
 export async function timelineView(ctx, main) {
   document.title = "Notre histoire — Administration TND";
@@ -32,7 +33,7 @@ export async function timelineView(ctx, main) {
     listBox.append(h("ul", { class: "sortable" }, items.map((it) => h("li", { class: "sortable__item", id: String(it.id) },
       it.media ? h("img", { class: "thumb", src: it.media.thumbUrl, alt: "" }) : h("span", { class: "thumb", "aria-hidden": "true" }),
       h("div", { class: "sortable__body" },
-        h("div", { class: "sortable__title" }, it.title),
+        h("div", { class: "sortable__title", translate: "no" }, it.title),
         h("div", { class: "sortable__sub" }, `${dateLabel(it)} · ${VISUALS.find(([v]) => v === it.visual)?.[1] || it.visual}${it.text ? ` · ${it.text}` : ""}`),
         !it.published || scheduled.get(it.id) ? h("div", { class: "row", style: { marginTop: "4px" } }, !it.published ? statusBadge("draft", "Masquée") : null,
           scheduled.get(it.id) ? h("a", { href: "/admin/schedule?type=timeline&status=all", title: scheduled.get(it.id).summary }, changeBadge(scheduled.get(it.id))) : null) : null),

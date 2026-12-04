@@ -31,7 +31,7 @@ export async function translationsView(ctx, main) {
 function row(t) {
   const card = h("article", { class: "card", style: { padding: "14px" } },
     h("p", { class: "small muted", style: { marginBottom: "4px" } }, t.usedIn.join(" · ")),
-    h("p", { style: { fontWeight: 600 } }, "FR · ", t.rich ? richTextToPlain(t.source) : t.source),
+    h("p", { style: { fontWeight: 600 } }, "FR · ", h("span", { translate: "no" }, t.rich ? richTextToPlain(t.source) : t.source)),
     t.rich ? h("p", { class: "hint" }, "Texte avec liens : gardez la syntaxe [texte](adresse) et **gras**.") : null);
   const grid = h("div", { class: "fields fields--2" });
   for (const lang of ["de", "en"]) {

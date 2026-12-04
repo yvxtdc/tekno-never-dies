@@ -1,7 +1,7 @@
 /** Administration : comptes, journal d'activité, sauvegardes (administrateurs uniquement). */
 import { h, replace, debounce } from "../lib/dom.js";
-import { get, post, put, del, qs } from "../lib/api.js";
-import { icon, pageHead, loadingState, errorState, emptyState, statusBadge, field, input, select, toast, errorMessage, confirm, dialog, busy, pagination, copyText, showFieldErrors } from "../lib/ui.js";
+import { get, post, put, del, qs, upload } from "../lib/api.js";
+import { icon, pageHead, loadingState, errorState, emptyState, statusBadge, field, input, select, toast, errorMessage, confirm, dialog, busy, pagination, copyText, showFieldErrors, avatar } from "../lib/ui.js";
 import { formatDateTime, relative, fileSize } from "../lib/format.js";
 import { session } from "../lib/session.js";
 
@@ -28,12 +28,23 @@ export async function usersView(ctx, main) {
     const email = input({ type: "email", autocomplete: "off" });
     const name = input();
     const role = select([["editor", "Éditeur — gère les contenus et la mise en ligne"], ["admin", "Administrateur — accès complet"]]);
-    const form = h("div", { class: "stack" }, field({ label: "Adresse e-mail", control: email, name: "email", required: true }), field({ label: "Nom", control: name, name: "name", required: true }), field({ label: "Rôle", control: role, name: "role" }));
+    // Photo de profil facultative : envoyée juste après la création (PUT /api/users/:id/avatar).
+    const photo = input({ type: "file", accept: "image/jpeg,image/png,image/webp,image/avif" });
+    const form = h("div", { class: "stack" }, field({ label: "Adresse e-mail", control: email, name: "email", required: true }), field({ label: "Nom", control: name, name: "name", required: true }), field({ label: "Rôle", control: role, name: "role" }),
+      field({ label: "Photo de profil (facultative)", control: photo, name: "photo", hint: "Elle pourra aussi être ajoutée ou changée plus tard dans « Mon compte ». Sans photo : l'initiale du nom." }));
     const ok = h("button", { type: "button", class: "btn btn--primary" }, "Créer le compte");
     const d = dialog({ title: "Nouveau compte", body: form, actions: [h("button", { type: "button", class: "btn", onclick: () => d.close() }, "Annuler"), ok] });
     ok.addEventListener("click", () => busy(ok, async () => {
       try {
         const { user, temporaryPassword } = await post("/api/users", { email: email.value, name: name.value, role: role.value });
+        if (photo.files[0]) {
+          try {
+            await upload(`/api/users/${user.id}/avatar`, photo.files[0], { method: "PUT" });
+          } catch (error) {
+            // Le compte existe : seule la photo manque, elle s'ajoutera depuis « Mon compte ».
+            toast(`Compte créé, mais la photo n'a pas été enregistrée : ${errorMessage(error)}`, "warn");
+          }
+        }
         d.close();
         showPassword("Compte créé", user.email, temporaryPassword);
         usersView(ctx, main);
@@ -69,7 +80,7 @@ export async function usersView(ctx, main) {
           }
         });
         return h("tr", {},
-          h("td", { class: "title-col" }, h("div", {}, h("strong", {}, u.name, me ? " (vous)" : ""), h("div", { class: "small muted" }, u.email), !u.active ? statusBadge("archived", "Désactivé") : u.mustChangePassword ? statusBadge("scheduled", "Mot de passe temporaire") : null)),
+          h("td", { class: "title-col" }, h("div", { class: "user-cell" }, avatar(u, { size: 36 }), h("div", {}, h("strong", {}, u.name, me ? " (vous)" : ""), h("div", { class: "small muted" }, u.email), !u.active ? statusBadge("archived", "Désactivé") : u.mustChangePassword ? statusBadge("scheduled", "Mot de passe temporaire") : null))),
           h("td", { "data-label": "Rôle" }, role),
           h("td", { "data-label": "Connexion" }, u.lastLoginAt ? relative(u.lastLoginAt) : h("span", { class: "muted" }, "jamais")),
           h("td", {}, me ? null : h("div", { class: "actions" },

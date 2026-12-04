@@ -42,7 +42,7 @@ export async function teamView(ctx, main) {
       render: (m, i, c) => [
         h("div", { class: "row", style: { gap: "6px" } }, h("div", { class: "row", style: { gap: "2px" } }, c.grip, c.up, c.down),
           m.photo ? h("img", { class: "thumb thumb--round", src: m.photo.thumbUrl, alt: "" }) : h("span", { class: "thumb thumb--round", "aria-hidden": "true" })),
-        h("div", { class: "sortable__body" }, h("div", { class: "sortable__title" }, m.name), h("div", { class: "sortable__sub" }, `${m.role}${m.tags.length ? ` · ${m.tags.join(", ")}` : ""}`),
+        h("div", { class: "sortable__body" }, h("div", { class: "sortable__title", translate: "no" }, m.name), h("div", { class: "sortable__sub", translate: "no" }, `${m.role}${m.tags.length ? ` · ${m.tags.join(", ")}` : ""}`),
           h("div", { class: "row", style: { marginTop: "4px" } }, !m.published ? statusBadge("draft", "Masqué") : null, scheduled.get(m.id) ? h("a", { href: "/admin/schedule?type=team&status=all", title: scheduled.get(m.id).summary }, changeBadge(scheduled.get(m.id))) : null)),
         h("button", { type: "button", class: "btn btn--sm", onclick: () => edit(m) }, "Modifier")
       ]

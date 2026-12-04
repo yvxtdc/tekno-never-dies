@@ -12,23 +12,24 @@ import { h, replace } from "../lib/dom.js";
 import { get, qs } from "../lib/api.js";
 import { icon, pageHead, loadingState, errorState, input } from "../lib/ui.js";
 import { formatDate, relative } from "../lib/format.js";
+import { lang, locale } from "../lib/i18n.js";
 
 const PERIODS = [["7", "7 jours"], ["30", "30 jours"], ["90", "90 jours"], ["custom", "Dates…"]];
 const MODES = [["count", "Nombres"], ["share", "Parts (%)"]];
 const INTERACTIONS = [["Billetterie", "Billetterie"], ["Ajout à l'agenda", "Agenda"], ["Itinéraire", "Itinéraire"], ["Partage", "Partage"], ["DJ Contest", "DJ Contest"]];
 const SECTIONS = [["frequentation", "Fréquentation"], ["soirees", "Soirées"], ["pages", "Pages"], ["provenance", "Provenance"], ["moments", "Moments"], ["visiteurs", "Visiteurs"]];
 const WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
-const nf = new Intl.NumberFormat("fr-FR");
-const avg = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
-const weekdayDay = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
+const nf = new Intl.NumberFormat(locale);
+const avg = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const dayMonth = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+const weekdayDay = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
 const utc = (iso) => new Date(`${iso}T00:00:00Z`);
 const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 const plural = (n, one, many) => `${nf.format(n)} ${n > 1 ? many : one}`;
 /** Part : une décimale sous 10 %, entier au-delà (« 0,3 % », « 4,5 % », « 32 % »). */
-const pct = (n, base) => new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: n / base < 0.1 ? 1 : 0 }).format(n / base);
-const regions = (() => { try { return new Intl.DisplayNames(["fr"], { type: "region" }); } catch { return null; } })();
-const languages = (() => { try { return new Intl.DisplayNames(["fr"], { type: "language" }); } catch { return null; } })();
+const pct = (n, base) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: n / base < 0.1 ? 1 : 0 }).format(n / base);
+const regions = (() => { try { return new Intl.DisplayNames([lang], { type: "region" }); } catch { return null; } })();
+const languages = (() => { try { return new Intl.DisplayNames([lang], { type: "language" }); } catch { return null; } })();
 const SIZES = { "Phones": "Téléphones", "Large phones, small tablets": "Grands téléphones, petites tablettes", "Tablets and small laptops": "Tablettes et petits ordinateurs", "Computer monitors": "Écrans d'ordinateur", "Computer monitors larger than HD": "Écrans plus grands que la HD" };
 const UNKNOWN = new Set(["", "(unknown)", "unknown"]);
 
@@ -212,7 +213,7 @@ function eventsTable(events, { selected, from, drill }) {
   const cell = (n, label, extra = null) => h("td", { class: `num${n ? "" : " is-zero"}`, "data-label": label }, h("span", { class: "num__value" }, nf.format(n)), extra);
   const render = () => {
     heads.forEach((th, i) => th.setAttribute("aria-sort", columns[i][0] === sort.key ? (sort.dir < 0 ? "descending" : "ascending") : "none"));
-    const rows = [...events].sort((a, b) => sort.dir * (value(a, sort.key) - value(b, sort.key)) || a.title.localeCompare(b.title, "fr"));
+    const rows = [...events].sort((a, b) => sort.dir * (value(a, sort.key) - value(b, sort.key)) || a.title.localeCompare(b.title, lang));
     replace(tbody, rows.map((e) => {
       const tr = h("tr", { class: e.id === selected ? "is-selected" : "", id: `soiree-${e.id}` },
         h("th", { scope: "row", class: "stats-events__name" },

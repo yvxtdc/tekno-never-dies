@@ -282,3 +282,21 @@ export function pageHead({ title, subtitle, eyebrow, breadcrumb, actions = [] })
       subtitle ? h("p", {}, subtitle) : null),
     actions.length ? h("div", { class: "actions" }, actions) : null);
 }
+
+/**
+ * Pastille d'une personne : sa photo de profil, sinon l'initiale de son nom (comptes sans photo).
+ * `user` : { name, avatarUrl } (session, liste des comptes).
+ */
+export function avatar(user, { size = 34, className = "" } = {}) {
+  const initial = (user?.name || "?").trim().slice(0, 1).toUpperCase() || "?";
+  const el = h("span", { class: ["avatar", className], "aria-hidden": "true" });
+  el.style.setProperty("--avatar-size", `${size}px`);
+  if (user?.avatarUrl) {
+    const img = h("img", { src: user.avatarUrl, alt: "", width: size, height: size, decoding: "async" });
+    // Photo illisible (supprimée entre-temps) : retour à l'initiale.
+    img.addEventListener("error", () => { el.replaceChildren(initial); el.classList.remove("avatar--photo"); });
+    el.classList.add("avatar--photo");
+    el.append(img);
+  } else el.append(initial);
+  return el;
+}

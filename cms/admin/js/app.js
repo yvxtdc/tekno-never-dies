@@ -1,8 +1,9 @@
 /** Démarrage de l'administration : session, structure, navigation, routes. */
 import { h, replace, append } from "./lib/dom.js";
-import { get, post, setCsrf, setUnauthorizedHandler, ApiError } from "./lib/api.js";
+import { get, post, put, setCsrf, setUnauthorizedHandler, ApiError } from "./lib/api.js";
 import { route, start, navigate } from "./lib/router.js";
-import { icon, toast, field, input, busy, showFieldErrors, errorMessage } from "./lib/ui.js";
+import { icon, toast, field, input, busy, showFieldErrors, errorMessage, avatar } from "./lib/ui.js";
+import { LANGS, lang, rememberLang, loadDictionary, startTranslating, chooseLoginLang, takeChosenLang } from "./lib/i18n.js";
 import { session, setSession, can } from "./lib/session.js";
 import { dashboardView } from "./views/dashboard.js";
 import { eventsListView } from "./views/events-list.js";
@@ -21,6 +22,7 @@ import { lifecycleView } from "./views/lifecycle.js";
 import { statsView } from "./views/stats.js";
 import { usersView, auditView, backupsView } from "./views/admin.js";
 import { accountView } from "./views/account.js";
+import { settingsView, applyDisplayPreferences, FLAGS } from "./views/settings.js";
 import { watchPublishStatus } from "./lib/publish-status.js";
 import { siteInfoView } from "./views/site-info.js";
 import { timelineView } from "./views/timeline.js";
@@ -30,8 +32,11 @@ const app = document.getElementById("app");
 const NAV = [
   [null, [["Tableau de bord", "/admin", "dashboard"]]],
   ["Programmation", [["Soirées", "/admin/events", "events"], ["Suivi des soirées", "/admin/suivi", "tasks"], ["Artistes", "/admin/artists", "artists"], ["Lieux", "/admin/venues", "venues"]]],
-  ["Contenus", [["Médiathèque", "/admin/media", "media"], ["Galerie photo", "/admin/gallery", "gallery"], ["FAQ", "/admin/faq", "faq"], ["Équipe", "/admin/team", "team"], ["Notre histoire", "/admin/histoire", "history"], ["Traductions", "/admin/translations", "translate"]]],
-  ["Site", [["Programmations", "/admin/schedule", "clock"], ["Mise en ligne", "/admin/publish", "publish"], ["Infos de l'association", "/admin/association", "account"], ["Statistiques", "/admin/stats", "chart"], ["Santé du CMS", "/admin/health", "pulse"]]],
+  // Infos de l'association : un contenu du site comme les autres (coordonnées, mentions légales).
+  ["Contenus", [["Médiathèque", "/admin/media", "media"], ["Galerie photo", "/admin/gallery", "gallery"], ["FAQ", "/admin/faq", "faq"], ["Équipe", "/admin/team", "team"], ["Notre histoire", "/admin/histoire", "history"], ["Infos de l'association", "/admin/association", "info"], ["Traductions", "/admin/translations", "translate"]]],
+  ["Site", [["Programmations", "/admin/schedule", "clock"], ["Mise en ligne", "/admin/publish", "publish"]]],
+  // Suivi du site et du CMS, et réglages personnels (langue, affichage).
+  ["Paramètres", [["Statistiques", "/admin/stats", "chart"], ["Santé du CMS", "/admin/health", "pulse"], ["Préférences", "/admin/settings", "settings"]]],
   ["Administration", [["Comptes", "/admin/users", "users", "users.manage"], ["Journal d'activité", "/admin/audit", "audit", "audit.read"], ["Sauvegardes", "/admin/backups", "backup", "backups.manage"]]]
 ];
 
@@ -52,7 +57,7 @@ function layout() {
     nav,
     h("div", { class: "sidebar__foot" },
       h("a", { href: "/admin/account", class: "me", onclick: closeNav, "aria-label": "Mon compte" },
-        h("span", { class: "me__avatar", "aria-hidden": "true" }, (user.name || "?").slice(0, 1).toUpperCase()),
+        avatar(user, { className: "me__avatar" }),
         h("span", {}, h("span", { class: "me__name" }, user.name), h("span", { class: "me__role", style: { display: "block" } }, user.roleLabel))),
       h("a", { class: "btn btn--sm btn--ghost", href: "/preview/site/", target: "_blank", rel: "noopener" }, icon("eye"), "Aperçu du site"),
       h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: logout }, icon("logout"), "Se déconnecter")));
@@ -102,6 +107,13 @@ function loginView() {
       try {
         const data = await post("/api/auth/login", { email: email.value, password: password.value });
         setSession(data);
+        // Langue choisie sur cet écran : elle devient celle du compte (sinon : la langue du compte).
+        const chosen = takeChosenLang();
+        if (chosen && chosen !== data.user.preferences?.lang) {
+          try {
+            await put("/api/auth/preferences", { lang: chosen });
+          } catch { /* la connexion reste valable ; la langue du compte s'appliquera */ }
+        }
         const next = new URLSearchParams(location.search).get("next");
         // Retour à la page demandée (même origine, administration ou aperçu uniquement).
         const target = next && /^\/(admin|preview)\//.test(next) && !next.startsWith("//") ? next : "/admin";
@@ -123,7 +135,20 @@ function loginView() {
       h("div", { class: "auth__logo", role: "img", "aria-label": "Logo Tekno Never Dies" }),
       h("h1", {}, "Administration"),
       h("p", { class: "auth__sub" }, "Tekno Never Dies · accès réservé à l'équipe"),
-      form)));
+      form),
+    // Langue de l'écran de connexion et de l'administration qui suit (noms dans leur propre langue).
+    h("nav", { class: "auth__langs", "aria-label": "Langue de l'interface" },
+      LANGS.map((l) => h("button", {
+        type: "button",
+        lang: l.code,
+        translate: "no",
+        "aria-pressed": String(l.code === lang),
+        onclick: () => {
+          if (l.code === lang) return;
+          chooseLoginLang(l.code);
+          location.reload();
+        }
+      }, h("img", { src: FLAGS[l.code], alt: "", width: 18, height: 12 }), l.label)))));
   app.removeAttribute("aria-busy");
   app.className = "";
 }
@@ -166,6 +191,17 @@ function notFound(main) {
   replace(main, h("div", { class: "state" }, h("h1", {}, "Page introuvable"), h("p", {}, "Cette page de l'administration n'existe pas."), h("a", { class: "btn", href: "/admin" }, "Retour au tableau de bord")));
 }
 
+/** Recharge déjà tentée pour cette langue (navigateur qui ne garde rien) : on ne boucle pas. */
+function reloadedFor(code) {
+  try {
+    if (sessionStorage.getItem("tnd-admin-lang-reload") === code) return true;
+    sessionStorage.setItem("tnd-admin-lang-reload", code);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 let started = false;
 async function boot(target) {
   let data;
@@ -183,9 +219,15 @@ async function boot(target) {
     throw error;
   }
   setSession(data);
-  if (session.user.mustChangePassword) return forcedPasswordView();
+  // Langue du compte différente de celle du navigateur (autre appareil, premier passage) : on la retient
+  // et on recharge une fois, pour que tout (dates comprises) démarre dans la bonne langue.
+  // (Adresse demandée fixée avant : après la connexion, le rechargement y mène directement.)
   if (target) history.replaceState(null, "", target);
   if (location.pathname === "/admin/login") history.replaceState(null, "", "/admin");
+  const wanted = session.user.preferences?.lang || "fr";
+  if (wanted !== lang && rememberLang(wanted) && !reloadedFor(wanted)) return location.reload();
+  applyDisplayPreferences(session.user.preferences);
+  if (session.user.mustChangePassword) return forcedPasswordView();
   const { shell, main } = layout();
   replace(app, shell);
   app.className = "";
@@ -223,6 +265,7 @@ function registerRoutes() {
   route("/admin/audit", auditView);
   route("/admin/backups", backupsView);
   route("/admin/account", accountView);
+  route("/admin/settings", settingsView);
 }
 
 // Session expirée pendant l'utilisation : retour à la connexion, puis à la page en cours.
@@ -255,7 +298,8 @@ document.addEventListener("pointerover", (e) => {
 });
 
 export { navigate, setCsrf };
-boot().catch((error) => {
+// Dictionnaire de la langue choisie (lib/i18n.js) avant le premier affichage ; s'il manque : français.
+loadDictionary().catch((error) => console.error(error)).then(startTranslating).then(() => boot()).catch((error) => {
   console.error(error);
   replace(app, h("div", { class: "state state--error" }, h("h1", {}, "Erreur de chargement"), h("p", {}, errorMessage(error)), h("button", { class: "btn", onclick: () => location.reload() }, "Recharger")));
 });

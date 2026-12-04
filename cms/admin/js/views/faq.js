@@ -74,7 +74,7 @@ export async function faqView(ctx, main) {
       render: (item, i, c) => [
         h("div", { class: "row", style: { gap: "2px" } }, c.grip, c.up, c.down),
         h("div", { class: "sortable__body" },
-          h("div", { class: "sortable__title" }, item.question),
+          h("div", { class: "sortable__title", translate: "no" }, item.question),
           h("div", { class: "sortable__sub" }, `${item.category} · ${richTextToPlain(item.answer)}`),
           h("div", { class: "row", style: { marginTop: "4px" } }, !item.published ? statusBadge("draft", "Masquée") : null, item.needsValidation ? statusBadge("scheduled", "À faire valider") : null,
             scheduled.get(item.id) ? h("a", { href: "/admin/schedule?type=faq&status=all", title: scheduled.get(item.id).summary }, changeBadge(scheduled.get(item.id))) : null)),

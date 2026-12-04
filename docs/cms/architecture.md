@@ -137,6 +137,11 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
   dans `MANAGED_PATHS`. Les clés de traduction remplacent les valeurs par `{info:nom}`
   (`tools/lib/infos.mjs`, utilisé par `langues` et `traductions`) : changer une valeur ne casse aucune
   traduction. La fonction du responsable et l'adresse de l'hébergeur sont traduites dans **Traductions**.
+- **Comptes** (`users`, migration 012) : photo de profil facultative dans la base (`avatar`, WebP 256 × 256
+  recadré, métadonnées retirées ; `avatar_version` versionne son adresse `/api/users/:id/avatar?v=…`), donc
+  comprise dans les sauvegardes de la base ; préférences de l'interface en JSON (`preferences` : `lang`
+  fr/de/en, `textSize`, `reduceMotion`, liste fermée dans `services/user-profile.mjs`), renvoyées par la
+  session. Rien de tout cela n'est exporté vers le site.
 - **Notre histoire** (`history_items`, migration 009) : étapes clés (date et précision jour / mois / année,
   titre, texte, illustration : étincelles, logo, ou photo de la médiathèque). Exportées dans
   `js/data/histoire.js` (publiées seulement, par date) ; `js/pages/association.js` les intercale par année
