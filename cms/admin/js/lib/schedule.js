@@ -135,7 +135,9 @@ export function editPath(type, id, extra = {}) {
  * Publier ou masquer un contenu à une date (album, étape, question, membre ; soirée : mise en ligne ou
  * retrait). Seule la visibilité change, à partir de l'état prévu à cette date. onDone(résultat).
  */
-export async function scheduleVisibility({ type, id, name, visible, onDone }) {
+export async function scheduleVisibility({ type, id, name, visible, onDone, confirmFirst }) {
+  // Rappel facultatif avant de publier (ex. photos sans crédit) : jamais bloquant, on peut continuer.
+  if (visible && confirmFirst && !(await confirmFirst())) return null;
   const local = await askDate({
     title: `${visible ? "Publier" : "Masquer"} « ${name} » à une date`,
     hint: visible
@@ -160,9 +162,9 @@ export async function scheduleVisibility({ type, id, name, visible, onDone }) {
  * Boutons « Publier à une date… » / « Masquer à une date… » d'un contenu qui a une visibilité (à côté de
  * sa case « Publié »). isPublic : état actuel enregistré. Rien sans le droit de programmer.
  */
-export function visibilityButtons({ type, id, name, isPublic, onDone }) {
+export function visibilityButtons({ type, id, name, isPublic, onDone, confirmFirst }) {
   if (!can("content.publish") || !id) return null;
-  const btn = (visible) => h("button", { type: "button", class: "btn btn--sm", onclick: () => scheduleVisibility({ type, id, name: typeof name === "function" ? name() : name, visible, onDone }) },
+  const btn = (visible) => h("button", { type: "button", class: "btn btn--sm", onclick: () => scheduleVisibility({ type, id, name: typeof name === "function" ? name() : name, visible, onDone, confirmFirst }) },
     icon("clock"), visible ? "Publier à une date…" : "Masquer à une date…");
   return h("div", { class: "actions" }, isPublic ? btn(false) : btn(true));
 }
@@ -376,8 +378,10 @@ export async function loadPredicted(type, id, query) {
  * barre d'enregistrement ; en mode préparation (predicted), il remplace « Enregistrer ».
  * Renvoie { schedule, banner, cards } (cartes de la colonne latérale).
  */
-export function editorScheduling({ ed, type, id, model, toPayload, predicted, path }) {
+export function editorScheduling({ ed, type, id, model, toPayload, predicted, path, beforeSchedule }) {
   const schedule = async () => {
+    // Rappel facultatif (ex. album rendu visible avec des photos sans crédit) : on peut continuer.
+    if (beforeSchedule && !(await beforeSchedule(toPayload(model)))) return;
     if (!predicted && !ed.isDirty()) {
       const local = await askDate({ title: "Préparer une modification programmée", hint: "Le formulaire affichera l'état prévu à cette date (programmations déjà prévues incluses) : modifiez-le, puis « Programmer ces modifications »." });
       if (local) navigate(`${path}?at=${encodeURIComponent(local)}`);
