@@ -3,7 +3,7 @@ import { SITE } from "../data/site.js";
 import { formatDate, formatTime, esc, eventStatus, track, eventPath } from "./helpers.js";
 import { collectArtists, artistPhoto } from "../components/artists.js";
 import { eventStats } from "../components/event-stats.js";
-import { eventRange, isLive } from "./ics.js";
+import { eventRange, isLive, onEventStart } from "./ics.js";
 import { ticketingUrl } from "../components/tickets.js";
 import { t, tr, plural, locale } from "../i18n/i18n.js";
 
@@ -76,9 +76,14 @@ function pastItem(ev, i) {
 const upcoming = EVENTS.filter((ev) => eventStatus(ev) === "a-venir").sort((a, b) => a.date.localeCompare(b.date));
 const past = EVENTS.filter((ev) => eventStatus(ev) === "passe").sort((a, b) => b.date.localeCompare(a.date));
 
-upcomingRoot.innerHTML = upcoming.length
-  ? upcoming.map(featured).join("")
-  : `<p class="empty-state">Pas de soirée annoncée pour le moment : la prochaine date arrive bientôt. Abonne-toi à l'agenda pour être prévenu·e.</p>`;
+const renderUpcoming = () => {
+  upcomingRoot.innerHTML = upcoming.length
+    ? upcoming.map(featured).join("")
+    : `<p class="empty-state">Pas de soirée annoncée pour le moment : la prochaine date arrive bientôt. Abonne-toi à l'agenda pour être prévenu·e.</p>`;
+};
+renderUpcoming();
+// Page ouverte avant le début de la prochaine soirée : « Soirée en cours » et billetterie à jour à l'heure dite.
+onEventStart(upcoming.find((ev) => !ev.cancelled), renderUpcoming);
 
 // Icône calendrier de l'en-tête : la date de la prochaine soirée (« NOV » / « 28 »)
 const cal = document.querySelector(".events-agenda__cal");

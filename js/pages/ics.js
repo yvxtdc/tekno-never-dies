@@ -150,6 +150,16 @@ export function isLive(ev, now = Date.now()) {
   return Boolean(range) && now >= range.start.getTime() && now < range.end.getTime();
 }
 
+/**
+ * Appelle fn à l'heure de début de la soirée (+ 1 s), si la page est ouverte dans les 24 h qui précèdent :
+ * libellés, billetterie et boutons passent seuls en « soirée en cours », sans recharger la page.
+ */
+export function onEventStart(ev, fn) {
+  const range = ev ? eventRange(ev) : null;
+  const delay = range ? range.start.getTime() - Date.now() : -1;
+  if (delay > 0 && delay < 864e5) setTimeout(fn, delay + 1000);
+}
+
 function vevent(ev, stamp) {
   const { allDay, start, end } = eventTimes(ev);
   // Titre, description, lieu, lien et rappel : js/components/event-ics.js (comme l'agenda d'abonnement),

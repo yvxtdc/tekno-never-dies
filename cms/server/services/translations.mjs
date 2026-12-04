@@ -9,6 +9,19 @@ import { translatableTexts } from "./events.mjs";
 import { richTextProblems } from "./richtext.mjs";
 import { infoTranslatableTexts } from "./site-info.mjs";
 import { timelineTexts } from "./timeline.mjs";
+import { utcToParis } from "./timeutil.mjs";
+
+/**
+ * Champs traduits de chaque type de contenu, tels qu'enregistrés dans une programmation (valeur « to »
+ * d'une clé) -> textes à traduire. Mêmes champs que les contenus enregistrés ci-dessous.
+ */
+const SCHEDULED_TEXTS = {
+  event: (f) => translatableTexts({ practical: [], tickets: [], contest: {}, photos: [], ...f }),
+  faq: (f) => [f.question, ...(f.answer ? [[f.answer]] : [])],
+  team: (f) => [f.role, f.bio, ...(f.tags || []), ...(f.extra || []).flatMap((e) => (Array.isArray(e) ? e : [e?.label, e?.value]))],
+  timeline: (f) => [f.title, f.text],
+  association: (f) => [f.publisherRole, f.hostAddress]
+};
 
 const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 
@@ -40,6 +53,22 @@ export function translatableSources(db) {
   }
   for (const text of infoTranslatableTexts(db)) add(text, "Infos de l'association (mentions légales)");
   for (const text of timelineTexts(db)) add(text, "Notre histoire");
+  // Textes qui n'existent encore que dans une programmation à venir : traduisibles à l'avance. La
+  // traduction n'est exportée qu'une fois le texte français en ligne (export/site-data.mjs, exportedTexts) :
+  // elle apparaît sur le site en même temps que lui.
+  for (const c of db.all("SELECT entity_type, entity_label, run_at, changes FROM scheduled_changes WHERE status IN ('pending', 'conflict', 'blocked', 'failed') ORDER BY run_at, id")) {
+    const extract = SCHEDULED_TEXTS[c.entity_type];
+    if (!extract) continue;
+    const fields = Object.fromEntries(JSON.parse(c.changes || "[]").filter((x) => x.kind === "field" && x.to !== null && x.to !== undefined).map((x) => [x.key, x.to]));
+    if (!Object.keys(fields).length) continue;
+    const [date, time] = utcToParis(c.run_at).local.split("T");
+    const label = `Programmé le ${date.split("-").reverse().join("/")} à ${time.replace(":", "h")} · ${c.entity_label}`;
+    for (const text of extract(fields)) {
+      // Réponse de FAQ : texte enrichi (liens, gras), marqué comme tel ([texte]).
+      if (Array.isArray(text)) add(text[0], label, true);
+      else add(text, label);
+    }
+  }
   return [...map.values()];
 }
 

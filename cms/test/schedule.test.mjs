@@ -527,6 +527,30 @@ describe("programmations ciblées", { timeout: 120e3 }, () => {
     assert.equal(hasStep()?.text, "Le texte définitif.");
   });
 
+  test("29. traductions : un texte programmé se traduit à l'avance, la traduction n'est publiée qu'avec lui", async () => {
+    const ev = await publishedEvent({ title: "Soirée traduite à l'avance" });
+    const text = "Résumé programmé, à traduire avant sa mise en ligne.";
+    const res = await schedule("event", ev.id, { ...ev, description: text }, local(50));
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    const entry = (await editor.get("/api/translations")).data.find((t) => t.source === text);
+    assert.ok(entry, "texte programmé proposé dans Traductions");
+    assert.ok(entry.usedIn.some((u) => /^Programmé le \d{2}\/\d{2}\/\d{4} à \d{2}h\d{2} · Soirée traduite à l'avance$/.test(u)), entry.usedIn.join(" | "));
+    assert.equal((await editor.put("/api/translations", { source: text, lang: "de", text: "Geplante Beschreibung." })).status, 200);
+    assert.equal(publicData(cms.db).translations.de[text], undefined, "pas publiée avant le texte français");
+    run(local(50));
+    assert.equal(publicData(cms.db).translations.de[text], "Geplante Beschreibung.", "publiée avec le texte, à l'échéance");
+  });
+
+  test("30. suivi des soirées : une soirée de nuit reste en préparation jusqu'à son heure de fin", async () => {
+    const { eventLifecycle } = await import("../server/services/lifecycle.mjs");
+    const { parisToday } = await import("../server/services/timeutil.mjs");
+    const ev = await publishedEvent({ title: "Soirée de nuit suivie", date: "2030-03-16", startTime: "21:00", endTime: "04:00" });
+    const phaseAt = (iso) => { const now = new Date(utc(iso)); return eventLifecycle(cms.db, cms.config, ev.id, { today: parisToday(now), now }).phase; };
+    assert.equal(phaseAt("2030-03-16T23:00"), "before");
+    assert.equal(phaseAt("2030-03-17T02:00"), "before", "après minuit, la soirée n'est pas finie");
+    assert.equal(phaseAt("2030-03-17T05:00"), "after", "clôture après l'heure de fin");
+  });
+
   test("28. infos de l'association : programmables par les administrateurs seulement", async () => {
     const info = (await admin.get("/api/site-info")).data;
     const input = { ...info, email: "nouveau-contact@example.org" };

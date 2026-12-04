@@ -2,7 +2,7 @@ import { EVENTS } from "../data/events.js";
 import { eventStatus, esc, eventPath, formatDate, formatTime, layoutZoom } from "./helpers.js";
 import { t, tr } from "../i18n/i18n.js";
 import { priceSummary, ticketingUrl } from "../components/tickets.js";
-import { eventRange, isLive } from "./ics.js";
+import { eventRange, isLive, onEventStart } from "./ics.js";
 
 /* ---------- Prochaine soirée (sous le hero) ----------
    Prend la première date à venir de js/data/events.js (hors soirées annulées) ; le bloc reste masqué s'il n'y en a aucune. */
@@ -17,7 +17,6 @@ const next = EVENTS
 // en ligne est fermée (ticketingUrl), la fiche devient le bouton principal.
 const heroNext = document.getElementById("hero-cta-next");
 if (heroNext && next) heroNext.href = eventPath(next.slug);
-const nextRange = next ? eventRange(next) : null;
 function renderNext() {
   if (!next) return;
   const live = isLive(next);
@@ -36,8 +35,7 @@ function renderNext() {
     <a class="btn ${ticketUrl ? "btn-hero-line" : "btn-solid"}" href="${ficheUrl}${live ? "#lineup-title" : ""}">${live ? "Voir le line-up en direct" : "Voir la soirée"}</a>`;
 }
 // Page ouverte avant le début (dans les 24 h) : libellé et boutons changent tout seuls à l'heure de début.
-const untilStart = nextRange ? nextRange.start.getTime() - Date.now() : -1;
-if (untilStart > 0 && untilStart < 864e5) setTimeout(renderNext, untilStart + 1000);
+onEventStart(next, renderNext);
 
 if (nextBlock && next) {
   const ficheUrl = eventPath(next.slug);

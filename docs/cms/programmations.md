@@ -61,7 +61,8 @@ Ne se programment pas (à enregistrer directement), et pourquoi :
 - les notes et contacts internes : jamais publiés ;
 - les **traductions** : elles suivent leur texte. Une traduction n'est exportée que si son texte français
   est en ligne (`export/site-data.mjs`) : enregistrée tout de suite, elle n'apparaît qu'avec le texte
-  programmé. Un texte qui n'existe encore que dans une programmation se traduit une fois appliqué ;
+  programmé. Un texte qui n'existe encore que dans une programmation est proposé dans **Traductions** (et
+  dans la section Traductions de la soirée) avec la mention « Programmé le … » : on le traduit à l'avance ;
 - le texte alternatif et le crédit des images (médiathèque) : sans effet visible propre, appliqués à la
   mise en ligne suivante ;
 - l'ordre des listes (FAQ, équipe) : réordonné directement ;

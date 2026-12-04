@@ -503,7 +503,8 @@ function render(main, ev, isNew, predicted = null) {
     replace(translationsBox, loadingState());
     try {
       const all = await get("/api/translations");
-      const mine = all.filter((t) => t.usedIn.includes(`Soirée · ${ev.title}`));
+      // Textes actuels de la soirée, et ceux de ses programmations à venir (traduisibles à l'avance).
+      const mine = all.filter((t) => t.usedIn.some((u) => u === `Soirée · ${ev.title}` || (u.startsWith("Programmé le ") && u.endsWith(` · ${ev.title}`))));
       if (!mine.length) return replace(translationsBox, h("p", { class: "muted" }, "Aucun texte à traduire (résumé, prix, infos pratiques, « La soirée »…)."));
       replace(translationsBox, h("p", { class: "hint" }, "Les textes des pages allemande et anglaise. Sans traduction, le texte français s'affiche. Enregistrement automatique en quittant le champ."),
         ...mine.map((t) => translationRow(t)));
