@@ -22,10 +22,30 @@ const PAGE_SIZE = 24;
 
 function tile(p, setIdx, i) {
   const size = p.w && p.h ? ` width="${p.w}" height="${p.h}"` : "";
-  return `<button class="g-tile" type="button" data-set="${setIdx}" data-i="${i}" aria-label="${esc(t("Agrandir : {title}", { title: p.alt }))}"${i >= PAGE_SIZE ? " hidden" : ""}>
+  // Format de la photo pour les rangées justifiées (css/pages.css) ; 4:5 si les dimensions manquent
+  const ratio = p.w && p.h ? +(p.w / p.h).toFixed(4) : 0.8;
+  return `<button class="g-tile" type="button" style="--ratio:${ratio}" data-set="${setIdx}" data-i="${i}" aria-label="${esc(t("Agrandir : {title}", { title: p.alt }))}"${i >= PAGE_SIZE ? " hidden" : ""}>
     <img src="${esc(p.thumb || p.src)}" alt="${esc(p.alt)}"${size} loading="lazy" decoding="async" />
     <span class="g-tile__check" aria-hidden="true"></span>
   </button>`;
+}
+
+/** Affiche les photos cachées de l'album jusqu'à la photo i comprise (par lots de PAGE_SIZE). */
+function revealUpTo(setIdx, i) {
+  const album = root.querySelector(`.g-tile[data-set="${setIdx}"]`)?.closest(".gallery-event");
+  const more = album?.querySelector(".gallery-more");
+  while (more?.isConnected && root.querySelector(`.g-tile[data-set="${setIdx}"][data-i="${i}"]`)?.hidden) showMore(album.querySelector(".gallery-more"));
+}
+
+/** « Voir plus de photos » : le lot suivant de l'album. Renvoie les photos affichées. */
+function showMore(more) {
+  const hidden = [...more.closest(".gallery-event").querySelectorAll(".g-tile[hidden]")];
+  const shown = hidden.slice(0, PAGE_SIZE);
+  shown.forEach((el) => (el.hidden = false));
+  const left = hidden.length - PAGE_SIZE;
+  if (left > 0) more.outerHTML = moreButton(left);
+  else more.remove();
+  return shown;
 }
 
 function moreButton(left) {
@@ -71,8 +91,10 @@ if (!GALLERY.length) {
   // La galerie est construite après le chargement : on rejoint ensuite l'ancre demandée
   // (lien « Voir la galerie » d'une fiche événement).
   // Une ancre mal encodée (galerie.html#%E0) ferait planter decodeURIComponent, et avec elle la page.
+  // Adresse d'une photo (galerie.html#ice-boiler/12) : on rejoint son album, la photo s'ouvre plus bas.
   let anchor = location.hash.slice(1);
   try { anchor = decodeURIComponent(anchor); } catch { /* ancre gardée telle quelle */ }
+  anchor = anchor.replace(/\/\d+$/, "");
   const target = anchor && document.getElementById(anchor);
   if (target) requestAnimationFrame(() => target.scrollIntoView());
 }
@@ -162,8 +184,11 @@ const PARALLEL = 4;
 
 const fileUrl = (p) => p.full || p.src; // JPEG haute qualité si dispo, sinon le WebP
 const baseName = (url) => url.split("?")[0].split("/").pop();
-// « TND-ice-boiler-photo-01.jpg » : deux soirées n'ont plus de « photo-01.jpg » qui s'écrasent
-const fileName = (set, p) => `TND-${set.anchor}-${baseName(fileUrl(p))}`;
+// « TND-ice-boiler-v2-009.jpg » : album + numéro de la photo dans l'album (celui de son adresse
+// #album/9), au lieu du nom technique du fichier (« ice-boiler-009-e430db549712-v1-full.jpg ») ;
+// deux albums n'ont jamais deux fichiers du même nom.
+const extOf = (url) => (baseName(url).match(/\.\w+$/)?.[0] || ".jpg").toLowerCase();
+const fileName = (set, p) => `TND-${set.anchor}-${String(set.photos.indexOf(p) + 1).padStart(3, "0")}${extOf(fileUrl(p))}`;
 const MIME = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".png": "image/png" };
 const mimeOf = (url) => MIME[(baseName(url).match(/\.\w+$/)?.[0] || "").toLowerCase()] || "image/jpeg";
 
@@ -242,15 +267,17 @@ lb.innerHTML = `
   <button class="lb-btn lb-close" type="button" data-act="close" aria-label="Fermer">✕</button>
   <button class="lb-btn lb-prev" type="button" data-act="prev" aria-label="Photo précédente">‹</button>
   <figure class="lb-fig">
-    <img class="lb-img" alt="" />
+    <img class="lb-img" alt="" draggable="false" />
+    <span class="lb-spinner" aria-hidden="true"></span>
     <figcaption class="lb-cap">
       <span><span class="lb-title"></span> · <span class="lb-count"></span></span>
       <span class="lb-credit" hidden></span>
       <span class="lb-actions">
         <button class="lb-select" type="button" aria-pressed="false">${esc(tr("Sélectionner"))}</button>
+        <button class="lb-share" type="button" aria-label="${esc(tr("Partager"))}" title="${esc(tr("Partager"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span class="lb-share__done" hidden></span></button>
         <a class="lb-dl" href="galerie.html" download>${esc(tr(DL_LABEL))}</a>
       </span>
-      <span class="lb-terms">${terms()}</span>
+      <span class="lb-terms">${terms()} · <a class="lb-report" href="contact.html?type=photo">${esc(tr("Tu es sur cette photo ? Demander son retrait"))}</a></span>
       ${IN_APP ? `<span class="lb-hint">${esc(tr("Enregistrement bloqué ? Ouvre cette page dans Safari ou Chrome (menu ⋯ de l'app)."))}</span>` : ""}
     </figcaption>
   </figure>
@@ -293,8 +320,16 @@ function show(setIdx, i) {
   const n = s.photos.length;
   cur = { set: setIdx, i: (i + n) % n };
   const p = s.photos[cur.i];
-  $(".lb-img").src = p.src;
-  $(".lb-img").alt = p.alt;
+  const img = $(".lb-img");
+  resetZoom();
+  // Indicateur de chargement (affiché après un court délai, css) ; une photo déjà en cache s'affiche aussitôt
+  lb.classList.add("is-loading");
+  delete img.dataset.full; // pleine qualité rechargée au prochain zoom
+  img.src = p.src;
+  img.alt = p.alt;
+  if (img.complete && img.naturalWidth) lb.classList.remove("is-loading");
+  // Photos voisines chargées à l'avance : la suivante et la précédente s'affichent sans attente
+  preloads = [cur.i + 1, cur.i - 1].map((k) => { const im = new Image(); im.src = s.photos[(k + n) % n].src; return im; });
   $(".lb-title").textContent = s.title;
   const credit = photoCredit(p);
   $(".lb-credit").textContent = credit;
@@ -304,7 +339,11 @@ function show(setIdx, i) {
   dl.setAttribute("download", fileName(s, p));
   setDlLabel(DL_LABEL);
   paintLightboxSelect();
+  $(".lb-report").href = reportUrl(cur.set, cur.i);
+  $(".lb-share__done").hidden = true;
   lb.classList.toggle("lb--single", n < 2);
+  // Adresse de la photo affichée (sans nouvelle entrée d'historique : « retour » ferme la photo)
+  if (history.state?.photo) history.replaceState(history.state, "", urlWith(photoHash(cur.set, cur.i)));
   if (SHARE_TO_PHOTOS) {
     // Petite attente : on ne télécharge pas chaque photo traversée en faisant défiler
     clearTimeout(prepareTimer);
@@ -347,22 +386,108 @@ dl.addEventListener("click", async (e) => {
   }
 });
 
-function open(setIdx, i, from) {
-  opener = from;
+$(".lb-img").addEventListener("load", () => lb.classList.remove("is-loading"));
+$(".lb-img").addEventListener("error", () => lb.classList.remove("is-loading"));
+let preloads = [];
+
+/* ---------- Adresse de chaque photo et bouton « retour » ----------
+   Une photo agrandie a son adresse (galerie.html#ice-boiler-v2-2026/12, numéro dans l'album) : on
+   peut l'envoyer, elle s'ouvre directement. Ouvrir une photo ajoute une entrée d'historique : le
+   bouton « retour » (Android, navigateur) ferme la photo au lieu de quitter la galerie ; passer à la
+   suivante la remplace (pas 50 retours pour sortir). Le mode sélection a aussi son entrée : « retour »
+   le quitte. Adresses absolues : sur les pages de/ et en/, <base href="../"> ferait d'un « #… »
+   relatif une adresse de la page d'accueil. */
+const urlWith = (hash) => location.pathname + location.search + (hash || "");
+const photoHash = (setIdx, i) => `#${sets[setIdx].anchor}/${i + 1}`;
+function parsePhotoHash(hash) {
+  let value = hash.slice(1);
+  try { value = decodeURIComponent(value); } catch { return null; }
+  const m = value.match(/^(.+)\/(\d+)$/);
+  const setIdx = m ? sets.findIndex((set) => set.anchor === m[1]) : -1;
+  const i = m ? Number(m[2]) - 1 : -1;
+  return setIdx >= 0 && i >= 0 && i < sets[setIdx].photos.length ? { set: setIdx, i } : null;
+}
+function pushState(state, url) {
+  history.pushState({ tnd: 1, ...state }, "", url);
+}
+// Lien « #… » de cette page (sous-menu, « Haut de page », évitement) : la navigation qui suit n'est
+// pas un « retour » ; repéré au clic (le nombre d'entrées d'historique ne suffit pas : il ne
+// change pas quand on a déjà fait « retour »).
+let fragmentLink = false;
+document.addEventListener("click", (e) => {
+  const a = e.target.closest?.("a[href]");
+  if (!a || !a.hash || a.target) return;
+  const here = location.href.split("#")[0];
+  if (a.href.split("#")[0] !== here) return;
+  fragmentLink = true;
+  setTimeout(() => { fragmentLink = false; }, 0); // même ancre : pas de navigation, rien à attendre
+}, true);
+
+/** Lien « Demander son retrait » : formulaire de contact prérempli (soirée, adresse et fichier de la photo). */
+function reportUrl(setIdx, i) {
+  const set = sets[setIdx];
+  const p = set.photos[i];
+  const photo = `${location.origin}${urlWith(photoHash(setIdx, i))} (${baseName(fileUrl(p))})`;
+  return `contact.html?${new URLSearchParams({ type: "photo", evenement: set.title, photo })}`;
+}
+
+function openUI(setIdx, i) {
   show(setIdx, i);
-  trackEvent("Galerie", sets[setIdx].event);
   lb.hidden = false;
   document.body.style.overflow = "hidden";
   $(".lb-close").focus();
 }
 
-function close() {
+function closeUI() {
   lb.hidden = true;
   clearTimeout(prepareTimer);
+  resetZoom();
   document.body.style.overflow = "";
   $(".lb-img").removeAttribute("src");
-  if (opener) opener.focus();
+  // Retour sur la photo vue en dernier (affichée si elle était derrière « Voir plus »)
+  revealUpTo(cur.set, cur.i);
+  const tileEl = root.querySelector(`.g-tile[data-set="${cur.set}"][data-i="${cur.i}"]`) || opener;
+  // Après le « retour » : le navigateur rétablit d'abord le défilement (et l'ancre) de l'entrée,
+  // ce qui remettrait le focus sur la page ; la photo est ciblée ensuite.
+  if (tileEl && !tileEl.hidden) setTimeout(() => {
+    tileEl.focus({ preventScroll: true });
+    tileEl.scrollIntoView({ block: "nearest" });
+  }, 0);
 }
+
+/** Ouvre une photo (clic, lien) : entrée d'historique à l'adresse de la photo. */
+function open(setIdx, i, from) {
+  opener = from;
+  trackEvent("Galerie", sets[setIdx].event);
+  pushState({ photo: true, select: selecting || undefined }, urlWith(photoHash(setIdx, i)));
+  openUI(setIdx, i);
+}
+
+/** Ferme la photo (✕, Échap, fond, glisser vers le bas) : comme « retour » si la photo a son entrée. */
+function close() {
+  if (history.state?.photo) history.back(); // popstate referme la photo
+  else closeUI();
+}
+
+addEventListener("popstate", (e) => {
+  // Lien « #… » de la page (sous-menu, haut de page) : nouvelle entrée, rien à défaire ; elle garde
+  // le mode sélection en cours.
+  if (fragmentLink) {
+    fragmentLink = false;
+    if (selecting) history.replaceState({ tnd: 1, select: true }, "");
+    return;
+  }
+  const target = e.state?.photo ? parsePhotoHash(location.hash) : null;
+  if (target) {
+    if (lb.hidden) openUI(target.set, target.i);
+    else if (target.set !== cur.set || target.i !== cur.i) show(target.set, target.i);
+  } else if (!lb.hidden) closeUI();
+  if (selecting && !e.state?.select) {
+    // Préparation en cours : on reste dans la sélection (« Arrêter » d'abord)
+    if (busy) pushState({ select: true });
+    else setSelecting(false);
+  }
+});
 
 /* ---------- Sélection de plusieurs photos (« Sélectionner », comme dans la médiathèque du CMS) ----------
    « Sélectionner » (en tête de chaque soirée) passe la galerie en mode sélection : toucher une
@@ -471,10 +596,29 @@ function paintLightboxSelect() {
 }
 lbSelect.addEventListener("click", () => {
   if (busy) return;
-  if (!selecting) setSelecting(true);
+  if (!selecting) enterSelection();
   const tileEl = root.querySelector(`.g-tile[data-set="${cur.set}"][data-i="${cur.i}"]`);
   if (tileEl) toggleTile(tileEl, false);
 });
+
+/** Entre dans le mode sélection (bouton, appui long, photo agrandie) : « retour » le quittera. */
+function enterSelection() {
+  if (selecting || busy) return;
+  setSelecting(true);
+  if (!lb.hidden && history.state?.photo) {
+    // Depuis la photo agrandie : l'entrée de la photo devient celle de la sélection, et la photo en
+    // reçoit une nouvelle. « Retour » ferme la photo en gardant la sélection, puis quitte la sélection.
+    history.replaceState({ tnd: 1, select: true }, "", urlWith(`#${sets[cur.set].anchor}`));
+    pushState({ photo: true, select: true }, urlWith(photoHash(cur.set, cur.i)));
+  } else pushState({ select: true });
+}
+
+/** Quitte le mode sélection (Annuler, Échap) ; l'entrée d'historique n'a plus d'effet. */
+function leaveSelection() {
+  if (busy) return;
+  setSelecting(false);
+  if (history.state?.select) history.replaceState({ ...history.state, select: undefined }, "");
+}
 
 function setSelecting(on) {
   if (busy) return;
@@ -674,7 +818,7 @@ function shareBatch() {
 
 bar.addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act;
-  if (act === "cancel") return setSelecting(false);
+  if (act === "cancel") return leaveSelection();
   if (act === "stop") return busy?.abort();
   if (busy || !selection.size) return;
   const items = selectedItems();
@@ -700,7 +844,7 @@ addEventListener("beforeunload", (e) => {
 
 root.addEventListener("click", (e) => {
   const select = e.target.closest(".gallery-event__select");
-  if (select) return selecting ? toggleAlbum(+select.dataset.set) : setSelecting(true);
+  if (select) return selecting ? toggleAlbum(+select.dataset.set) : enterSelection();
 
   const t = e.target.closest(".g-tile");
   if (t && longPressed) { longPressed = false; return; } // le clic qui suit un appui long ne rouvre rien
@@ -709,12 +853,9 @@ root.addEventListener("click", (e) => {
   // « Voir plus de photos » : affiche le lot suivant de l'événement
   const more = e.target.closest(".gallery-more");
   if (!more) return;
-  const hidden = [...more.closest(".gallery-event").querySelectorAll(".g-tile[hidden]")];
-  hidden.slice(0, PAGE_SIZE).forEach((el) => (el.hidden = false));
-  hidden[0]?.focus();
-  const left = hidden.length - PAGE_SIZE;
-  if (left > 0) more.outerHTML = moreButton(left);
-  else more.remove();
+  // Les nouvelles photos arrivent en dessous : le focus (clavier, lecteur d'écran) passe à la
+  // première, sans faire défiler la page, qui reste où elle était.
+  showMore(more)[0]?.focus({ preventScroll: true });
 });
 
 /* Téléphone : appui long sur une photo = mode sélection, avec cette photo cochée (comme Google Photos
@@ -735,7 +876,7 @@ root.addEventListener("pointerdown", (e) => {
     timer: setTimeout(() => {
       press = null;
       longPressed = true;
-      if (!selecting) setSelecting(true);
+      if (!selecting) enterSelection();
       const s = +tileEl.dataset.set;
       const i = +tileEl.dataset.i;
       if (!selection.has(keyOf(s, i))) toggleTile(tileEl, false);
@@ -753,6 +894,7 @@ root.addEventListener("contextmenu", (e) => {
 });
 
 lb.addEventListener("click", (e) => {
+  if (dragged) { dragged = false; return; } // fin d'un déplacement de la photo zoomée à la souris
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "close" || e.target === lb || e.target.classList.contains("lb-fig")) close();
   else if (act === "prev") show(cur.set, cur.i - 1);
@@ -762,7 +904,7 @@ lb.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (lb.hidden) {
     // Échap quitte la sélection (sauf pendant une préparation : « Arrêter » d'abord)
-    if (e.key === "Escape" && selecting && !busy) setSelecting(false);
+    if (e.key === "Escape" && selecting && !busy) leaveSelection();
     return;
   }
   if (e.key === "Escape") close();
@@ -779,12 +921,210 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-/* Swipe tactile */
-let x0 = null;
-lb.addEventListener("touchstart", (e) => (x0 = e.touches[0].clientX), { passive: true });
-lb.addEventListener("touchend", (e) => {
-  if (x0 === null) return;
-  const dx = e.changedTouches[0].clientX - x0;
-  x0 = null;
-  if (Math.abs(dx) > 50) show(cur.set, cur.i + (dx < 0 ? 1 : -1));
+/* ---------- Zoom et gestes de la photo agrandie ----------
+   Téléphone : pincer pour zoomer, double toucher (zoom ×2,5 sur le point touché / retour), déplacer
+   la photo zoomée d'un doigt ; sans zoom, glisser à gauche / droite = photo suivante / précédente,
+   glisser vers le bas = fermer. Ordinateur : double-clic ou molette pour zoomer, glisser pour
+   déplacer. Au-delà de ×1,3, la photo passe en pleine qualité (JPEG `full`) pour rester nette.
+   Le geste du navigateur (zoom de toute la page) est désactivé dans la photo (touch-action, css). */
+const img = $(".lb-img");
+const MAX_ZOOM = 4;
+let zs = 1, zx = 0, zy = 0; // échelle, décalage (px)
+let dragged = false;
+
+function applyZoom(animate = false) {
+  img.classList.toggle("is-animating", animate);
+  img.style.transform = zs === 1 && !zx && !zy ? "" : `translate(${zx}px, ${zy}px) scale(${zs})`;
+  img.classList.toggle("is-zoomed", zs > 1);
+  lb.classList.toggle("is-zoomed", zs > 1); // légende sur fond sombre, lisible sur la photo zoomée
+  if (zs > 1.3) loadFull();
+}
+function clampPan() {
+  const maxX = (img.offsetWidth * (zs - 1)) / 2;
+  const maxY = (img.offsetHeight * (zs - 1)) / 2;
+  zx = Math.max(-maxX, Math.min(maxX, zx));
+  zy = Math.max(-maxY, Math.min(maxY, zy));
+}
+function resetZoom() {
+  zs = 1; zx = 0; zy = 0;
+  lb.style.removeProperty("--lb-fade");
+  applyZoom();
+}
+/** Centre de la photo sans décalage, à l'écran. */
+function baseCenter() {
+  const r = img.getBoundingClientRect();
+  return { x: r.left + r.width / 2 - zx, y: r.top + r.height / 2 - zy };
+}
+/** Zoom à l'échelle s en gardant le point (px, py) de l'écran sous le doigt / la souris. */
+function zoomAt(s, px, py, from = { s: zs, x: zx, y: zy }, to = { x: px, y: py }, animate = false) {
+  const c = baseCenter();
+  const ux = (px - c.x - from.x) / from.s;
+  const uy = (py - c.y - from.y) / from.s;
+  zs = Math.max(1, Math.min(MAX_ZOOM, s));
+  zx = to.x - c.x - ux * zs;
+  zy = to.y - c.y - uy * zs;
+  if (zs === 1) { zx = 0; zy = 0; }
+  clampPan();
+  applyZoom(animate);
+}
+function toggleZoom(px, py) {
+  if (zs > 1) { zs = 1; zx = 0; zy = 0; applyZoom(true); }
+  else zoomAt(2.5, px, py, undefined, undefined, true);
+}
+/** Pleine qualité au zoom : chargée à part, puis échangée (même format, pas de saut). */
+function loadFull() {
+  const p = sets[cur.set].photos[cur.i];
+  if (!p.full || img.dataset.full === p.full) return;
+  img.dataset.full = p.full;
+  const at = cur;
+  const hi = new Image();
+  hi.onload = () => { if (cur === at && !lb.hidden) img.src = p.full; };
+  hi.src = p.full;
+}
+const isOnButton = (target) => target.closest(".lb-cap, .lb-btn");
+
+/* Ordinateur : double-clic, molette, glisser */
+img.addEventListener("dblclick", (e) => toggleZoom(e.clientX, e.clientY));
+lb.addEventListener("wheel", (e) => {
+  if (lb.hidden || isOnButton(e.target)) return;
+  e.preventDefault();
+  zoomAt(zs * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+}, { passive: false });
+let drag = null;
+img.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "mouse" || zs === 1 || e.button !== 0) return;
+  drag = { sx: e.clientX, sy: e.clientY, x0: zx, y0: zy };
+  img.setPointerCapture(e.pointerId);
 });
+img.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  zx = drag.x0 + e.clientX - drag.sx;
+  zy = drag.y0 + e.clientY - drag.sy;
+  if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) dragged = true;
+  clampPan();
+  applyZoom();
+});
+["pointerup", "pointercancel"].forEach((type) => img.addEventListener(type, () => { drag = null; }));
+
+/* Téléphone */
+// Safari (iPhone) a son propre événement de pincement : sans ceci, il zoomerait toute la page.
+lb.addEventListener("gesturestart", (e) => e.preventDefault());
+let g = null; // geste en cours
+let lastTap = null;
+const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+const mid = (a, b) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+lb.addEventListener("touchstart", (e) => {
+  if (isOnButton(e.target)) { g = null; return; }
+  if (e.touches.length === 2) {
+    const [a, b] = e.touches;
+    g = { type: "pinch", d0: dist(a, b), m0: mid(a, b), from: { s: zs, x: zx, y: zy } };
+  } else if (e.touches.length === 1) {
+    const t = e.touches[0];
+    g = { type: "one", sx: t.clientX, sy: t.clientY, x0: zx, y0: zy, t0: Date.now(), dir: null, moved: false };
+  }
+}, { passive: true });
+lb.addEventListener("touchmove", (e) => {
+  if (!g) return;
+  e.preventDefault();
+  if (g.type === "pinch" && e.touches.length === 2) {
+    const [a, b] = e.touches;
+    const m = mid(a, b);
+    zoomAt(g.from.s * (dist(a, b) / g.d0), g.m0.x, g.m0.y, g.from, m);
+    return;
+  }
+  if (g.type !== "one") return;
+  const t = e.touches[0];
+  const dx = t.clientX - g.sx;
+  const dy = t.clientY - g.sy;
+  if (Math.hypot(dx, dy) > 10) g.moved = true;
+  if (zs > 1) { // photo zoomée : on la déplace
+    zx = g.x0 + dx; zy = g.y0 + dy;
+    clampPan();
+    applyZoom();
+    return;
+  }
+  if (!g.dir && g.moved) g.dir = Math.abs(dx) > Math.abs(dy) ? "x" : dy > 0 ? "down" : "up";
+  if (g.dir === "x") { zx = dx; applyZoom(); }
+  else if (g.dir === "down") { // la photo suit le doigt, le fond s'éclaircit
+    zy = dy;
+    applyZoom();
+    lb.style.setProperty("--lb-fade", String(Math.max(0.35, 1 - dy / 500)));
+  }
+}, { passive: false });
+lb.addEventListener("touchend", (e) => {
+  if (!g) return;
+  const gesture = g;
+  if (gesture.type === "pinch") {
+    if (e.touches.length) return; // un doigt reste posé : on attend
+    g = null;
+    if (zs < 1.05) { zs = 1; zx = 0; zy = 0; applyZoom(true); }
+    return;
+  }
+  g = null;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - gesture.sx;
+  const dy = t.clientY - gesture.sy;
+  if (!gesture.moved && Date.now() - gesture.t0 < 300) {
+    // Double toucher (deux touchers rapprochés) : zoom sur le point / retour
+    const now = Date.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
+      lastTap = null;
+      if (e.cancelable) e.preventDefault(); // pas de clic (fermeture) après le double toucher
+      return toggleZoom(t.clientX, t.clientY);
+    }
+    lastTap = { t: now, x: t.clientX, y: t.clientY };
+    return;
+  }
+  if (zs > 1) return;
+  if (gesture.dir === "x" && Math.abs(dx) > 50 && sets[cur.set].photos.length > 1) return show(cur.set, cur.i + (dx < 0 ? 1 : -1));
+  if (gesture.dir === "down" && dy > 110) return close();
+  // geste trop court : la photo revient en place
+  zx = 0; zy = 0;
+  lb.style.removeProperty("--lb-fade");
+  applyZoom(true);
+});
+
+/* ---------- Partager la photo (lien qui l'ouvre directement) ----------
+   Menu de partage du téléphone (WhatsApp, Messages…) ; sinon le lien est copié. Compté pour la
+   soirée de l'album (« Partager », comme le partage de sa fiche) et pour le site
+   (« Partage · photo de la galerie »). */
+const shareBtn = $(".lb-share");
+const shareDone = $(".lb-share__done");
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* repli ci-dessous */ }
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  lb.append(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  area.remove();
+  return ok;
+}
+shareBtn.addEventListener("click", async () => {
+  const set = sets[cur.set];
+  const url = `${location.origin}${urlWith(photoHash(cur.set, cur.i))}`;
+  const title = t("{title} · photo {n}", { title: set.title, n: cur.i + 1 });
+  trackEvent("Partager", set.event);
+  track("Partage · photo de la galerie");
+  if (typeof navigator.share === "function") {
+    try { await navigator.share({ title, url }); return; } catch (err) { if (isAbort(err)) return; }
+  }
+  const ok = await copyText(url);
+  shareDone.textContent = tr(ok ? "Lien copié" : "Copie indisponible");
+  shareDone.hidden = false;
+  setTimeout(() => { shareDone.hidden = true; }, 1800);
+});
+
+/* ---------- Lien vers une photo (galerie.html#album/12) : elle s'ouvre au chargement ----------
+   Une entrée « album » est placée dessous : « retour » ferme la photo et laisse sur la galerie. */
+const initial = GALLERY.length ? parsePhotoHash(location.hash) : null;
+if (initial) {
+  history.replaceState(null, "", urlWith(`#${sets[initial.set].anchor}`));
+  revealUpTo(initial.set, initial.i);
+  open(initial.set, initial.i, root.querySelector(`.g-tile[data-set="${initial.set}"][data-i="${initial.i}"]`));
+}
