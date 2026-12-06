@@ -101,7 +101,8 @@ export const EVENTS = [
     "venue": {
       "lat": 48.9193643,
       "lon": 8.1576719
-    }
+    },
+    "gallerySlug": "ice-boiler-v2"
   },
   {
     "slug": "center-drop-2026",

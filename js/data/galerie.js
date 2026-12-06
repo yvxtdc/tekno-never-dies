@@ -5,6 +5,977 @@
  */
 export const GALLERY = [
   {
+    "year": 2026,
+    "events": [
+      {
+        "title": "ICE BOILER v2",
+        "eventSlug": "ice-boiler-v2",
+        "photos": [
+          {
+            "src": "assets/img/cms/ice-boiler-009-e430db549712-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-009-e430db549712-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-009-e430db549712-v1-full.jpg",
+            "w": 1800,
+            "h": 1350,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-001-433904ac187e-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-001-433904ac187e-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-001-433904ac187e-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-002-bc958b1e61a1-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-002-bc958b1e61a1-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-002-bc958b1e61a1-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-003-0bfac078a84a-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-003-0bfac078a84a-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-003-0bfac078a84a-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-004-b93bb332e07b-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-004-b93bb332e07b-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-004-b93bb332e07b-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-005-848c45648772-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-005-848c45648772-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-005-848c45648772-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-006-0ebf1d27ff7c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-006-0ebf1d27ff7c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-006-0ebf1d27ff7c-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-007-b033bc9ea212-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-007-b033bc9ea212-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-007-b033bc9ea212-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-008-508c36d3b949-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-008-508c36d3b949-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-008-508c36d3b949-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-010-b4402ff1f012-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-010-b4402ff1f012-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-010-b4402ff1f012-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-011-2a9b301229f1-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-011-2a9b301229f1-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-011-2a9b301229f1-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-012-af6344b3b0c4-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-012-af6344b3b0c4-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-012-af6344b3b0c4-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-013-fd5df8c7a6f0-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-013-fd5df8c7a6f0-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-013-fd5df8c7a6f0-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-014-470c512c884c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-014-470c512c884c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-014-470c512c884c-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-015-faf89752e181-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-015-faf89752e181-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-015-faf89752e181-v1-full.jpg",
+            "w": 1800,
+            "h": 1350,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-016-e6c57a8ecc16-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-016-e6c57a8ecc16-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-016-e6c57a8ecc16-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-017-cdd76bd4f5e4-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-017-cdd76bd4f5e4-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-017-cdd76bd4f5e4-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-018-b1f98859c7bc-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-018-b1f98859c7bc-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-018-b1f98859c7bc-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-019-a531f1717717-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-019-a531f1717717-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-019-a531f1717717-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-020-3b5cce3e382b-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-020-3b5cce3e382b-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-020-3b5cce3e382b-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-021-6b3b4bab6b60-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-021-6b3b4bab6b60-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-021-6b3b4bab6b60-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-022-bd949f5eb2cd-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-022-bd949f5eb2cd-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-022-bd949f5eb2cd-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-023-30f8e76ac755-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-023-30f8e76ac755-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-023-30f8e76ac755-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-024-2d278c45c296-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-024-2d278c45c296-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-024-2d278c45c296-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-025-3a803b6623ba-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-025-3a803b6623ba-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-025-3a803b6623ba-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-026-756423909403-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-026-756423909403-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-026-756423909403-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-027-bd3f8e878b0b-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-027-bd3f8e878b0b-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-027-bd3f8e878b0b-v1-full.jpg",
+            "w": 1800,
+            "h": 1350,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-028-f1164c8562fd-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-028-f1164c8562fd-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-028-f1164c8562fd-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-029-6c933d51791c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-029-6c933d51791c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-029-6c933d51791c-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-030-2af5fd4f3e15-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-030-2af5fd4f3e15-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-030-2af5fd4f3e15-v1-full.jpg",
+            "w": 1800,
+            "h": 1350,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-031-169d5a8a2c92-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-031-169d5a8a2c92-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-031-169d5a8a2c92-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-032-7e61e8f5068f-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-032-7e61e8f5068f-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-032-7e61e8f5068f-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-033-15fe0dced832-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-033-15fe0dced832-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-033-15fe0dced832-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-034-147dab34e055-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-034-147dab34e055-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-034-147dab34e055-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-035-33a1492af12b-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-035-33a1492af12b-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-035-33a1492af12b-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-036-fb7a236ede9e-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-036-fb7a236ede9e-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-036-fb7a236ede9e-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-037-bf2e265dfb7f-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-037-bf2e265dfb7f-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-037-bf2e265dfb7f-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-038-77d41ff55560-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-038-77d41ff55560-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-038-77d41ff55560-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-039-cb4839389c98-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-039-cb4839389c98-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-039-cb4839389c98-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-040-e2855dbf2330-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-040-e2855dbf2330-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-040-e2855dbf2330-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-041-c73ca01b5d10-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-041-c73ca01b5d10-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-041-c73ca01b5d10-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-042-0a64b7fe5eb4-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-042-0a64b7fe5eb4-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-042-0a64b7fe5eb4-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-043-e2004e479ba4-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-043-e2004e479ba4-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-043-e2004e479ba4-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-044-8413f3a2866e-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-044-8413f3a2866e-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-044-8413f3a2866e-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-045-e1cfd0fe8ae5-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-045-e1cfd0fe8ae5-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-045-e1cfd0fe8ae5-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-046-9f79f29663ea-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-046-9f79f29663ea-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-046-9f79f29663ea-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-047-e9cd2ea27c7b-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-047-e9cd2ea27c7b-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-047-e9cd2ea27c7b-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-048-dee66eb8339f-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-048-dee66eb8339f-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-048-dee66eb8339f-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-049-a18b138f4209-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-049-a18b138f4209-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-049-a18b138f4209-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-050-05ee85a731b9-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-050-05ee85a731b9-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-050-05ee85a731b9-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-051-ac22074242aa-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-051-ac22074242aa-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-051-ac22074242aa-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-052-778609669d2c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-052-778609669d2c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-052-778609669d2c-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-053-8203feb32fbb-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-053-8203feb32fbb-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-053-8203feb32fbb-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-054-d7a89098a0e8-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-054-d7a89098a0e8-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-054-d7a89098a0e8-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-055-44c7e5db4a07-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-055-44c7e5db4a07-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-055-44c7e5db4a07-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-056-403bffe8e863-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-056-403bffe8e863-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-056-403bffe8e863-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-057-ced214487d94-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-057-ced214487d94-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-057-ced214487d94-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-058-9f28eb5e5822-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-058-9f28eb5e5822-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-058-9f28eb5e5822-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-059-72a6be410b2f-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-059-72a6be410b2f-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-059-72a6be410b2f-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-060-a91b92b77f42-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-060-a91b92b77f42-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-060-a91b92b77f42-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-061-7906a24cb1a1-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-061-7906a24cb1a1-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-061-7906a24cb1a1-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-062-9e1d20bdd5ee-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-062-9e1d20bdd5ee-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-062-9e1d20bdd5ee-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-063-a30027eed704-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-063-a30027eed704-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-063-a30027eed704-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-064-fb1ad58d4e7d-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-064-fb1ad58d4e7d-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-064-fb1ad58d4e7d-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-065-d6bf5df4897d-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-065-d6bf5df4897d-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-065-d6bf5df4897d-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-066-a06256e7d388-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-066-a06256e7d388-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-066-a06256e7d388-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-067-f5a20fdceabe-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-067-f5a20fdceabe-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-067-f5a20fdceabe-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-068-e81bebd7643b-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-068-e81bebd7643b-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-068-e81bebd7643b-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-069-2be31da5b687-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-069-2be31da5b687-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-069-2be31da5b687-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-070-79f48656dde8-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-070-79f48656dde8-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-070-79f48656dde8-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-071-8c84c024f221-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-071-8c84c024f221-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-071-8c84c024f221-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-072-1e0f1cfb6d9e-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-072-1e0f1cfb6d9e-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-072-1e0f1cfb6d9e-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-073-4c5b003b95aa-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-073-4c5b003b95aa-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-073-4c5b003b95aa-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-074-3ab05965669c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-074-3ab05965669c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-074-3ab05965669c-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-075-268997b2a549-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-075-268997b2a549-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-075-268997b2a549-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-076-d9a93f11a2b5-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-076-d9a93f11a2b5-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-076-d9a93f11a2b5-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-077-8150a09a8bc3-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-077-8150a09a8bc3-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-077-8150a09a8bc3-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-078-3b0e278a8e01-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-078-3b0e278a8e01-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-078-3b0e278a8e01-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-079-d598e76cc35a-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-079-d598e76cc35a-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-079-d598e76cc35a-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-080-0f10ba5e0d6c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-080-0f10ba5e0d6c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-080-0f10ba5e0d6c-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-081-bd1d11ef3754-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-081-bd1d11ef3754-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-081-bd1d11ef3754-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-082-a3cb58e1cbec-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-082-a3cb58e1cbec-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-082-a3cb58e1cbec-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-083-cd04b24f57d7-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-083-cd04b24f57d7-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-083-cd04b24f57d7-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-084-67cd7505d80b-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-084-67cd7505d80b-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-084-67cd7505d80b-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-085-bc0a76f2f232-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-085-bc0a76f2f232-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-085-bc0a76f2f232-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-086-daeac5f046ae-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-086-daeac5f046ae-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-086-daeac5f046ae-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-087-4025fefe498e-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-087-4025fefe498e-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-087-4025fefe498e-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-088-a12f50669d2a-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-088-a12f50669d2a-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-088-a12f50669d2a-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-089-916c1517d7a6-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-089-916c1517d7a6-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-089-916c1517d7a6-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-090-f7324fd78370-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-090-f7324fd78370-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-090-f7324fd78370-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-091-f17ba0bafa70-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-091-f17ba0bafa70-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-091-f17ba0bafa70-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-092-918f2483ddde-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-092-918f2483ddde-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-092-918f2483ddde-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-093-df9f26b8c564-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-093-df9f26b8c564-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-093-df9f26b8c564-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-094-7f60a03a2bcd-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-094-7f60a03a2bcd-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-094-7f60a03a2bcd-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-095-d5ab83549c60-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-095-d5ab83549c60-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-095-d5ab83549c60-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-096-40ed5d65f2a4-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-096-40ed5d65f2a4-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-096-40ed5d65f2a4-v1-full.jpg",
+            "w": 1800,
+            "h": 1200,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-097-72eb9981edb6-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-097-72eb9981edb6-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-097-72eb9981edb6-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-098-2e50aab72c92-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-098-2e50aab72c92-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-098-2e50aab72c92-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-099-2e2843cba878-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-099-2e2843cba878-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-099-2e2843cba878-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-100-09323b778a3c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-100-09323b778a3c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-100-09323b778a3c-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-101-e5a360d36b40-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-101-e5a360d36b40-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-101-e5a360d36b40-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-102-220ca51a484a-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-102-220ca51a484a-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-102-220ca51a484a-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-103-f9b579002f1c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-103-f9b579002f1c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-103-f9b579002f1c-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-104-dcd9159bd33c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-104-dcd9159bd33c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-104-dcd9159bd33c-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-105-01f43bb47c2c-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-105-01f43bb47c2c-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-105-01f43bb47c2c-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-106-f7bdb2db1f22-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-106-f7bdb2db1f22-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-106-f7bdb2db1f22-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-107-9b8e6ac56c6d-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-107-9b8e6ac56c6d-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-107-9b8e6ac56c6d-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-108-17d78e8eb5cd-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-108-17d78e8eb5cd-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-108-17d78e8eb5cd-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-109-d80c796d760f-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-109-d80c796d760f-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-109-d80c796d760f-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-110-0b7a646e7bba-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-110-0b7a646e7bba-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-110-0b7a646e7bba-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-111-f35b19fad676-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-111-f35b19fad676-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-111-f35b19fad676-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-112-12a350a135f1-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-112-12a350a135f1-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-112-12a350a135f1-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-113-2a4b59fe97bc-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-113-2a4b59fe97bc-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-113-2a4b59fe97bc-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-114-015a118ca9c0-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-114-015a118ca9c0-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-114-015a118ca9c0-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-115-c490fd75fb02-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-115-c490fd75fb02-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-115-c490fd75fb02-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-116-5bff03f3400b-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-116-5bff03f3400b-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-116-5bff03f3400b-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-117-0f2589f6a372-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-117-0f2589f6a372-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-117-0f2589f6a372-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-118-560124eab1f6-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-118-560124eab1f6-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-118-560124eab1f6-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-119-0fa842ec6c31-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-119-0fa842ec6c31-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-119-0fa842ec6c31-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          },
+          {
+            "src": "assets/img/cms/ice-boiler-120-b84736b4b7a9-v1.webp",
+            "thumb": "assets/img/cms/ice-boiler-120-b84736b4b7a9-v1-thumb.webp",
+            "full": "assets/img/cms/ice-boiler-120-b84736b4b7a9-v1-full.jpg",
+            "w": 1350,
+            "h": 1800,
+            "credit": "Studio Ryū"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "year": 2025,
     "events": [
       {
