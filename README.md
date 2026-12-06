@@ -116,6 +116,30 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
 | `traductions` | Liste les textes des pages HTML sans traduction allemande ou anglaise (le nombre apparaît aussi dans `validate`). |
 | `artistes` | Convertit les photos de `import/artistes/` (carrés WebP) et met à jour `js/data/artistes-photos.js`. |
 
+## Galerie : enregistrer les photos
+
+`js/pages/galerie.js` (en tête du bloc « Enregistrer les photos ») choisit le chemin selon l'appareil, pour une photo
+(bouton « Enregistrer » de l'agrandissement) comme pour une sélection (« Sélectionner », puis la barre du bas) :
+
+- **iPhone / iPad** : menu de partage (`navigator.share` avec les fichiers) → « Enregistrer l'image » /
+  « Enregistrer N images » : les photos vont dans **Photos** (un téléchargement classique irait dans Fichiers). Safari
+  n'ouvre ce menu que pendant un toucher : la photo agrandie est préparée à l'avance ; une sélection est préparée,
+  puis envoyée par lots de 20 (un toucher par lot si Safari le demande).
+- **Android** : chaque photo est téléchargée à part dans « Téléchargements », que Galerie et Google Photos affichent
+  comme un album (le menu de partage d'Android n'a pas d'« enregistrer dans la galerie »).
+- **Ordinateur** : dossier Téléchargements ; une sélection de plusieurs photos arrive en un seul `.zip`
+  (`js/components/zip.js`, sans compression, un dossier par soirée si la sélection en mélange). Le bouton
+  « Fichier .zip » propose aussi ce format sur téléphone.
+- Fichiers nommés `TND-<soirée>-photo-NN.jpg` : le JPEG `full` (jusqu'à 2 800 px, qualité 88, produit par le CMS),
+  sinon le WebP affiché. Navigateurs intégrés (Instagram, Facebook…) : message invitant à ouvrir la page dans
+  Safari ou Chrome.
+- Sélection : bouton « Sélectionner » d'une soirée, appui long sur une photo (téléphone), ou « Sélectionner » dans
+  la photo agrandie ; Maj + clic coche une plage sur ordinateur.
+- Mention « Photos pour un usage personnel » + lien vers les conditions d'utilisation (fonction `terms()`) : à
+  garder cohérente avec `conditions-utilisation.html` (« Contenus et droits »).
+- Statistiques : « Galerie · <adresse> » et « Photo enregistrée · <adresse> » pour la soirée liée à l'album
+  (colonnes du CMS, voir `docs/cms/statistiques.md`).
+
 ## Contact (Formspree)
 
 `contact.html` envoie le message à Formspree (GitHub Pages n'exécute pas de code serveur). Le formulaire part en arrière-plan

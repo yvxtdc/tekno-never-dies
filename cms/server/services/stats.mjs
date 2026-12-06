@@ -23,8 +23,19 @@ const MAX_PAGES = 5;
 const cache = new Map();
 const firstDay = { at: 0, value: null };
 
-/** Catégories d'interactions rattachées à une soirée (nom GoatCounter « Catégorie · Titre de la soirée »). */
-export const EVENT_INTERACTIONS = { "Billetterie": "Billetterie", "Ajouter à l'agenda": "Ajout à l'agenda", "Itinéraire": "Itinéraire", "Partager": "Partage", "DJ Contest": "DJ Contest" };
+/** Catégories d'interactions rattachées à une soirée (nom GoatCounter « Catégorie · <adresse> », ou
+    « Catégorie · <titre> » pour l'ancien format) → libellé de la colonne. Galerie : photo agrandie dans
+    l'album de la soirée ; Photo enregistrée : une photo ou une sélection enregistrée (js/pages/galerie.js). */
+export const EVENT_INTERACTIONS = {
+  "Billetterie": "Billetterie", "Ajouter à l'agenda": "Ajout à l'agenda", "Itinéraire": "Itinéraire", "Partager": "Partage", "DJ Contest": "DJ Contest",
+  "Galerie": "Galerie", "Photo enregistrée": "Photos enregistrées"
+};
+
+/** Anciens noms de clics ramenés au format « Catégorie · <titre> » : jusqu’en décembre 2026, la galerie
+    comptait « Galerie · photo enregistrée · <titre> » (sinon lu comme une photo agrandie d'un album
+    intitulé « photo enregistrée · … »). */
+const LEGACY_NAMES = [[/^Galerie · photo enregistrée · /, "Photo enregistrée · "]];
+const currentName = (name) => LEGACY_NAMES.reduce((n, [from, to]) => n.replace(from, to), String(name));
 
 export function statsSettings(config) {
   const base = (config.goatcounterUrl || (SITE.goatcounter ? new URL(SITE.goatcounter).origin : "")).replace(/\/+$/, "");
@@ -177,7 +188,7 @@ export function attribute(hits, events) {
       pages.push({ path: h.path, title: h.title || "", count: h.count, pathId: h.path_id, eventId: ev?.id ?? null });
       continue;
     }
-    const [category, ...rest] = String(h.path).split(" · ");
+    const [category, ...rest] = currentName(h.path).split(" · ");
     const label = EVENT_INTERACTIONS[category];
     if (!label || !rest.length) {
       siteInteractions.set(category, (siteInteractions.get(category) || 0) + h.count);

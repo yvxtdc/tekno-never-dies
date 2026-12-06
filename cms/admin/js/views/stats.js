@@ -16,7 +16,7 @@ import { lang, locale } from "../lib/i18n.js";
 
 const PERIODS = [["7", "7 jours"], ["30", "30 jours"], ["90", "90 jours"], ["custom", "Dates…"]];
 const MODES = [["count", "Nombres"], ["share", "Parts (%)"]];
-const INTERACTIONS = [["Billetterie", "Billetterie"], ["Ajout à l'agenda", "Agenda"], ["Itinéraire", "Itinéraire"], ["Partage", "Partage"], ["DJ Contest", "DJ Contest"]];
+const INTERACTIONS = [["Billetterie", "Billetterie"], ["Ajout à l'agenda", "Agenda"], ["Itinéraire", "Itinéraire"], ["Partage", "Partage"], ["DJ Contest", "DJ Contest"], ["Galerie", "Galerie"], ["Photos enregistrées", "Photos enregistrées"]];
 const SECTIONS = [["frequentation", "Fréquentation"], ["soirees", "Soirées"], ["pages", "Pages"], ["provenance", "Provenance"], ["moments", "Moments"], ["visiteurs", "Visiteurs"]];
 const WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 const nf = new Intl.NumberFormat(locale);

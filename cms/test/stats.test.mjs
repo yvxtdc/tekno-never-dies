@@ -94,7 +94,7 @@ describe("statistiques GoatCounter", { timeout: 60e3 }, () => {
     const mine = res.events.find((e) => e.id === ev.id);
     assert.equal(mine.views, 40);
     assert.equal(mine.date, ev.date, "date de la soirée (affichage), sans incidence sur les chiffres");
-    assert.deepEqual(mine.interactions, { "Billetterie": 9, "Ajout à l'agenda": 4, "Itinéraire": 0, "Partage": 0, "DJ Contest": 0 });
+    assert.deepEqual(mine.interactions, { "Billetterie": 9, "Ajout à l'agenda": 4, "Itinéraire": 0, "Partage": 0, "DJ Contest": 0, "Galerie": 0, "Photos enregistrées": 0 });
     assert.deepEqual(res.unattributed.map((u) => [u.name, u.reason]), [["Billetterie · Doublon", "ancien format par titre, titre porté par 2 soirées"]]);
     assert.equal(mine.legacyClicks, 13, "clics de l'ancien format (titre unique) comptés et signalés");
     assert.deepEqual(res.siteInteractions, [{ name: "Instagram", count: 2 }]);
@@ -318,6 +318,23 @@ describe("statistiques : rattachement des clics et des pages à la bonne soirée
     assert.equal(of(res, 2).interactions.Billetterie, 9);
     assert.equal(of(res, 2).views, 50);
     assert.deepEqual(res.unattributed, [{ name: "Billetterie · Doublon", count: 7, reason: "ancien format par titre, titre porté par 2 soirées" }]);
+  });
+
+  test("galerie : photos agrandies et enregistrées comptées pour la soirée de l'album, anciens noms par titre compris", () => {
+    const res = attribute([
+      hit(1, "Galerie · ice-boiler-v1-2025", 12), // photo agrandie (format actuel, adresse de la soirée)
+      hit(2, "Photo enregistrée · ice-boiler-v1-2025", 3), // une photo ou une sélection
+      hit(3, "Galerie · ICE BOILER v1", 20), // ancien format : titre
+      hit(4, "Galerie · photo enregistrée · ICE BOILER v1", 5), // ancien nom des enregistrements
+      hit(5, "Galerie · ?", 2), // album sans soirée
+      hit(6, "Sélection de photos · zip", 4) // moyen utilisé : clic du site, pas d'une soirée
+    ], [ev(1, "ice-boiler-v1-2025", "ICE BOILER v1"), ev(2, "ice-boiler-v2-2026", "ICE BOILER v2")]);
+    assert.equal(of(res, 1).interactions.Galerie, 32);
+    assert.equal(of(res, 1).interactions["Photos enregistrées"], 8);
+    assert.equal(of(res, 1).legacyClicks, 25);
+    assert.equal(of(res, 2).interactions.Galerie, 0);
+    assert.deepEqual(res.unattributed, [{ name: "Galerie · ?", count: 2, reason: "soirée non identifiée au moment du clic" }], "nom d'origine conservé");
+    assert.deepEqual(res.siteInteractions, [{ name: "Sélection de photos", count: 4 }]);
   });
 
   test("soirée renommée : ancienne adresse et ancien titre (historique) restent rattachés, sans doublon", () => {
