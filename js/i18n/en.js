@@ -445,6 +445,7 @@ const PAGES = {
   "Tu es sur une photo et souhaites qu'elle soit retirée ? Ouvre-la, puis touche « Demander son retrait » : le formulaire de contact est prérempli.": "You're in a photo and want it removed? Open it, then tap “Request removal”: the contact form is prefilled.",
   "Tu es sur cette photo ? Demander son retrait": "In this photo? Request removal",
   "{title} · photo {n}": "{title} · photo {n}",
+  "{title}, photo {n} sur {total}": "{title}, photo {n} of {total}",
   "Bonjour, je suis sur cette photo et je souhaite qu'elle soit retirée de la galerie.": "Hello, I'm in this photo and would like it to be removed from the gallery.",
   "Sélectionnée": "Selected",
   "Photos pour un usage personnel.": "Photos for personal use.",
