@@ -191,7 +191,10 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
     if (!photos.length) continue;
     const year = Number(album.date.slice(0, 4));
     if (!byYear.has(year)) byYear.set(year, []);
-    byYear.get(year).push({ title: album.title, eventSlug: album.slug, photos });
+    // Photo de couverture choisie : son numéro dans l'album (1 = la première). Absente : la première
+    // photo sert de couverture (page Galerie, js/pages/galerie.js). Relue par export/import-repo.mjs.
+    const coverAt = album.cover_media_id ? db.all("SELECT media_id FROM gallery_photos WHERE album_id = ? ORDER BY position", album.id).findIndex((r) => r.media_id === album.cover_media_id) : -1;
+    byYear.get(year).push({ title: album.title, eventSlug: album.slug, ...(coverAt > 0 ? { cover: coverAt + 1 } : {}), photos });
   }
   const GALLERY = [...byYear.entries()].sort((a, b) => b[0] - a[0]).map(([year, list]) => ({ year, events: list }));
 

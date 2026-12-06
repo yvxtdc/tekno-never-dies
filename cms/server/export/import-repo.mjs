@@ -119,6 +119,9 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
           if (mid) db.run("INSERT OR IGNORE INTO gallery_photos (album_id, media_id, position) VALUES (?, ?, ?)", id, mid, i);
           if (mid) keepMediaText(mid, p);
         });
+        // Photo de couverture (numéro dans l'album, exporté par site-data.mjs quand ce n'est pas la première)
+        const coverMid = album.cover ? mediaIds.get(album.photos[album.cover - 1]?.src) : null;
+        if (coverMid) db.run("UPDATE gallery_albums SET cover_media_id = ? WHERE id = ?", coverMid, id);
         albumPos++;
       }
     }

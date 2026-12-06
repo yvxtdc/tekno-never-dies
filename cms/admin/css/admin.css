@@ -558,6 +558,10 @@ table.table { width: 100%; border-collapse: collapse; }
 .photo-tile__tools .btn--icon { background: rgba(0, 0, 0, .55); }
 .photo-tile.is-dragging { opacity: .4; }
 .photo-tile.is-drop-target { box-shadow: 0 0 0 3px var(--lav); }
+/* Photo de couverture de l'album (étoile) : liseré et pastille en haut à gauche */
+.photo-tile.is-cover { border-color: var(--lav); box-shadow: 0 0 0 2px var(--lav); }
+.photo-tile__badge { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 999px; background: rgba(0, 0, 0, .72); color: #fff; font-size: .72rem; font-weight: 700; line-height: 1.2; }
+.photo-tile__badge svg { width: 13px; height: 13px; color: var(--lav); }
 
 /* ---------- Texte enrichi ---------- */
 .rte__bar { display: flex; gap: 4px; margin-bottom: 6px; }

@@ -54,6 +54,7 @@
   <link rel="preload" href="assets/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css?v=2" />
   <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/components/galerie.css" />
   <script type="module" src="js/partials.js"></script>
 </head>
 <body data-page="galerie">
@@ -112,20 +113,54 @@
 </nav>
 <!-- /partial:header -->
 
-  <main id="main">
-    <section class="page-head container">
-      <h1><span class="l2">Gallery</span></h1>
-      <img class="decor decor-r decor--float" src="assets/img/decor/sparkles-lavender.webp" alt="" aria-hidden="true" />
-      <p>Photos from our parties, sorted by year and event. Click a photo to enlarge or save it, or click “Select” to save several at once.</p>
-    </section>
+  <main id="main" class="ga">
+    <!-- Accueil de la galerie : couverture, album à la une, tous les albums par année (js/pages/galerie.js).
+         Un album (galerie.html#<album>) s'affiche à la place, dans #gallery-root. Styles : css/components/galerie.css -->
+    <div class="ga-home" id="ga-home">
+      <!-- 01. Couverture : le titre en bandeau, un collage de tirages des derniers albums, les chiffres -->
+      <section class="ga-cover" aria-labelledby="ga-title">
+        <div class="ga-wrap ga-cover__grid">
+          <p class="ga-kicker ga-cover__kicker"><span class="ga-chap" aria-hidden="true">01</span> <span>Photo archive</span></p>
+          <h1 class="ga-cover__title" id="ga-title">Gallery</h1>
+          <div class="ga-cover__lines">
+            <p class="ga-cover__tagline"><span>Past nights,</span> <span>in pictures.</span></p>
+            <p class="ga-cover__lede">Every party has its album: the dancefloor, the decks, the lights and everyone who was there. Open an album to browse the photos, enlarge them or save them.</p>
+            <ul class="ga-stats" id="ga-stats" role="list"></ul>
+          </div>
+          <div class="ga-collage" id="ga-collage" aria-hidden="true"></div>
+          <svg class="ga-stamp" viewBox="0 0 200 200" aria-hidden="true" focusable="false" translate="no">
+            <defs><path id="ga-stamp-ring" d="M100 100m-74 0a74 74 0 1 1 148 0a74 74 0 1 1-148 0"/></defs>
+            <circle cx="100" cy="100" r="96" class="ga-stamp__disc"/>
+            <circle cx="100" cy="100" r="52" class="ga-stamp__inner"/>
+            <text class="ga-stamp__text"><textPath href="#ga-stamp-ring" textLength="462">TEKNO NEVER DIES ✦ ARCHIVES ✦ ON THE FLOOR ✦</textPath></text>
+            <path class="ga-stamp__star" d="M100 66l7.6 23.4L132 100l-24.4 10.6L100 134l-7.6-23.4L68 100l24.4-10.6z"/>
+          </svg>
+        </div>
+      </section>
 
-    <section class="container has-decor" style="padding-bottom:clamp(20px,4vw,50px)">
-      <img class="decor decor-r2" style="top:38%" src="assets/img/decor/star-lavender.webp" alt="" aria-hidden="true" />
-      <nav class="gallery-nav" id="gallery-nav" aria-label="Filter by year and event"></nav>
-      <div id="gallery-root"></div>
-      <!-- Droit à l'image : chaque photo agrandie a son lien « Demander son retrait » (js/pages/galerie.js) -->
+      <!-- 02. À la une : le dernier album -->
+      <section class="ga-feature" id="ga-feature" aria-labelledby="ga-feature-title" hidden></section>
+
+      <!-- 03. Tous les albums, par année (filtre par année quand il y en a plusieurs) -->
+      <section class="ga-archive" id="albums" aria-labelledby="ga-archive-title">
+        <div class="ga-wrap">
+          <header class="ga-archive__head">
+            <h2 class="ga-archive__title" id="ga-archive-title"><span class="ga-chap" aria-hidden="true">03</span> <span>All albums</span></h2>
+            <p class="ga-archive__text">One party, one album. From newest to oldest.</p>
+            <div class="ga-filters" id="ga-filters" role="group" aria-label="Filter by year" hidden></div>
+          </header>
+          <div class="ga-years" id="ga-years"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Un album (galerie.html#<album>, photo : #<album>/<numéro>) : en-tête, photos, autres albums -->
+    <div class="ga-albums" id="gallery-root"></div>
+
+    <!-- Droit à l'image : chaque photo agrandie a son lien « Demander son retrait » (js/pages/galerie.js) -->
+    <div class="ga-wrap ga-rights">
       <p class="gallery-rights">You're in a photo and want it removed? Open it, then tap “Request removal”: the contact form is prefilled.</p>
-    </section>
+    </div>
 
     <a class="cta-row" href="en/evenements.html">
       <span class="cta-row__inner">

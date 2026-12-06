@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
-import { startCms, eventInput, testImage, tempDir } from "./helpers.mjs";
+import { startCms, eventInput, testImage, tempDir, copySite } from "./helpers.mjs";
 import { verifyRoundtrip } from "../server/export/import-repo.mjs";
 import { buildSiteData } from "../server/export/site-data.mjs";
 import { renderModules } from "../server/export/modules.mjs";
@@ -47,6 +47,21 @@ describe("import des contenus existants et export", () => {
       assert.ok(galleryPhotos.some((p) => p.alt === `Alt ${galleryPhoto.id}` && p.credit === "Studio Test"));
     } finally {
       for (const m of saved) cms.db.run("UPDATE media SET alt = ?, credit = ? WHERE id = ?", m.alt, m.credit, m.id);
+    }
+  });
+
+  test("galerie : photo de couverture exportée (numéro dans l'album)", () => {
+    const album = cms.db.get("SELECT id, slug FROM gallery_albums ORDER BY id LIMIT 1");
+    const ids = cms.db.all("SELECT media_id FROM gallery_photos WHERE album_id = ? ORDER BY position", album.id).map((r) => r.media_id);
+    const exported = () => buildSiteData(cms.db).GALLERY.flatMap((y) => y.events).find((a) => a.eventSlug === album.slug);
+    assert.equal(exported().cover, undefined, "sans choix : pas de champ (la première photo)");
+    try {
+      cms.db.run("UPDATE gallery_albums SET cover_media_id = ? WHERE id = ?", ids[0], album.id);
+      assert.equal(exported().cover, undefined, "la première photo choisie : identique à l'absence de choix");
+      cms.db.run("UPDATE gallery_albums SET cover_media_id = ? WHERE id = ?", ids[2], album.id);
+      assert.equal(exported().cover, 3);
+    } finally {
+      cms.db.run("UPDATE gallery_albums SET cover_media_id = NULL WHERE id = ?", album.id);
     }
   });
 
@@ -125,5 +140,31 @@ describe("import des contenus existants et export", () => {
     const faq = await loadModule(modules["js/data/faq.js"]);
     assert.ok(faq.FAQ.length >= 10);
     for (const source of Object.values(modules)) assert.match(source, /^\/\*\n \* FICHIER GÉNÉRÉ par le CMS/);
+  });
+});
+
+/* Un seul CMS de test à la fois (la configuration est partagée par le processus) : suite séparée. */
+describe("galerie : photo de couverture relue par l'import", () => {
+  test("un site dont la galerie porte une couverture : même photo choisie, export identique", async () => {
+    const site = copySite();
+    try {
+      const first = await startCms({ importContent: true, siteDir: site });
+      let slug;
+      try {
+        const album = first.db.get("SELECT id, slug FROM gallery_albums ORDER BY id LIMIT 1");
+        slug = album.slug;
+        const third = first.db.get("SELECT media_id FROM gallery_photos WHERE album_id = ? ORDER BY position LIMIT 1 OFFSET 2", album.id).media_id;
+        first.db.run("UPDATE gallery_albums SET cover_media_id = ? WHERE id = ?", third, album.id);
+        fs.writeFileSync(path.join(site, "js/data/galerie.js"), renderModules(buildSiteData(first.db))["js/data/galerie.js"]);
+      } finally { await first.close(); }
+      const fresh = await startCms({ importContent: true, siteDir: site });
+      try {
+        const row = fresh.db.get("SELECT a.cover_media_id AS cover, (SELECT media_id FROM gallery_photos p WHERE p.album_id = a.id ORDER BY position LIMIT 1 OFFSET 2) AS third FROM gallery_albums a WHERE slug = ?", slug);
+        assert.ok(row.cover && row.cover === row.third, "couverture importée : la 3e photo");
+        assert.deepEqual(await verifyRoundtrip(fresh.db, fresh.config), [], "export identique après import");
+      } finally { await fresh.close(); }
+    } finally {
+      fs.rmSync(site, { recursive: true, force: true });
+    }
   });
 });

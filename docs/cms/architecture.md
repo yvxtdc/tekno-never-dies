@@ -129,6 +129,11 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
   `team.css`, servis par la liste fermée `SHARED_SITE` de `server/app.mjs`) ; le résultat est enregistré
   avec la fiche du membre. Les réglages faits auparavant dans le code ont été repris par la migration 007
   (pour la même photo seulement) ; le code ne les contient plus : la base est la seule source.
+- **Couverture d'un album** (`gallery_albums.cover_media_id`, migration 013) : une photo de l'album (vérifié par
+  `services/gallery.mjs` ; une couverture retirée de l'album redevient `NULL`), `NULL` = la première photo.
+  Exportée dans `js/data/galerie.js` (clé `cover` = numéro de la photo dans l'album, omise pour la première),
+  relue par `import-repo.mjs` ; champ programmable et comparé dans l'historique. Saisie : étoile sur la photo
+  dans l'album (admin). Sur le site : carte de l'album, « À la une », en-tête de l'album (`js/pages/galerie.js`).
 - **Infos de l'association** (`site_info`, une ligne, migration 008) : e-mail, téléphone, Instagram, siège,
   responsable de publication, hébergeur ; modifiables par les administrateurs seulement (`settings.manage`).
   Exportées dans `js/data/association.js`, lu par `js/data/site.js`. Dans les pages, chaque valeur est un
