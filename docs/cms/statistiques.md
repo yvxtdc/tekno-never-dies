@@ -76,7 +76,9 @@ part n'est affichée plutôt qu'une part fausse.
   <adresse> », pour la soirée liée à l'album (`gallerySlug`, `js/pages/galerie.js`) ; album sans soirée :
   « … · ? » (non attribué). Un enregistrement compte **une fois par soirée**, qu'il s'agisse d'une photo ou
   d'une sélection de 50 (GoatCounter ne transmet pas de quantité). Le moyen utilisé est un clic du site,
-  sans soirée : « Sélection de photos · zip / Photos / Android / photo seule ». Les anciens noms
+  sans soirée : « Sélection de photos · zip / Photos / Android / photo seule ». Le partage d'une photo
+  compte « Partager · <adresse> » (colonne Partage de la soirée, avec le partage de sa fiche) et, pour le
+  site, « Partage · photo de la galerie ». Les anciens noms
   (« Galerie · <titre> », « Galerie · photo enregistrée · <titre> », jusqu'en décembre 2026) sont lus comme
   l'ancien format par titre ci-dessous.
 - **Clics enregistrés avant ce format (« Catégorie · <titre> »).** Rien n'est supprimé. Ils restent

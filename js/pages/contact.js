@@ -1,7 +1,7 @@
 // Formulaire de contact (contact.html). Le site étant statique, les messages partent vers Formspree
 // (adresse dans l'attribut action du formulaire, autorisée par connect-src et form-action de la CSP).
 // Sans JavaScript, le formulaire s'envoie normalement ; avec, il part en arrière-plan.
-import { lang, t } from "../i18n/i18n.js";
+import { lang, t, tr } from "../i18n/i18n.js";
 import { SITE } from "../data/site.js";
 
 const form = document.querySelector("#contact-form");
@@ -11,6 +11,7 @@ const dateField = document.querySelector("#field-date");
 const eventField = document.querySelector("#field-evenement");
 const locationField = document.querySelector("#field-lieu");
 const participantsField = document.querySelector("#field-participants");
+const photoField = document.querySelector("#field-photo");
 
 // Champs supplémentaires selon le type de demande. Un champ masqué est aussi désactivé :
 // sa valeur (même pré-remplie depuis l'adresse) n'est alors pas envoyée.
@@ -23,7 +24,8 @@ function showField(field, visible) {
 function updateFields() {
   const value = type?.value;
   showField(dateField, value === "evenement");
-  showField(eventField, ["evenement", "info-soiree"].includes(value));
+  showField(eventField, ["evenement", "info-soiree", "photo"].includes(value));
+  showField(photoField, value === "photo");
   showField(locationField, ["evenement", "projet"].includes(value));
   showField(participantsField, ["evenement", "projet"].includes(value));
 }
@@ -40,6 +42,12 @@ const locationInput = document.querySelector("#lieu");
 const prefill = (input, value) => { if (value && input) input.value = value.slice(0, input.maxLength > 0 ? input.maxLength : 120); };
 prefill(eventInput, params.get("evenement"));
 prefill(locationInput, params.get("lieu"));
+prefill(document.querySelector("#photo"), params.get("photo"));
+// Lien « Demander son retrait » de la galerie : message de départ (texte du site, jamais celui de l'adresse)
+const message = document.querySelector("#message");
+if (typeParam === "photo" && message && !message.value) {
+  message.value = tr("Bonjour, je suis sur cette photo et je souhaite qu'elle soit retirée de la galerie.");
+}
 updateFields();
 
 // Envoi en arrière-plan : le visiteur reste sur la page et voit le résultat.

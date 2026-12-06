@@ -130,7 +130,7 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
 - **Ordinateur** : dossier Téléchargements ; une sélection de plusieurs photos arrive en un seul `.zip`
   (`js/components/zip.js`, sans compression, un dossier par soirée si la sélection en mélange). Le bouton
   « Fichier .zip » propose aussi ce format sur téléphone.
-- Fichiers nommés `TND-<soirée>-photo-NN.jpg` : le JPEG `full` (jusqu'à 2 800 px, qualité 88, produit par le CMS),
+- Fichiers nommés `TND-<album>-NNN.jpg` (numéro de la photo dans l'album, comme son adresse `#<album>/N`) : le JPEG `full` (jusqu'à 2 800 px, qualité 88, produit par le CMS),
   sinon le WebP affiché. Navigateurs intégrés (Instagram, Facebook…) : message invitant à ouvrir la page dans
   Safari ou Chrome.
 - Sélection : bouton « Sélectionner » d'une soirée, appui long sur une photo (téléphone), ou « Sélectionner » dans
@@ -139,6 +139,14 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
   garder cohérente avec `conditions-utilisation.html` (« Contenus et droits »).
 - Statistiques : « Galerie · <adresse> » et « Photo enregistrée · <adresse> » pour la soirée liée à l'album
   (colonnes du CMS, voir `docs/cms/statistiques.md`).
+- Grille en rangées justifiées (ordre de l'album, aucune photo recadrée ; `--ratio` posé par le script) :
+  « Voir plus » ajoute des rangées en bas sans déplacer les photos déjà affichées.
+- Photo agrandie : adresse propre à chaque photo (`galerie.html#<album>/<numéro>`, lien partageable qui l'ouvre),
+  bouton « retour » qui ferme la photo puis quitte la sélection (historique), photos voisines préchargées, zoom
+  (pincer, double toucher ou double-clic, molette ; pleine qualité au-delà de ×1,3), glisser vers le bas pour
+  fermer, bouton Partager (menu du téléphone, sinon lien copié).
+- Droit à l'image : lien « Demander son retrait » sous chaque photo agrandie → `contact.html?type=photo` prérempli
+  (soirée, lien et fichier de la photo) ; rappel en bas de la galerie.
 
 ## Contact (Formspree)
 

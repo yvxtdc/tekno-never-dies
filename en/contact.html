@@ -153,6 +153,7 @@
             <option value="dj">Submit a set (DJ)</option>
             <option value="proposer-dj">Suggest a DJ</option>
             <option value="rejoindre">Join the association</option>
+            <option value="photo">Photo removal (image rights)</option>
             <option value="general">General enquiry</option>
             <option value="autre">Other</option>
           </select>
@@ -164,6 +165,11 @@
         <div class="field" id="field-evenement" hidden>
           <label for="evenement-nom">Event concerned</label>
           <input type="text" id="evenement-nom" name="evenement" maxlength="120" />
+        </div>
+        <!-- Retrait d'une photo : lien et fichier de la photo, remplis par le lien « Demander son retrait » de la galerie -->
+        <div class="field" id="field-photo" hidden>
+          <label for="photo">Photo concerned</label>
+          <input type="text" id="photo" name="photo" maxlength="300" placeholder="Link to the photo in the gallery" />
         </div>
         <div class="field" id="field-lieu" hidden>
           <label for="lieu">Place or town</label>

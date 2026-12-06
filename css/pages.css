@@ -611,26 +611,41 @@ select option{background:#150d3b;color:#fff}
 
 .btn-line{border-color:rgba(255,255,255,.4)}
 
-/* ---------- 6 bis. Galerie masonry + lightbox ---------- */
+/* ---------- 6 bis. Galerie (rangées justifiées) + lightbox ---------- */
 /* Voile violet des photos de la galerie */
 .gallery-masonry{
   --tint:#4226b6;          /* teinte violette (charte) */
   --tint-opacity:.75;      /* 0 = noir et blanc pur · 1 = violet très marqué */
 }
+/* Rangées de même hauteur, lues de gauche à droite, dans l'ordre de l'album (comme Google Photos ou
+   Flickr). Chaque photo garde son format (aucun recadrage) : sa largeur de base vaut son format
+   (--ratio = largeur / hauteur, posé par js/pages/galerie.js) × la hauteur visée, puis la rangée est
+   étirée pour remplir la largeur. « Voir plus » ajoute des rangées en bas : les photos déjà affichées
+   ne changent ni d'ordre ni de place (les anciennes colonnes CSS se rééquilibraient, réordonnaient
+   les photos et faisaient sauter la page). La dernière rangée n'est pas étirée (::after). */
 .gallery-masonry{
-  column-count:3;
-  column-gap:10px;
+  /* hauteur visée : environ 3 photos en paysage ou 5 en portrait par rangée sur ordinateur */
+  --row-h:clamp(96px,calc(20vw / var(--zoom-units, 1)),250px);
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
 }
 
-@media (max-width:900px){
-  .gallery-masonry{column-count:2}
+.gallery-masonry::after{content:"";flex-grow:999999}
+
+.gallery-masonry > .thumb{flex:1 1 100%}
+
+/* Téléphone : 2 photos en paysage ou 3 en portrait par rangée */
+@media (max-width:640px){
+  .gallery-masonry{--row-h:calc(28vw / var(--zoom-units, 1));gap:6px}
 }
 
 .g-tile{
   position:relative;
   display:block;
-  width:100%;
-  margin:0 0 10px;
+  flex:var(--ratio, .8) 1 calc(var(--ratio, .8) * var(--row-h));
+  min-width:0;
+  margin:0;
   padding:0;
   border:1px solid var(--line);
   border-radius:2px;
@@ -638,13 +653,14 @@ select option{background:#150d3b;color:#fff}
   overflow:hidden;
   isolation:isolate;
   cursor:zoom-in;
-  break-inside:avoid;
   transition:border-color .4s, box-shadow .4s;
 }
 
 .g-tile[hidden]{display:none}
 
 .gallery-more{display:flex;margin:18px auto 0}
+
+.gallery-rights{max-width:62ch;margin:clamp(24px,calc(4vw / var(--zoom-units, 1)),40px) 0 0;color:var(--muted);font-size:.85rem}
 
 .gallery-event__credit{
   margin:-.45em 0 .75em;
@@ -774,13 +790,17 @@ body.is-gallery-selecting{padding-bottom:var(--gallery-selectbar-h, 140px)}
   align-items:center;
   justify-content:center;
   padding:clamp(12px,calc(3vw / var(--zoom-units, 1)),40px);
-  background:rgba(5,4,36,.94);
+  /* --lb-fade : le fond s'éclaircit quand on glisse la photo vers le bas pour fermer */
+  background:rgba(5,4,36,calc(.94 * var(--lb-fade, 1)));
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  overflow:hidden;
+  /* Gestes gérés par js/pages/galerie.js (pincer, double toucher, glisser) : pas de zoom de la page */
+  touch-action:none;
 }
 
 .lightbox[hidden]{display:none}
 
-.lb-fig{margin:0;max-width:min(1400px,100%);display:flex;flex-direction:column;align-items:center;gap:12px}
+.lb-fig{position:relative;margin:0;max-width:min(1400px,100%);display:flex;flex-direction:column;align-items:center;gap:12px}
 
 .lb-img{
   display:block;
@@ -793,6 +813,8 @@ body.is-gallery-selecting{padding-bottom:var(--gallery-selectbar-h, 140px)}
 }
 
 .lb-cap{
+  position:relative;
+  z-index:2;               /* au-dessus d'une photo zoomée */
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -828,6 +850,42 @@ body.is-gallery-selecting{padding-bottom:var(--gallery-selectbar-h, 140px)}
 
 .lb-dl[aria-busy]{opacity:.7;cursor:progress}
 
+/* Zoom (double-clic / double toucher, pincer, molette) et déplacement de la photo */
+.lb-img{transform-origin:center;cursor:zoom-in;-webkit-user-select:none;user-select:none;transition:opacity .2s}
+.lb-img.is-zoomed{cursor:grab}
+.lb-img.is-zoomed:active{cursor:grabbing}
+.lb-img.is-animating{transition:transform .25s cubic-bezier(.22,1,.36,1), opacity .2s}
+.lightbox.is-zoomed .lb-cap{background:rgba(5,4,36,.82);box-shadow:0 0 0 10px rgba(5,4,36,.82)}
+
+/* Chargement : la photo précédente s'estompe, un anneau apparaît si l'attente dure */
+.lightbox.is-loading .lb-img{opacity:.45}
+.lb-spinner{
+  position:absolute;top:40%;left:50%;width:38px;height:38px;margin:-19px 0 0 -19px;
+  border:3px solid rgba(255,255,255,.18);border-top-color:var(--lav);border-radius:50%;
+  opacity:0;pointer-events:none;
+}
+.lightbox.is-loading .lb-spinner{animation:home-next-spin .8s linear infinite, lb-spinner-in .2s .3s forwards}
+@keyframes lb-spinner-in{to{opacity:1}}
+
+/* Partager : bouton carré (icône), « Lien copié » en bulle au-dessus */
+.lb-share{
+  position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;
+  border:1px solid var(--line);background:none;color:#fff;cursor:pointer;transition:border-color .25s;
+}
+.lb-share svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lb-share:hover,
+.lb-share:focus-visible{border-color:var(--lav)}
+.lb-share__done{
+  position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  padding:.45em .8em;border-radius:6px;background:var(--lav);color:#fff;white-space:nowrap;
+  font-size:.7rem;letter-spacing:.08em;
+}
+.lb-share__done[hidden]{display:none}
+
+/* Demander le retrait d'une photo (droit à l'image) : lien discret après la mention d'usage */
+.lb-report{color:inherit;text-underline-offset:3px}
+.lb-report:hover{color:#fff}
+
 /* « Sélectionner » à côté d'« Enregistrer » : coche la photo agrandie (mode sélection) */
 .lb-actions{display:flex;flex-wrap:wrap;gap:8px}
 .lb-select{
@@ -848,6 +906,7 @@ body.is-gallery-selecting{padding-bottom:var(--gallery-selectbar-h, 140px)}
 
 .lb-btn{
   position:absolute;
+  z-index:3;               /* au-dessus d'une photo zoomée */
   width:48px;
   height:48px;
   display:grid;
@@ -885,9 +944,19 @@ body.is-gallery-selecting{padding-bottom:var(--gallery-selectbar-h, 140px)}
   .lb-img{max-height:calc(calc(100dvh / var(--zoom-units, 1)) - 300px)}
 }
 
+/* Très petits écrans (320-380 px) : Sélectionner, Partager et Enregistrer sur une seule ligne */
+@media (max-width:380px){
+  .lb-select,
+  .lb-dl{padding:.7em .85em;letter-spacing:.08em}
+}
+
 @media (prefers-reduced-motion:reduce){
   .g-tile img,
   .g-tile::after{transition:none}
+
+  .lb-img.is-animating{transition:none}
+
+  .lightbox.is-loading .lb-spinner{animation:lb-spinner-in .2s .3s forwards}
 }
 
 .agenda-hint{margin:-.6em 0 1.4em;color:var(--muted);font-size:.92rem;max-width:52ch}
