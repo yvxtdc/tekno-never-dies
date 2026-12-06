@@ -51,7 +51,7 @@ Droits : programmer, déplacer, annuler, résoudre = permission `content.publish
 | Lieu | nom, libellé, adresse, ville, coordonnées, plan, description, accès, site, capacité, archivage |
 | Membre de l'équipe | nom, rôle, photo, missions, détails, présentation, mise en page de la carte, **affichage sur le site** |
 | Question (FAQ) | question, réponse, catégorie, « à faire valider », **affichage sur le site** |
-| Album photo | titre, date, **photos et leur ordre**, **publication sur la page Galerie** |
+| Album photo | titre, date, **photos et leur ordre**, **photo de couverture**, **publication sur la page Galerie** |
 | Étape « Notre histoire » | date, précision, titre, texte, illustration, photo, **affichage sur la page L'association** |
 | Infos de l'association | e-mail, téléphone, Instagram, siège, responsable de publication, hébergeur (administrateurs) |
 

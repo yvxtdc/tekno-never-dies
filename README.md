@@ -116,6 +116,23 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
 | `traductions` | Liste les textes des pages HTML sans traduction allemande ou anglaise (le nombre apparaît aussi dans `validate`). |
 | `artistes` | Convertit les photos de `import/artistes/` (carrés WebP) et met à jour `js/data/artistes-photos.js`. |
 
+## Galerie : la page
+
+`galerie.html` + `js/pages/galerie.js` + `css/components/galerie.css` (grille de photos, agrandissement et
+sélection : `css/pages.css`, « 6 bis »). Deux vues sur la même page, choisies par l'adresse :
+
+- **Accueil** (`galerie.html`, toute ancre qui n'est pas un album, ex. `#albums`) : couverture (titre en bandeau,
+  collage de photos des derniers albums, nombre d'albums, de photos et de photographes), « À la une » (le dernier
+  album, avec une bande de photos qui ouvrent chacune sa photo), puis tous les albums en cartes, filtrables par
+  année quand il y en a plusieurs.
+- **Album** (`galerie.html#<album>`, adresse de l'album dans le CMS) : en-tête sur la couverture (n°, date, lieu,
+  photographes, « Voir la soirée », « Sélectionner »), les photos, les autres albums. « Retour » ou « Tous les
+  albums » ramène à l'accueil, sur la carte de l'album. Les liens existants (`#<album>`, `#<album>/<n>`) restent
+  valables.
+- Données : `js/data/galerie.js` (CMS). Date et lieu viennent de la soirée liée (son `gallerySlug`) ; sans
+  soirée, l'année seule. Couverture : photo choisie dans le CMS (`cover`), sinon la première. Photographes :
+  crédits des photos dans la médiathèque. Instagram du photographe : pas encore de champ dans le CMS.
+
 ## Galerie : enregistrer les photos
 
 `js/pages/galerie.js` (en tête du bloc « Enregistrer les photos ») choisit le chemin selon l'appareil, pour une photo
@@ -133,7 +150,7 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
 - Fichiers nommés `TND-<album>-NNN.jpg` (numéro de la photo dans l'album, comme son adresse `#<album>/N`) : le JPEG `full` (jusqu'à 2 800 px, qualité 88, produit par le CMS),
   sinon le WebP affiché. Navigateurs intégrés (Instagram, Facebook…) : message invitant à ouvrir la page dans
   Safari ou Chrome.
-- Sélection : bouton « Sélectionner » d'une soirée, appui long sur une photo (téléphone), ou « Sélectionner » dans
+- Sélection : bouton « Sélectionner » d'un album, appui long sur une photo (téléphone), ou « Sélectionner » dans
   la photo agrandie ; Maj + clic coche une plage sur ordinateur.
 - Mention « Photos pour un usage personnel » + lien vers les conditions d'utilisation (fonction `terms()`) : à
   garder cohérente avec `conditions-utilisation.html` (« Contenus et droits »).
@@ -146,7 +163,7 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
   (pincer, double toucher ou double-clic, molette ; pleine qualité au-delà de ×1,3), glisser vers le bas pour
   fermer, bouton Partager (menu du téléphone, sinon lien copié).
 - Droit à l'image : lien « Demander son retrait » sous chaque photo agrandie → `contact.html?type=photo` prérempli
-  (soirée, lien et fichier de la photo) ; rappel en bas de la galerie.
+  (soirée, lien et fichier de la photo) ; rappel en bas de la page.
 
 ## Contact (Formspree)
 

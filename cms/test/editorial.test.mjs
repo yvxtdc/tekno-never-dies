@@ -84,6 +84,26 @@ describe("FAQ, équipe, galerie et traductions", () => {
     assert.equal(refused.status, 409, "photo d'album protégée");
   });
 
+  test("galerie : photo de couverture, toujours une photo de l'album", async () => {
+    const photo = async (r) => (await editor.upload("/api/media", await testImage({ color: { r, g: 30, b: 90 } }), `cv-${r}.png`)).data.media.id;
+    const [a, b, c] = [await photo(11), await photo(12), await photo(13)];
+    const album = (await editor.post("/api/albums", { title: "Album couverture", date: "2026-01-10", photoIds: [a, b], coverMediaId: b })).data;
+    assert.equal(album.coverMediaId, b, "couverture choisie à la création");
+    assert.equal((await editor.get("/api/albums")).data.find((x) => x.id === album.id).coverUrl, `/api/media/${b}/thumb`, "carte de l'admin : la couverture choisie");
+    // Absente du formulaire : inchangée ; une photo hors de l'album : ignorée (null = la première)
+    const kept = (await editor.put(`/api/albums/${album.id}`, { title: "Album couverture", date: "2026-01-10", version: album.version })).data;
+    assert.equal(kept.coverMediaId, b);
+    const outside = (await editor.put(`/api/albums/${album.id}`, { title: "Album couverture", date: "2026-01-10", coverMediaId: c, version: kept.version })).data;
+    assert.equal(outside.coverMediaId, null, "photo hors de l'album : pas de couverture");
+    const back = (await editor.put(`/api/albums/${album.id}`, { title: "Album couverture", date: "2026-01-10", coverMediaId: b, version: outside.version })).data;
+    assert.equal(back.coverMediaId, b);
+    // Couverture retirée de l'album : la première photo redevient la couverture
+    const removed = (await editor.put(`/api/albums/${album.id}`, { title: "Album couverture", date: "2026-01-10", photoIds: [a, c], version: back.version })).data;
+    assert.equal(removed.coverMediaId, null);
+    const bad = await editor.put(`/api/albums/${album.id}`, { title: "Album couverture", date: "2026-01-10", coverMediaId: "x", version: removed.version });
+    assert.equal(bad.status, 422);
+  });
+
   test("traductions : textes des contenus listés, enregistrés, effacés", async () => {
     await editor.post("/api/faq", { question: "Peut-on venir en train ?", answer: "Oui.", category: "Événements" });
     const list = (await editor.get("/api/translations?missing=de")).data;

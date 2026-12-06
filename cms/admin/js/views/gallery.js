@@ -65,9 +65,9 @@ export async function albumView(ctx, main) {
   // État prévu : champs et photos de cette date (les images affichées viennent de la médiathèque).
   const shown = predicted ? predicted.entity : album;
   document.title = `${album.title} — Galerie — Administration TND`;
-  const m = { version: album.version, title: shown.title, slug: shown.slug, date: shown.date, published: shown.published, photoIds: [...shown.photoIds] };
+  const m = { version: album.version, title: shown.title, slug: shown.slug, date: shown.date, published: shown.published, photoIds: [...shown.photoIds], coverMediaId: shown.coverMediaId ?? null };
   const mediaById = new Map([...album.photos, ...(predicted?.entity.photos || [])].map((p) => [p.media.id, p.media]));
-  const toPayload = (x) => ({ version: x.version, title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: x.photoIds });
+  const toPayload = (x) => ({ version: x.version, title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: x.photoIds, coverMediaId: x.coverMediaId });
   const path = `/admin/gallery/${id}`;
   let sched = null;
   /**
@@ -117,6 +117,8 @@ export async function albumView(ctx, main) {
   /** Photos modifiées dans le formulaire : enregistrées (ou programmées) avec le reste de l'album. */
   const setPhotos = (ids, message) => {
     m.photoIds = ids;
+    // Couverture retirée de l'album : la première photo redevient la couverture (le serveur fait de même).
+    if (!ids.includes(m.coverMediaId)) m.coverMediaId = null;
     ed.touch();
     renderGrid();
     if (message) toast(message);
@@ -127,11 +129,23 @@ export async function albumView(ctx, main) {
     if (!m.photoIds.length) return grid.append(emptyState("Album vide", "Importez des photos ou choisissez-les dans la médiathèque."));
     const list = h("ul", { class: "photo-grid", style: { listStyle: "none", padding: 0, margin: 0 } });
     const photos = m.photoIds.map((mid) => mediaById.get(mid) || { id: mid, thumbUrl: `/api/media/${mid}/thumb`, alt: "" });
+    // Couverture (page Galerie : carte de l'album, « À la une », en-tête) : la photo choisie, sinon la première.
+    const coverId = m.photoIds.includes(m.coverMediaId) ? m.coverMediaId : m.photoIds[0];
     photos.forEach((p, i) => {
       const move = (to) => { const n = [...m.photoIds]; [n[to], n[i]] = [n[i], n[to]]; setPhotos(n); };
-      const li = h("li", { class: "photo-tile", draggable: "true" },
+      const isCover = p.id === coverId;
+      const setCover = () => {
+        // La première photo est la couverture par défaut : la choisir revient à ne rien choisir.
+        m.coverMediaId = i === 0 ? null : p.id;
+        ed.touch();
+        renderGrid();
+        toast("Photo de couverture choisie : enregistrez (ou programmez) l'album.");
+      };
+      const li = h("li", { class: `photo-tile${isCover ? " is-cover" : ""}`, draggable: "true" },
         h("img", { src: p.thumbUrl, alt: p.alt || `Photo ${i + 1}`, loading: "lazy" }),
+        isCover ? h("span", { class: "photo-tile__badge" }, icon("star"), m.coverMediaId ? "Couverture" : "Couverture (1re photo)") : null,
         h("div", { class: "photo-tile__tools" },
+          h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Utiliser la photo ${i + 1} comme couverture de l'album`, "aria-pressed": String(isCover), title: "Couverture de l'album", disabled: isCover, onclick: setCover }, icon("star")),
           h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Avancer la photo ${i + 1}`, disabled: i === 0, onclick: () => move(i - 1) }, icon("up")),
           h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Retirer la photo ${i + 1} de l'album`, onclick: () => setPhotos(m.photoIds.filter((_, j) => j !== i), "Photo retirée (elle reste dans la médiathèque). Enregistrez l'album.") }, icon("trash")),
           h("button", { type: "button", class: "btn btn--icon btn--sm", "aria-label": `Reculer la photo ${i + 1}`, disabled: i === photos.length - 1, onclick: () => move(i + 1) }, icon("down"))));
@@ -151,7 +165,7 @@ export async function albumView(ctx, main) {
       });
       list.append(li);
     });
-    grid.append(h("p", { class: "small muted" }, `${photos.length} photo(s). Glissez les photos pour changer l'ordre (ou utilisez les flèches).`), list);
+    grid.append(h("p", { class: "small muted" }, `${photos.length} photo(s). Glissez les photos pour changer l'ordre (ou utilisez les flèches). L'étoile choisit la photo de couverture (carte de l'album sur la page Galerie) ; sans choix, c'est la première.`), list);
   };
   const addPhotos = (media) => {
     for (const x of media) mediaById.set(x.id, x);

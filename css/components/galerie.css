@@ -1,0 +1,685 @@
+/* =====================================================================
+   Page Galerie (galerie.html, js/pages/galerie.js)
+   Deux vues sur la même page :
+   - l'accueil (.ga-home), composé comme les archives d'un magazine : 01 couverture (titre en bandeau,
+     collage de tirages, chiffres), 02 « À la une » (le dernier album), 03 tous les albums par année ;
+   - un album (galerie.html#<album>, .ga-album dans #gallery-root) : en-tête sur la couverture floutée
+     (date, lieu, photographes, « Voir la soirée »), les photos en rangées, les autres albums.
+   Même famille que la page Artistes (css/components/artistes.css) : noir violacé, chapitres numérotés,
+   tirages bordés de papier, tampon rond. Couleurs et polices : variables de css/style.css.
+   Les photos en rangées, l'agrandissement et la sélection restent dans css/pages.css (« 6 bis »).
+   Animations seulement sous .ga-anim (posée par le script si le visiteur accepte les animations).
+   ===================================================================== */
+
+.ga{
+  --ga-black:#06041a;
+  --ga-paper:#f4f0ff;
+  --ga-lav-2:#c1b1ff;
+  --ga-ease:cubic-bezier(.7,0,.2,1);
+  --ga-grain:url("../../assets/img/roster/grain.svg")
+}
+
+/* Un seul noir violacé (comme la page Artistes) ; le pied de page continue la même surface */
+main.ga{background:#07051a}
+main.ga ~ .site-footer{margin-top:0;background:#07051a;border-top-color:rgba(149,106,255,.14)}
+
+.ga-wrap{
+  width:100%;
+  max-width:1360px;
+  margin-inline:auto;
+  padding-inline:var(--pad)
+}
+
+.ga-home[hidden],
+.ga-album[hidden],
+.ga-feature[hidden],
+.ga-filters[hidden]{display:none}
+
+/* Numéro de chapitre (01, 02, 03) et petits titres */
+.ga-chap{
+  display:inline-block;
+  margin-right:.35em;
+  padding:.18em .45em .12em;
+  border:1.5px solid currentColor;
+  font-family:var(--text);
+  font-size:.7rem;
+  font-weight:700;
+  letter-spacing:.12em;
+  line-height:1;
+  vertical-align:middle
+}
+.ga-kicker{
+  margin:0 0 18px;
+  color:var(--pink-text);
+  font-size:.72rem;
+  font-weight:700;
+  letter-spacing:.24em;
+  text-transform:uppercase
+}
+
+/* ---------- 01. Couverture ---------- */
+.ga-cover{
+  position:relative;
+  isolation:isolate;
+  container-type:inline-size;
+  padding:clamp(104px,calc(15vh / var(--zoom-units, 1)),150px) 0 clamp(56px,calc(7vw / var(--zoom-units, 1)),104px);
+  background:
+    radial-gradient(ellipse 55% 45% at 80% 35%,rgba(182,38,154,.16),transparent 70%),
+    radial-gradient(ellipse 45% 40% at 15% 85%,rgba(38,154,182,.12),transparent 70%),
+    linear-gradient(180deg,var(--ga-black) 0,var(--ga-black) 78%,transparent 100%);
+  overflow:hidden
+}
+.ga-cover::after{ /* grain d'impression, estompé en bas */
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:var(--ga-grain);
+  opacity:.07;
+  -webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);
+  mask-image:linear-gradient(180deg,#000 70%,transparent);
+  pointer-events:none
+}
+.ga-cover__grid{
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  column-gap:clamp(12px,calc(2vw / var(--zoom-units, 1)),28px);
+  align-items:start
+}
+.ga-cover__kicker{grid-column:1/-1;grid-row:1}
+
+/* Le titre en bandeau : taillé pour remplir la largeur (« GALERIE », « GALLERY »), jamais plus */
+.ga-cover__title{
+  grid-column:1/-1;
+  grid-row:2;
+  position:relative;
+  z-index:2;
+  margin:0 0 0 -.04em;
+  color:#fff;
+  font-family:var(--display);
+  font-weight:400;
+  font-size:clamp(3.2rem,calc(17vw / var(--zoom-units, 1)),16rem);
+  font-size:min(calc((min(100cqw,1360px) - 2 * var(--pad)) / 5.4),16rem);
+  line-height:.8;
+  letter-spacing:-.035em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  mix-blend-mode:normal
+}
+
+.ga-cover__lines{
+  grid-column:1/7;
+  grid-row:3;
+  padding-top:clamp(28px,calc(4vw / var(--zoom-units, 1)),56px)
+}
+.ga-cover__tagline{
+  margin:0 0 .5em;
+  font-family:var(--display);
+  font-size:clamp(2rem,calc(4.3vw / var(--zoom-units, 1)),3.9rem);
+  line-height:.92;
+  letter-spacing:-.02em;
+  text-transform:uppercase
+}
+.ga-cover__tagline span{display:block}
+.ga-cover__tagline span + span{color:var(--pink-text)}
+.ga-cover__lede{max-width:40ch;margin:0 0 clamp(26px,calc(3.4vw / var(--zoom-units, 1)),40px);color:var(--muted);font-size:1.05rem}
+
+/* Les chiffres de la galerie, comme l'ours d'un magazine */
+.ga-stats{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0;
+  margin:0;
+  padding:0;
+  list-style:none;
+  border-top:1px solid rgba(255,255,255,.2)
+}
+.ga-stats li{
+  display:grid;
+  gap:4px;
+  flex:1 1 0;
+  min-width:6.5em;
+  padding:14px 16px 0 0
+}
+.ga-stats li + li{padding-left:16px;border-left:1px solid rgba(255,255,255,.12)}
+.ga-stats b{
+  font-family:var(--display);
+  font-weight:400;
+  font-size:clamp(1.9rem,calc(3.2vw / var(--zoom-units, 1)),2.9rem);
+  line-height:1;
+  background-image:var(--gradient-title);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent
+}
+.ga-stats span{color:var(--ga-lav-2);font-size:.7rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+
+/* Collage : trois tirages bordés de papier, inclinés, qui passent sous le titre */
+.ga-collage{
+  grid-column:7/13;
+  grid-row:2/4;
+  position:relative;
+  z-index:1;
+  aspect-ratio:1/.9;
+  /* le collage commence à mi-hauteur des lettres : le titre passe devant */
+  margin-top:min(calc((min(100cqw,1360px) - 2 * var(--pad)) / 5.4 * .45),7.2rem)
+}
+.ga-print{
+  position:absolute;
+  margin:0;
+  padding:clamp(5px,calc(.55vw / var(--zoom-units, 1)),8px);
+  background:var(--ga-paper);
+  box-shadow:0 26px 60px rgba(0,0,0,.6)
+}
+.ga-print img{display:block;width:100%;height:auto;object-fit:cover}
+.ga-print--1{left:6%;top:16%;width:70%;z-index:2;transform:rotate(-2.5deg)}
+.ga-print--1 img{aspect-ratio:4/3}
+.ga-print--2{right:0;top:0;width:38%;z-index:1;transform:rotate(5deg)}
+.ga-print--2 img{aspect-ratio:4/5}
+.ga-print--3{left:-2%;bottom:0;width:40%;z-index:3;transform:rotate(-7deg)}
+.ga-print--3 img{aspect-ratio:1}
+/* repères de coupe autour du grand tirage */
+.ga-print--1::before{
+  content:"";
+  position:absolute;
+  inset:-12px;
+  pointer-events:none;
+  background:
+    linear-gradient(var(--ga-lav-2),var(--ga-lav-2)) 0 0/14px 1px,
+    linear-gradient(var(--ga-lav-2),var(--ga-lav-2)) 0 0/1px 14px,
+    linear-gradient(var(--ga-lav-2),var(--ga-lav-2)) 100% 0/14px 1px,
+    linear-gradient(var(--ga-lav-2),var(--ga-lav-2)) 100% 0/1px 14px,
+    linear-gradient(var(--ga-lav-2),var(--ga-lav-2)) 0 100%/14px 1px,
+    linear-gradient(var(--ga-lav-2),var(--ga-lav-2)) 0 100%/1px 14px,
+    linear-gradient(var(--ga-lav-2),var(--ga-lav-2)) 100% 100%/14px 1px,
+    linear-gradient(var(--ga-lav-2),var(--ga-lav-2)) 100% 100%/1px 14px;
+  background-repeat:no-repeat;
+  opacity:.6
+}
+
+/* Tampon rond : texte en cercle autour d'une étoile TND (même dessin que la page Artistes) */
+.ga-stamp{
+  position:absolute;
+  right:calc(var(--pad) + 1%);
+  bottom:clamp(-20px,calc(-1.5vw / var(--zoom-units, 1)),-8px);
+  z-index:4;
+  width:clamp(84px,calc(8vw / var(--zoom-units, 1)),124px);
+  overflow:visible
+}
+.ga-stamp__disc{fill:rgba(6,4,26,.6);stroke:rgba(193,177,255,.7);stroke-width:1.5}
+.ga-stamp__inner{fill:none;stroke:rgba(193,177,255,.35);stroke-width:1;stroke-dasharray:2 5}
+.ga-stamp__text{fill:var(--ga-lav-2);font-family:var(--text);font-size:15px;font-weight:600;letter-spacing:.1em}
+.ga-stamp__star{fill:var(--pink);transform:scale(.58);transform-box:fill-box;transform-origin:center}
+
+/* ---------- 02. À la une ---------- */
+.ga-feature{padding:clamp(24px,calc(3vw / var(--zoom-units, 1)),40px) 0 clamp(56px,calc(7vw / var(--zoom-units, 1)),104px)}
+.ga-feature__card{
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  column-gap:clamp(16px,calc(3vw / var(--zoom-units, 1)),44px);
+  align-items:center
+}
+.ga-feature__media{
+  grid-column:1/8;
+  position:relative;
+  display:block;
+  overflow:hidden;
+  border:1px solid var(--line);
+  background:var(--card)
+}
+.ga-feature__media img{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:3/2;
+  object-fit:cover;
+  transition:transform 1.2s cubic-bezier(.22,1,.36,1)
+}
+.ga-feature__media::after{ /* voile bas : le numéro reste lisible */
+  content:"";
+  position:absolute;
+  inset:auto 0 0;
+  height:45%;
+  background:linear-gradient(transparent,rgba(6,4,26,.75));
+  pointer-events:none
+}
+.ga-feature__no{
+  position:absolute;
+  left:clamp(14px,calc(2vw / var(--zoom-units, 1)),28px);
+  bottom:clamp(8px,calc(1.2vw / var(--zoom-units, 1)),18px);
+  z-index:1;
+  color:transparent;
+  -webkit-text-stroke:1.5px rgba(255,255,255,.9);
+  font-family:var(--display);
+  font-size:clamp(3rem,calc(7vw / var(--zoom-units, 1)),6.4rem);
+  line-height:.8;
+  letter-spacing:-.03em
+}
+.ga-feature__body{grid-column:8/13;min-width:0}
+.ga-feature__kicker{margin:0 0 10px;color:var(--ga-lav-2);font-size:.7rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+.ga-feature__title{
+  margin:0 0 22px;
+  font-family:var(--display);
+  font-weight:400;
+  font-size:clamp(2.3rem,calc(4.6vw / var(--zoom-units, 1)),4.4rem);
+  line-height:.88;
+  letter-spacing:-.03em;
+  text-transform:uppercase;
+  overflow-wrap:anywhere
+}
+.ga-feature__title a{
+  background-image:var(--gradient-title);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  text-decoration:none
+}
+.ga-feature__title a:focus-visible{outline:2px solid var(--lav);outline-offset:4px}
+
+/* Informations (à la une et en-tête d'un album) */
+.ga-meta{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px 20px;
+  margin:0 0 24px;
+  padding:16px 0 0;
+  border-top:1px solid rgba(255,255,255,.2)
+}
+.ga-meta div{min-width:0}
+.ga-meta dt{margin:0 0 3px;color:var(--ga-lav-2);font-size:.66rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.ga-meta dd{margin:0;color:#fff;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+
+/* Bande de film : quelques photos de l'album, chacune ouvre sa photo */
+.ga-strip{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  margin:0 0 26px;
+  padding:14px 8px;
+  list-style:none;
+  background:
+    radial-gradient(circle,rgba(255,255,255,.22) 0 2px,transparent 2.6px) 0 3px/14px 8px repeat-x,
+    radial-gradient(circle,rgba(255,255,255,.22) 0 2px,transparent 2.6px) 0 calc(100% - 3px)/14px 8px repeat-x,
+    #000
+}
+.ga-strip a{display:block;overflow:hidden;border-radius:1px}
+.ga-strip img{
+  display:block;
+  width:100%;
+  aspect-ratio:1;
+  object-fit:cover;
+  filter:grayscale(1) contrast(1.05);
+  transition:filter .5s ease,transform .6s cubic-bezier(.22,1,.36,1)
+}
+.ga-strip a:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.ga-strip a:focus-visible img{filter:none}
+.ga-feature__actions{display:flex;flex-wrap:wrap;gap:10px}
+.ga-feature__actions .btn{margin:0;min-height:44px}
+
+@media (hover:hover) and (pointer:fine){
+  .ga-feature__card:hover .ga-feature__media img{transform:scale(1.035)}
+  .ga-strip a:hover img{filter:none;transform:scale(1.08)}
+}
+
+/* ---------- 03. Tous les albums ---------- */
+.ga-archive{
+  position:relative;
+  isolation:isolate;
+  padding:clamp(40px,calc(5vw / var(--zoom-units, 1)),72px) 0 clamp(28px,calc(3vw / var(--zoom-units, 1)),44px);
+  scroll-margin-top:80px
+}
+.ga-archive::before{ /* trame d'impression (points fins), comme le roster */
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:radial-gradient(circle,rgba(193,177,255,.055) 0 .8px,transparent 1.2px) 0 0/7px 7px;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 160px,#000 calc(100% - 160px),transparent);
+  mask-image:linear-gradient(180deg,transparent,#000 160px,#000 calc(100% - 160px),transparent);
+  pointer-events:none
+}
+.ga-archive__head{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:clamp(20px,calc(4vw / var(--zoom-units, 1)),56px);
+  row-gap:14px;
+  align-items:end;
+  margin-bottom:clamp(32px,calc(4vw / var(--zoom-units, 1)),56px)
+}
+.ga-archive__title{grid-column:1/-1}
+.ga-archive__title{
+  margin:0;
+  color:#fff;
+  font-size:clamp(2.2rem,calc(5vw / var(--zoom-units, 1)),4.2rem);
+  line-height:.9;
+  letter-spacing:-.03em
+}
+.ga-archive__title .ga-chap{color:var(--ga-lav-2);vertical-align:.45em}
+.ga-archive__text{max-width:40ch;margin:0;color:var(--muted);font-size:.98rem}
+.ga-empty{color:var(--muted)}
+
+/* Filtre par année : des onglets sobres */
+.ga-filters{display:flex;flex-wrap:wrap;gap:8px}
+.ga-filter{
+  min-height:44px;
+  padding:0 18px;
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:999px;
+  background:none;
+  color:#fff;
+  font:700 .78rem/1 var(--text);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:background .25s ease,color .25s ease,border-color .25s ease
+}
+.ga-filter[aria-pressed="true"]{background:#fff;border-color:#fff;color:#07051a}
+.ga-filter:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+@media (hover:hover) and (pointer:fine){
+  .ga-filter[aria-pressed="false"]:hover{border-color:var(--lav);color:var(--ga-lav-2)}
+}
+
+.ga-cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));
+  gap:clamp(20px,calc(2.4vw / var(--zoom-units, 1)),34px)
+}
+/* Tous les albums : de grands tirages, deux par rangée sur ordinateur */
+.ga-cards--archive{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+.ga-card[hidden]{display:none}
+
+/* Carte d'un album : un tirage (la couverture), sa bande de film, la légende */
+.ga-card{min-width:0}
+.ga-card__link{
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  padding:10px 10px 20px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.025);
+  color:#fff;
+  text-decoration:none;
+  transition:border-color .4s ease,box-shadow .4s ease,transform .5s cubic-bezier(.22,1,.36,1)
+}
+.ga-card__media{
+  position:relative;
+  display:block;
+  overflow:hidden;
+  isolation:isolate;
+  background:var(--card)
+}
+.ga-card__media img{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:4/3;
+  object-fit:cover;
+  filter:grayscale(1) contrast(1.05);
+  transform:scale(1.001);
+  transition:filter .6s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)
+}
+.ga-card__media::after{ /* voile violet, comme les photos de la galerie */
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--violet);
+  mix-blend-mode:color;
+  opacity:.6;
+  transition:opacity .6s cubic-bezier(.22,1,.36,1);
+  pointer-events:none
+}
+/* l'année, en grand au trait, posée sur le bas du tirage */
+.ga-card__year{
+  position:absolute;
+  left:14px;
+  bottom:8px;
+  z-index:1;
+  color:transparent;
+  -webkit-text-stroke:1.5px rgba(255,255,255,.92);
+  font-family:var(--display);
+  font-size:clamp(2.6rem,calc(5vw / var(--zoom-units, 1)),4.6rem);
+  line-height:.8;
+  letter-spacing:-.04em;
+  pointer-events:none
+}
+.ga-card__media::before{ /* voile bas : l'année reste lisible */
+  content:"";
+  position:absolute;
+  inset:auto 0 0;
+  z-index:1;
+  height:45%;
+  background:linear-gradient(transparent,rgba(6,4,26,.7));
+  pointer-events:none
+}
+.ga-card__count{
+  position:absolute;
+  top:10px;
+  right:10px;
+  z-index:1;
+  padding:5px 10px;
+  border:1px solid rgba(193,177,255,.6);
+  background:rgba(6,4,26,.78);
+  color:#fff;
+  font-size:.66rem;
+  font-weight:700;
+  letter-spacing:.16em;
+  text-transform:uppercase
+}
+.ga-card__strip{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:4px;
+  margin-top:4px;
+  padding:11px 6px;
+  background:
+    radial-gradient(circle,rgba(255,255,255,.2) 0 1.6px,transparent 2.2px) 0 2px/11px 7px repeat-x,
+    radial-gradient(circle,rgba(255,255,255,.2) 0 1.6px,transparent 2.2px) 0 calc(100% - 2px)/11px 7px repeat-x,
+    #000
+}
+.ga-card__strip img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;filter:grayscale(1);opacity:.85}
+.ga-card__body{display:grid;gap:6px;padding:16px 6px 0}
+.ga-card__no{color:var(--lav);font-size:.7rem;font-weight:700;letter-spacing:.2em}
+.ga-card__title{
+  margin:0;
+  font-family:var(--display);
+  font-weight:400;
+  font-size:clamp(1.5rem,calc(2.2vw / var(--zoom-units, 1)),2.1rem);
+  line-height:.95;
+  letter-spacing:-.02em;
+  text-transform:uppercase;
+  overflow-wrap:anywhere
+}
+.ga-card__meta{color:var(--muted);font-size:.9rem;font-weight:600}
+.ga-card__credit{color:rgba(255,255,255,.6);font-size:.76rem}
+.ga-card__cta{
+  margin-top:8px;
+  color:var(--pink-text);
+  font-size:.72rem;
+  font-weight:700;
+  letter-spacing:.2em;
+  text-transform:uppercase
+}
+.ga-card__cta span{display:inline-block;transition:transform .4s var(--ga-ease)}
+
+/* Carte allumée : survol (souris), focus clavier ; sur écran tactile, les couvertures sont en couleur */
+.ga-card__link:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+.ga-card__link:focus-visible,
+.ga-card__link.is-active{border-color:var(--lav);box-shadow:var(--glow-lav)}
+.ga-card__link:focus-visible .ga-card__media img{filter:none;transform:scale(1.05)}
+.ga-card__link:focus-visible .ga-card__media::after{opacity:0}
+.ga-card__link:focus-visible .ga-card__cta span{transform:translateX(6px)}
+@media (hover:hover) and (pointer:fine){
+  .ga-card__link:hover{border-color:var(--lav);box-shadow:var(--glow-lav);transform:translateY(-4px)}
+  .ga-card__link:hover .ga-card__media img{filter:none;transform:scale(1.05)}
+  .ga-card__link:hover .ga-card__media::after{opacity:0}
+  .ga-card__link:hover .ga-card__strip img{filter:none;opacity:1}
+  .ga-card__link:hover .ga-card__cta span{transform:translateX(6px)}
+}
+@media not ((hover:hover) and (pointer:fine)){
+  .ga-card__media img{filter:none}
+  .ga-card__media::after{opacity:.12}
+}
+
+/* ---------- Un album ---------- */
+.ga-album{scroll-margin-top:0}
+.ga-album__head{
+  position:relative;
+  isolation:isolate;
+  padding:clamp(108px,calc(15vh / var(--zoom-units, 1)),160px) 0 clamp(34px,calc(4.5vw / var(--zoom-units, 1)),60px);
+  overflow:hidden
+}
+/* La couverture de l'album, floutée et assombrie, en fond de l'en-tête */
+.ga-album__bg{position:absolute;inset:0;z-index:-1}
+.ga-album__bg img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  filter:blur(30px) saturate(1.3) brightness(.68);
+  transform:scale(1.25)
+}
+.ga-album__bg::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(180deg,rgba(7,5,26,.55) 0,rgba(7,5,26,.35) 45%,#07051a 100%),
+    radial-gradient(circle,rgba(193,177,255,.06) 0 .8px,transparent 1.2px) 0 0/7px 7px
+}
+.ga-back{
+  display:inline-flex;
+  align-items:center;
+  gap:.4em;
+  min-height:44px;
+  margin-bottom:10px;
+  color:var(--muted);
+  font-size:.86rem;
+  font-weight:600;
+  text-decoration:none
+}
+.ga-back:hover,
+.ga-back:focus-visible{color:#fff}
+.ga-album .ga-kicker .ga-chap{color:var(--ga-lav-2)}
+.ga-album__title{
+  margin:0 0 clamp(22px,calc(3vw / var(--zoom-units, 1)),36px) -.03em;
+  color:#fff;
+  font-family:var(--display);
+  font-weight:400;
+  font-size:clamp(2.6rem,calc(9vw / var(--zoom-units, 1)),8.4rem);
+  line-height:.84;
+  letter-spacing:-.04em;
+  text-transform:uppercase;
+  overflow-wrap:anywhere
+}
+.ga-album__title:focus{outline:none}
+.ga-album__inner{position:relative}
+.ga-album__inner > :not(.ga-album__print){position:relative;z-index:1}
+/* Le tirage de la couverture, à droite de l'en-tête (le titre passe devant) ; ordinateur seulement */
+.ga-album__print{
+  position:absolute;
+  right:calc(var(--pad) + 1%);
+  top:50%;
+  z-index:0;
+  width:clamp(220px,calc(24vw / var(--zoom-units, 1)),340px);
+  margin:0;
+  padding:clamp(5px,calc(.5vw / var(--zoom-units, 1)),8px);
+  background:var(--ga-paper);
+  box-shadow:0 26px 60px rgba(0,0,0,.6);
+  transform:translateY(-46%) rotate(3deg)
+}
+.ga-album__print img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.ga-album .ga-meta{
+  grid-template-columns:repeat(auto-fit,minmax(150px,max-content));
+  column-gap:clamp(24px,calc(4vw / var(--zoom-units, 1)),56px);
+  max-width:980px;
+  margin-bottom:22px
+}
+.ga-album__actions{display:flex;flex-wrap:wrap;gap:10px}
+.ga-album__actions .btn{margin:0;min-height:44px}
+.ga-album__photos{padding-top:clamp(10px,calc(1.5vw / var(--zoom-units, 1)),20px)}
+
+/* Les autres albums, en fin d'album */
+.ga-others{
+  margin-top:clamp(56px,calc(7vw / var(--zoom-units, 1)),100px);
+  padding-top:clamp(28px,calc(3vw / var(--zoom-units, 1)),40px);
+  border-top:1px solid rgba(255,255,255,.14)
+}
+.ga-others__head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin-bottom:22px}
+.ga-others__title{
+  margin:0;
+  font-family:var(--display);
+  font-weight:400;
+  font-size:clamp(1.6rem,calc(3vw / var(--zoom-units, 1)),2.6rem);
+  line-height:1;
+  text-transform:uppercase;
+  letter-spacing:-.02em
+}
+.ga-others .ga-back{margin:0}
+
+/* Droit à l'image : une note discrète sous les albums (ou sous l'album), juste avant « Voir l'agenda » */
+.ga-rights .gallery-rights{margin:clamp(20px,calc(2.5vw / var(--zoom-units, 1)),32px) 0 0;color:rgba(255,255,255,.55);font-size:.78rem}
+.ga .cta-row{margin-top:clamp(28px,calc(3.5vw / var(--zoom-units, 1)),48px)}
+
+/* ---------- Apparitions (.ga-anim, posée par le script ; jamais si les animations sont réduites) ---------- */
+.ga-anim .ga-cover__title{animation:ga-rise .9s var(--ga-ease) both}
+.ga-anim .ga-cover__lines{animation:ga-rise .9s .12s var(--ga-ease) both}
+.ga-anim .ga-print{animation:ga-drop .9s var(--ga-ease) both}
+.ga-anim .ga-print--1{animation-delay:.15s}
+.ga-anim .ga-print--2{animation-delay:.3s}
+.ga-anim .ga-print--3{animation-delay:.45s}
+.ga-anim .ga-stamp{animation:ga-spin 40s linear infinite}
+.ga-anim .ga-reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .9s cubic-bezier(.22,1,.36,1)}
+.ga-anim .ga-reveal.is-in{opacity:1;transform:none}
+@keyframes ga-rise{from{opacity:0;transform:translateY(.25em)}to{opacity:1;transform:none}}
+@keyframes ga-drop{from{opacity:0;translate:0 -30px;scale:1.06}to{opacity:1;translate:0 0;scale:1}}
+@keyframes ga-spin{to{rotate:360deg}}
+
+/* ---------- Tablette et téléphone ---------- */
+@media (min-width:1100px){
+  .ga-album .ga-meta{max-width:min(980px,calc(100% - clamp(220px,calc(24vw / var(--zoom-units, 1)),340px) - 40px))}
+}
+@media (max-width:1099px){
+  .ga-album__print{display:none}
+}
+
+@media (max-width:1023px){
+  .ga-feature__media{grid-column:1/-1}
+  .ga-feature__body{grid-column:1/-1;padding-top:26px}
+  .ga-feature__card{row-gap:0}
+  .ga-archive__head{grid-template-columns:minmax(0,1fr)}
+  .ga-archive__title{white-space:normal}
+}
+
+@media (max-width:900px){
+  .ga-cover__lines{grid-column:1/-1;grid-row:4}
+  .ga-collage{grid-column:1/-1;grid-row:3;width:min(100%,560px);justify-self:center;margin-top:-.6em}
+  /* le tampon se pose sur le coin bas du collage, pas sur les chiffres */
+  .ga-stamp{position:relative;grid-column:1/-1;grid-row:3;justify-self:end;align-self:end;right:auto;bottom:auto;width:84px;margin:0 -4px -18px 0}
+}
+
+@media (max-width:640px){
+  .ga-cover__title{font-size:calc((100cqw - 2 * var(--pad)) / 4.9)}
+  .ga-stats li{padding-right:10px}
+  .ga-stats li + li{padding-left:12px}
+  .ga-meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ga-album .ga-meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ga-strip{gap:4px;padding:12px 6px}
+  .ga-feature__actions .btn,
+  .ga-album__actions .btn{flex:1 1 auto;justify-content:center}
+}
+
+@media (max-width:420px){
+  .ga-stats li{min-width:0}
+  /* « FOTOGRAF·INNEN » tient sur un écran de 320 px ; en dernier recours, le mot se coupe */
+  .ga-stats span{font-size:.6rem;letter-spacing:.08em;overflow-wrap:anywhere}
+  .ga-stats b{font-size:1.6rem}
+  .ga-card__link{padding:8px 8px 18px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .ga-card__link,
+  .ga-card__media img,
+  .ga-feature__media img,
+  .ga-strip img{transition:none}
+  .ga-card__link:hover{transform:none}
+}
