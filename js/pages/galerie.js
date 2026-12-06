@@ -7,8 +7,14 @@ import { t, tr } from "../i18n/i18n.js";
 
 const root = document.getElementById("gallery-root");
 
-/* Une photo = un simple chemin "assets/…jpg" OU un objet { src, thumb, alt, w, h, full } */
-const norm = (p, title) => (typeof p === "string" ? { src: p, alt: title } : { alt: title, ...p });
+/* Une photo = un simple chemin "assets/…jpg" OU un objet { src, thumb, alt, w, h, full }.
+   Sans texte alternatif saisi dans le CMS : « Album, photo 12 sur 106 » (lecteurs d'écran, moteurs d'images),
+   plutôt que le même titre d'album répété pour chaque photo. */
+const norm = (p, title, i, total) => {
+  const photo = typeof p === "string" ? { src: p } : { ...p };
+  photo.alt ||= t("{title}, photo {n} sur {total}", { title, n: i + 1, total });
+  return photo;
+};
 
 const sets = []; // sets[i] = photos de l'événement i (pour naviguer dans le lightbox)
 
@@ -63,7 +69,7 @@ if (!GALLERY.length) {
         <h2>${yearBlock.year}</h2>
         ${yearBlock.events
           .map((ev) => {
-            const photos = ev.photos.map((p) => norm(p, ev.title));
+            const photos = ev.photos.map((p, i, all) => norm(p, ev.title, i, all.length));
             const credit = photos.map(photoCredit).find(Boolean) || "";
             // Soirée de l'album (gallerySlug de la soirée = adresse de l'album) : les clics lui sont comptés
             const event = (ev.eventSlug && EVENTS.find((e) => e.gallerySlug === ev.eventSlug)) || null;

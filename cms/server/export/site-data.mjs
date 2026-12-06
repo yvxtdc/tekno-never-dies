@@ -183,7 +183,7 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
       const { w, h } = media.storage === "repo" ? { w: media.width, h: media.height } : fitted(media, VARIANTS.web.resize.width);
       photo.w = w;
       photo.h = h;
-      // Texte alternatif et crédit de la médiathèque (sans texte alternatif, le site met le titre de l'album).
+      // Texte alternatif et crédit de la médiathèque (sans texte alternatif, le site écrit « Album, photo 12 sur 106 »).
       if (media.alt) photo.alt = media.alt;
       if (media.credit) photo.credit = media.credit;
       return photo;

@@ -451,6 +451,7 @@ const PAGES = {
   "Tu es sur une photo et souhaites qu'elle soit retirée ? Ouvre-la, puis touche « Demander son retrait » : le formulaire de contact est prérempli.": "Du bist auf einem Foto und möchtest, dass es entfernt wird? Öffne es und tippe auf „Entfernung anfragen“: Das Kontaktformular ist bereits ausgefüllt.",
   "Tu es sur cette photo ? Demander son retrait": "Bist du auf diesem Foto? Entfernung anfragen",
   "{title} · photo {n}": "{title} · Foto {n}",
+  "{title}, photo {n} sur {total}": "{title}, Foto {n} von {total}",
   "Bonjour, je suis sur cette photo et je souhaite qu'elle soit retirée de la galerie.": "Hallo, ich bin auf diesem Foto und möchte, dass es aus der Galerie entfernt wird.",
   "Sélectionnée": "Ausgewählt",
   "Photos pour un usage personnel.": "Fotos für den privaten Gebrauch.",
