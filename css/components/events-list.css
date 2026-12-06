@@ -69,6 +69,40 @@
 .events-feature__place{margin:0;color:var(--muted);font-size:.92rem}
 .events-feature__actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 
+/* ---------- À venir, sans date annoncée : carte d'attente ----------
+   Même cadre que .events-feature (bordure violette, dégradé, halo), plus discret ; à la place du
+   flyer, un disque lumineux avec l'égaliseur du bouton Menu (.tnd-eq) en grand. */
+.events-empty{
+  position:relative;isolation:isolate;
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(22px,calc(4vw / var(--zoom-units, 1)),56px);align-items:center;
+  padding:clamp(22px,calc(3vw / var(--zoom-units, 1)),40px);
+  border:1px solid rgba(149,106,255,.3);border-radius:30px;
+  background:linear-gradient(135deg,rgba(66,38,182,.22),rgba(182,38,154,.07) 60%,rgba(11,7,34,.4));
+  box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 24px 60px rgba(0,0,0,.3);
+  overflow:hidden;
+}
+.events-empty::before{
+  content:"";position:absolute;z-index:-1;left:-12%;top:-40%;width:50%;height:180%;
+  background:radial-gradient(closest-side,rgba(149,106,255,.28),transparent);
+}
+.events-empty__visual{
+  display:grid;place-items:center;width:clamp(110px,calc(13vw / var(--zoom-units, 1)),160px);aspect-ratio:1;
+  border-radius:50%;border:1px solid rgba(149,106,255,.45);
+  background:radial-gradient(circle,rgba(149,106,255,.22),rgba(11,7,34,.6) 70%);
+  box-shadow:0 0 0 8px rgba(149,106,255,.07),0 0 50px rgba(149,106,255,.3);
+}
+/* L'égaliseur du bouton Menu, agrandi (mêmes animations, figées par prefers-reduced-motion) */
+.events-empty .events-empty__eq{height:clamp(40px,calc(5vw / var(--zoom-units, 1)),62px);gap:clamp(5px,calc(.6vw / var(--zoom-units, 1)),8px)}
+.events-empty .events-empty__eq span{width:clamp(7px,calc(.9vw / var(--zoom-units, 1)),10px);border-radius:4px;background-color:var(--lav)}
+.events-empty__body{display:grid;justify-items:start;gap:10px;min-width:0}
+.events-empty__title{
+  margin:4px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;
+  font-size:clamp(1.9rem,calc(4vw / var(--zoom-units, 1)),3.2rem);line-height:.92;
+  background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.events-empty__text{margin:0;max-width:56ch;color:#fff;font-weight:600;font-size:clamp(.98rem,calc(1.3vw / var(--zoom-units, 1)),1.1rem)}
+.events-empty__hint{margin:0;max-width:56ch;color:var(--muted);font-size:.9rem}
+
 /* ---------- Soirées passées : frise par année ---------- */
 .events-timeline{display:grid;gap:clamp(28px,calc(4vw / var(--zoom-units, 1)),56px);margin-top:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),28px)}
 .events-year{position:relative;display:grid;grid-template-columns:clamp(90px,calc(12vw / var(--zoom-units, 1)),170px) minmax(0,1fr);gap:clamp(16px,calc(3vw / var(--zoom-units, 1)),40px)}
@@ -130,6 +164,9 @@
   .events-feature{grid-template-columns:1fr;justify-items:start;padding:22px;border-radius:24px}
   .events-feature__flyer{width:min(calc(62vw / var(--zoom-units, 1)),240px)}
   .events-feature__actions,.events-feature__actions .btn{width:100%;text-align:center}
+  .events-empty{grid-template-columns:1fr;justify-items:start;padding:22px;border-radius:24px}
+  .events-empty__visual{width:92px}
+  .events-empty .events-empty__eq{height:36px}
   .events-past,
   .events-past.is-right{grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}
   .events-past.is-right .events-past__flyer{order:0;transform:rotate(-3deg)}

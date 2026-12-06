@@ -1,5 +1,6 @@
 import { EVENTS } from "../data/events.js";
 import { SITE } from "../data/site.js";
+import { ASSOCIATION } from "../data/association.js";
 import { formatDate, formatTime, esc, eventStatus, track, eventPath } from "./helpers.js";
 import { collectArtists, artistPhoto } from "../components/artists.js";
 import { eventStats } from "../components/event-stats.js";
@@ -76,10 +77,32 @@ function pastItem(ev, i) {
 const upcoming = EVENTS.filter((ev) => eventStatus(ev) === "a-venir").sort((a, b) => a.date.localeCompare(b.date));
 const past = EVENTS.filter((ev) => eventStatus(ev) === "passe").sort((a, b) => b.date.localeCompare(a.date));
 
+/* ---------- À venir, sans date annoncée : carte d'attente (égaliseur, agenda, Instagram) ----------
+   Même famille que la grande carte d'une soirée, sans flyer : l'égaliseur du bouton Menu en grand
+   (.tnd-eq, figé si prefers-reduced-motion). Les liens mènent à l'abonnement à l'agenda (#agenda,
+   en haut de la page) et à Instagram, où les dates sont annoncées en premier. */
+function waiting() {
+  const insta = ASSOCIATION.instagram;
+  return `
+    <div class="events-empty">
+      <div class="events-empty__visual" aria-hidden="true">
+        <span class="tnd-eq events-empty__eq"><span></span><span></span><span></span><span></span></span>
+      </div>
+      <div class="events-empty__body">
+        <p class="event-status is-upcoming"><span class="event-status__dot" aria-hidden="true"></span><span>Prochaine date en préparation</span></p>
+        <h3 class="events-empty__title">La suite se prépare</h3>
+        <p class="events-empty__text">Pas de soirée annoncée pour le moment : la prochaine date arrive bientôt.</p>
+        <p class="events-empty__hint">Abonne-toi à l'agenda : la date s'ajoutera toute seule dans ton téléphone dès son annonce.</p>
+        <div class="events-feature__actions">
+          <a class="btn btn-solid btn-sm" href="#agenda">S'abonner à l'agenda</a>
+          ${insta ? `<a class="btn btn-line btn-sm" href="${esc(insta)}" target="_blank" rel="noopener noreferrer">Suivre sur Instagram ↗</a>` : ""}
+        </div>
+      </div>
+    </div>`;
+}
+
 const renderUpcoming = () => {
-  upcomingRoot.innerHTML = upcoming.length
-    ? upcoming.map(featured).join("")
-    : `<p class="empty-state">Pas de soirée annoncée pour le moment : la prochaine date arrive bientôt. Abonne-toi à l'agenda pour être prévenu·e.</p>`;
+  upcomingRoot.innerHTML = upcoming.length ? upcoming.map(featured).join("") : waiting();
 };
 renderUpcoming();
 // Page ouverte avant le début de la prochaine soirée : « Soirée en cours » et billetterie à jour à l'heure dite.
@@ -136,8 +159,11 @@ if (subscribeLink) {
     subscribeLink.parentElement.append(other);
   }
 }
-// Arrivée par le QR code (…/evenements.html#agenda) : le bloc est mis en avant.
-if (location.hash === "#agenda") document.getElementById("agenda")?.classList.add("is-target");
+// Arrivée par le QR code (…/evenements.html#agenda) ou par le lien de la carte « À venir » sans
+// date : le bloc est mis en avant.
+const highlightAgenda = () => { if (location.hash === "#agenda") document.getElementById("agenda")?.classList.add("is-target"); };
+highlightAgenda();
+addEventListener("hashchange", highlightAgenda);
 
 async function copyToClipboard(text) {
   // Méthode moderne (nécessite https:// ou localhost)

@@ -7,6 +7,7 @@ Confidentialité). Il compte aussi les clics suivis comme « événements » Goa
 - itinéraire ;
 - partage ;
 - DJ Contest ;
+- galerie : photo agrandie, photo(s) enregistrée(s) ;
 - Instagram, e-mail…
 
 Ces clics sont envoyés par `track()` (`js/pages/helpers.js`).
@@ -39,7 +40,7 @@ réponses ne contiennent que des totaux agrégés : aucun visiteur, aucune adres
 | Provenance d'une page ou d'une fiche soirée (à la demande) | `/api/v0/stats/hits/<page>` |
 | Moments des visites : par heure, par jour de la semaine | détail horaire et quotidien de `/api/v0/stats/hits` (pages seulement) |
 | Visiteurs : appareils, systèmes, navigateurs, pays, langues, campagnes `utm` | `/api/v0/stats/sizes`, `systems`, `browsers`, `locations`, `languages`, `campaigns` |
-| Soirées : visites de la fiche, clics par type | pages `/evenement-<adresse>.html` ; clics « Billetterie · <adresse> », « Ajouter à l'agenda · … », « Itinéraire · … », « Partager · … », « DJ Contest · … » (voir ci-dessous) |
+| Soirées : visites de la fiche, clics par type | pages `/evenement-<adresse>.html` ; clics « Billetterie · <adresse> », « Ajouter à l'agenda · … », « Itinéraire · … », « Partager · … », « DJ Contest · … », « Galerie · … », « Photo enregistrée · … » (voir ci-dessous) |
 | Provenance des visites | `/api/v0/stats/toprefs` |
 | Comparaison avec la période précédente | même durée, juste avant |
 
@@ -71,6 +72,13 @@ part n'est affichée plutôt qu'une part fausse.
   reprise par une autre soirée. Les visites et les clics sont rattachés par cette adresse ou par ses
   anciennes adresses (`event_redirects`) : une soirée renommée garde toutes ses statistiques, et deux
   soirées de même titre restent séparées.
+- **Galerie.** Une photo agrandie compte « Galerie · <adresse> » et un enregistrement « Photo enregistrée ·
+  <adresse> », pour la soirée liée à l'album (`gallerySlug`, `js/pages/galerie.js`) ; album sans soirée :
+  « … · ? » (non attribué). Un enregistrement compte **une fois par soirée**, qu'il s'agisse d'une photo ou
+  d'une sélection de 50 (GoatCounter ne transmet pas de quantité). Le moyen utilisé est un clic du site,
+  sans soirée : « Sélection de photos · zip / Photos / Android / photo seule ». Les anciens noms
+  (« Galerie · <titre> », « Galerie · photo enregistrée · <titre> », jusqu'en décembre 2026) sont lus comme
+  l'ancien format par titre ci-dessous.
 - **Clics enregistrés avant ce format (« Catégorie · <titre> »).** Rien n'est supprimé. Ils restent
   lus, et sont attribués seulement si **une seule** soirée porte ou a porté ce titre (titres de son
   historique de versions compris). La fiche indique combien de clics viennent de cet ancien format.
