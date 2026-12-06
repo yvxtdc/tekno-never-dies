@@ -62,6 +62,9 @@ function moreButton(left) {
   return `<button class="btn btn-line gallery-more" type="button">${esc(t("Voir plus de photos ({n})", { n: left }))}</button>`;
 }
 
+/* Photo du grand tirage du collage (couverture de la page), par album : { adresse de l'album: numéro }. */
+const COLLAGE_PHOTO = { "ice-boiler-v2": 64 };
+
 /* ---------- Les albums : données de chaque album (soirée liée, date, lieu, couverture, photographes) ----------
    Albums du plus récent au plus ancien (js/data/galerie.js, exporté par le CMS). La date et le lieu
    viennent de la soirée liée (son gallerySlug = adresse de l'album) ; sans soirée, l'année seule.
@@ -157,7 +160,11 @@ if (!albums.length) {
   ].join("");
   // Pas la couverture du dernier album : elle est juste en dessous, « À la une »
   const picks = sample(albums[0], 6);
-  const prints = [picks[1], albums[1]?.cover || picks[3], picks[4]].filter(Boolean);
+  // Grand tirage du milieu : une photo choisie à la main pour l'album le plus récent (numéro dans l'album,
+  // comme son adresse #album/n), sinon une photo prise dans l'album. À mettre à jour quand un nouvel album
+  // arrive en tête (sans entrée, le repli suffit).
+  const chosen = albums[0].photos[(COLLAGE_PHOTO[albums[0].anchor] || 0) - 1];
+  const prints = [chosen || picks[1], albums[1]?.cover || picks[3], picks[4]].filter(Boolean);
   document.getElementById("ga-collage").innerHTML = prints.map((p, k) => `
     <figure class="ga-print ga-print--${k + 1}"><img src="${esc(k ? p.thumb || p.src : p.src)}" alt=""${imgSize(p)} ${k ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" /></figure>`).join("");
 
