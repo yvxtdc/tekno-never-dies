@@ -29,6 +29,7 @@ import { conflict } from "../http/errors.mjs";
 import { buildSiteData } from "../export/site-data.mjs";
 import { renderModules, MANAGED_MODULES, MODULE_LABELS } from "../export/modules.mjs";
 import { variantFile, syncRepoMedia, describeRepoMediaSync } from "../services/media.mjs";
+import { AUDIO_DIR, audioSource, isCmsAudioName } from "../services/audio.mjs";
 import { audit } from "../services/audit.mjs";
 import { appliedIds, markPublished, notePublishFailure } from "../services/schedule.mjs";
 import { deploymentView } from "./deploy-tracker.mjs";
@@ -37,6 +38,8 @@ import { deploymentView } from "./deploy-tracker.mjs";
 export const MANAGED_PATHS = [
   ...MANAGED_MODULES,
   "assets/img/cms",
+  // Extraits audio des soirées (services/audio.mjs)
+  AUDIO_DIR,
   "assets/img/events/og",
   "assets/img/maps",
   "evenement-*.html",
@@ -370,9 +373,12 @@ export class Publisher {
         // Médias du dépôt situés dans assets/img/cms : un site importé alors que le CMS était déjà en
         // service contient des variantes exportées, enregistrées à l'import comme images du dépôt
         // (storage = 'repo'). Elles ne passent pas par data.files mais leur fichier EST l'image : ne
-        // jamais le retirer (sinon la page qui l'utilise pointe vers un fichier absent).
-        for (const { repo_path: repoPath } of db.all("SELECT repo_path FROM media WHERE storage = 'repo' AND repo_path LIKE ?", `${CMS_MEDIA_DIR}/%`)) {
-          wanted.add(path.basename(repoPath));
+        // jamais le retirer (sinon la page qui l'utilise pointe vers un fichier absent). Leurs variantes
+        // enregistrées (vignette « thumb » et grand format « full » des photos de la galerie) non plus.
+        for (const { repo_path: repoPath, variants } of db.all("SELECT repo_path, variants FROM media WHERE storage = 'repo'")) {
+          let more = [];
+          try { more = Object.values(JSON.parse(variants || "{}")); } catch { /* variantes illisibles : ignorées */ }
+          for (const p of [repoPath, ...more]) if (typeof p === "string" && p.startsWith(`${CMS_MEDIA_DIR}/`)) wanted.add(path.basename(p));
         }
         for (const name of fs.readdirSync(mediaDir)) {
           if (!wanted.has(name) && /-[0-9a-f]{12}-v\d+(-[a-z]+)?\.(webp|jpg)$/.test(name)) {
@@ -381,6 +387,30 @@ export class Publisher {
           }
         }
         step(`Images : ${data.files.size} utilisée(s), ${copied} copiée(s), ${removed} retirée(s).`);
+        // Extraits audio : copiés tels quels (déjà contrôlés et nettoyés à l'import) ; ceux que plus aucune
+        // soirée publiée n'utilise sont retirés (seulement les fichiers nommés par le CMS).
+        const audioDir = path.join(config.siteDir, AUDIO_DIR);
+        let audioCopied = 0, audioRemoved = 0;
+        if (data.audioFiles.size) fs.mkdirSync(audioDir, { recursive: true });
+        for (const [publicPath, row] of data.audioFiles) {
+          const src = audioSource(config, row);
+          if (!fs.existsSync(src)) throw new Error(`Extrait audio introuvable sur le serveur : ${row.original_name} (${publicPath}).`);
+          const dest = path.join(config.siteDir, publicPath);
+          if (fileSha(dest) !== fileSha(src)) {
+            fs.copyFileSync(src, dest);
+            audioCopied++;
+          }
+        }
+        if (fs.existsSync(audioDir)) {
+          const wantedAudio = new Set(data.events.map((e) => e.audio).filter(Boolean).map((p) => path.basename(p)));
+          for (const name of fs.readdirSync(audioDir)) {
+            if (!wantedAudio.has(name) && isCmsAudioName(name)) {
+              fs.rmSync(path.join(audioDir, name));
+              audioRemoved++;
+            }
+          }
+        }
+        if (data.audioFiles.size || audioRemoved) step(`Extraits audio : ${data.audioFiles.size} utilisé(s), ${audioCopied} copié(s), ${audioRemoved} retiré(s).`);
         let modules = renderModules(data);
         // Rendu attendu (avec tous les plans) : sert de référence pour « modifications en attente ».
         const expectedModules = modules;
@@ -442,7 +472,14 @@ export class Publisher {
         let summary = "Site mis à jour (fichiers écrits).";
         if (gitMode) {
           setStage("commit");
-          await this.git(["add", "-A", "--", ...pathspecs]);
+          // Seulement les chemins qui existent (sur le disque ou dans l'index) : git add échoue sur un chemin
+          // absent (ex. assets/audio/cms tant qu'aucun extrait n'est publié) et n'ajouterait alors RIEN.
+          const addable = [];
+          for (const p of MANAGED_PATHS) {
+            if (p.includes("*") || fs.existsSync(path.join(config.siteDir, p)) || (await this.git(["ls-files", "--", p])).out) addable.push(pathspec(p));
+          }
+          const added = await this.git(["add", "-A", "--", ...addable]);
+          if (added.code !== 0) throw new Error(`git add a échoué :\n${added.out}`);
           const staged = await this.git(["diff", "--cached", "--name-only"]);
           if (staged.out) {
             const files = staged.out.split("\n");

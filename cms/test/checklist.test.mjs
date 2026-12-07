@@ -262,7 +262,10 @@ describe("migration 006 sur une base existante", () => {
       db.run("INSERT INTO publications (status, trigger, mode, started_at, finished_at, summary) VALUES ('success', 'manual', 'files', ?, ?, 'ok')", t, t);
       const before = db.get("SELECT * FROM events WHERE id = 1");
       assert.deepEqual(db.migrate(), listMigrations().filter((n) => n >= "006"));
-      assert.deepEqual(db.get("SELECT * FROM events WHERE id = 1"), before);
+      // Valeurs conservées ; les colonnes ajoutées par les migrations suivantes (ex. audio_id, 016) restent vides
+      const after = db.get("SELECT * FROM events WHERE id = 1");
+      assert.deepEqual(Object.fromEntries(Object.keys(before).map((k) => [k, after[k]])), { ...before });
+      for (const k of Object.keys(after).filter((k) => !(k in before))) assert.equal(after[k], null, k);
       assert.deepEqual(db.all("SELECT status, deploy_status FROM publications ORDER BY id").map((r) => [r.status, r.deploy_status]), [["success", "unknown"], ["failed", null], ["success", "not_sent"]]);
       assert.equal(db.get("SELECT COUNT(*) AS n FROM event_tasks").n, 0);
       // Noms déjà portés à la migration : sans date (tout leur historique revient à la soirée).

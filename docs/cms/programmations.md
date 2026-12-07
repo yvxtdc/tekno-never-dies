@@ -46,7 +46,7 @@ Droits : programmer, déplacer, annuler, résoudre = permission `content.publish
 
 | Contenu | Éléments |
 |---|---|
-| Soirée | tous les champs du formulaire (nom, date, horaires, lieu, prix, tarifs, billetterie, visuels, styles, résumé, infos pratiques, liens, « La soirée », album, SEO, DJ Contest) ; **chaque passage du line-up** (ajout, retrait, artistes, horaires, nom affiché, style, ordre) ; **statut** (publication, annulation, retrait, archivage) |
+| Soirée | tous les champs du formulaire (nom, date, horaires, lieu, prix, tarifs, billetterie, visuels, styles, résumé, infos pratiques, liens, « La soirée », extrait audio, album, SEO, DJ Contest) ; **chaque passage du line-up** (ajout, retrait, artistes, horaires, nom affiché, style, ordre) ; **statut** (publication, annulation, retrait, archivage) |
 | Artiste | nom, photo, styles, origine, biographie, liens, artiste mystère, archivage |
 | Lieu | nom, libellé, adresse, ville, coordonnées, plan, description, accès, site, capacité, archivage |
 | Membre de l'équipe | nom, rôle, photo, missions, détails, présentation, mise en page de la carte, **affichage sur le site** |
@@ -54,6 +54,7 @@ Droits : programmer, déplacer, annuler, résoudre = permission `content.publish
 | Album photo | titre, date, **photos et leur ordre**, **photo de couverture**, **publication sur la page Galerie** |
 | Étape « Notre histoire » | date, précision, titre, texte, illustration, photo, **affichage sur la page L'association** |
 | Infos de l'association | e-mail, téléphone, Instagram, siège, responsable de publication, hébergeur (administrateurs) |
+| Teasing de la prochaine soirée | affichage, nom, date et sa précision, lieu, styles, line-up, et **l'état de chaque indice** (visible, flouté, caché) : dévoiler un indice à une date |
 
 Ne se programment pas (à enregistrer directement), et pourquoi :
 - l'adresse (`slug`) d'une fiche et l'identifiant d'un album : changer l'adresse publique à une date

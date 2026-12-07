@@ -83,6 +83,7 @@ Avant de modifier un fichier, déterminer s'il est **source**, **exporté par le
 | Contenu | Source de vérité | Fichiers produits (ne jamais éditer à la main) |
 |---|---|---|
 | Soirées, line-ups, lieux, billets, artistes, photos d'artistes, FAQ, équipe, galerie | Base SQLite du CMS (production) | `js/data/events.js`, `artistes.js`, `artistes-photos.js`, `faq.js`, `equipe.js`, `galerie.js` |
+| Teasing de la prochaine soirée, extraits audio des soirées | CMS → **Teasing** ; fiche soirée → **Extrait audio** | `js/data/teaser.js` ; `assets/audio/cms/` |
 | Traductions des contenus | CMS → **Traductions** | `js/i18n/contenus-de.js`, `contenus-en.js` (fusionnés par `de.js` / `en.js`) |
 | Fiches soirées | modèle `evenement.html` + `tools/lib/event-page.mjs` + `events.js` | `evenement-<slug>.html`, `assets/img/events/og/` |
 | Agenda | `events.js` + `js/components/event-ics.js` | `calendar/events.ics` (CRLF imposé par `.gitattributes`) |

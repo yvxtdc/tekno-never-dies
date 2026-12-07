@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { eventCheckItems, getEvent, PUBLIC_STATUSES } from "./events.mjs";
 import { sourceFile, VARIANTS } from "./media.mjs";
+import { audioSource, getAudioRow } from "./audio.mjs";
 import { buildSiteData } from "../export/site-data.mjs";
 import { renderEventPage } from "../../../tools/lib/event-page.mjs";
 import { eventNotOver } from "./timeutil.mjs";
@@ -44,15 +45,22 @@ function eventMedia(db, ev) {
   return list;
 }
 
-/** Problèmes de fichiers (bloquants : la mise en ligne copie ces images). */
+/** Problèmes de fichiers (bloquants : la mise en ligne copie ces images et l'extrait audio). */
 function fileItems(db, config, ev) {
   if (!config) return [];
   const missing = eventMedia(db, ev).filter(({ media }) => !mediaAvailable(config, media));
-  if (!missing.length) return [{ id: "files", section: "visuels", label: "Fichiers des images", level: "ok", message: "" }];
-  return missing.map(({ media, section, label }, i) => ({
+  const audio = getAudioRow(db, ev.audioId);
+  let audioMissing = false;
+  try { audioMissing = Boolean(audio) && !fs.existsSync(audioSource(config, audio)); } catch { audioMissing = true; }
+  const audioItem = audioMissing ? [{
+    id: "file-audio", section: "soiree", label: "Fichier de l'extrait audio", level: "error",
+    message: `Extrait audio « ${audio.original_name} » introuvable sur le serveur ; la mise en ligne échouerait. Réimportez-le ou retirez-le.`
+  }] : [];
+  if (!missing.length) return [{ id: "files", section: "visuels", label: "Fichiers des images", level: "ok", message: "" }, ...audioItem];
+  return [...missing.map(({ media, section, label }, i) => ({
     id: `file-${i}`, section, label: "Fichiers des images", level: "error",
     message: `${label} : fichier « ${media.original_name || media.repo_path} » introuvable sur le serveur ; la mise en ligne échouerait. Choisissez une autre image ou réimportez-la.`
-  }));
+  })), ...audioItem];
 }
 
 /**

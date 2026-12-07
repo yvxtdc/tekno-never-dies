@@ -26,12 +26,13 @@ import { settingsView, applyDisplayPreferences, FLAGS } from "./views/settings.j
 import { watchPublishStatus } from "./lib/publish-status.js";
 import { siteInfoView } from "./views/site-info.js";
 import { timelineView } from "./views/timeline.js";
+import { teaserView } from "./views/teaser.js";
 
 const app = document.getElementById("app");
 
 const NAV = [
   [null, [["Tableau de bord", "/admin", "dashboard"]]],
-  ["Programmation", [["Soirées", "/admin/events", "events"], ["Suivi des soirées", "/admin/suivi", "tasks"], ["Artistes", "/admin/artists", "artists"], ["Lieux", "/admin/venues", "venues"]]],
+  ["Programmation", [["Soirées", "/admin/events", "events"], ["Teasing", "/admin/teasing", "teaser"], ["Suivi des soirées", "/admin/suivi", "tasks"], ["Artistes", "/admin/artists", "artists"], ["Lieux", "/admin/venues", "venues"]]],
   // Infos de l'association : un contenu du site comme les autres (coordonnées, mentions légales).
   ["Contenus", [["Médiathèque", "/admin/media", "media"], ["Galerie photo", "/admin/gallery", "gallery"], ["FAQ", "/admin/faq", "faq"], ["Équipe", "/admin/team", "team"], ["Notre histoire", "/admin/histoire", "history"], ["Infos de l'association", "/admin/association", "info"], ["Traductions", "/admin/translations", "translate"]]],
   ["Site", [["Programmations", "/admin/schedule", "clock"], ["Mise en ligne", "/admin/publish", "publish"]]],
@@ -257,6 +258,7 @@ function registerRoutes() {
   route("/admin/publish", publishView);
   route("/admin/association", siteInfoView);
   route("/admin/histoire", timelineView);
+  route("/admin/teasing", teaserView);
   route("/admin/schedule", scheduleView);
   route("/admin/health", healthView);
   route("/admin/suivi", lifecycleView);

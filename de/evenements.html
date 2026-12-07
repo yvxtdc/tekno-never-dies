@@ -56,6 +56,11 @@
   <link rel="stylesheet" href="css/pages.css" />
   <link rel="stylesheet" href="css/components/events-list.css" />
   <script type="module" src="js/partials.js"></script>
+  <!-- blocking="render", dans <head> : la page n'est peinte qu'une fois la couverture, les billets et les
+       textes construits par le script (sinon, au chargement et au changement de langue, une mise en page
+       provisoire s'affiche un instant). Module = différé : exécuté après la lecture de toute la page, après
+       partials.js. Navigateurs qui ignorent l'attribut : voir « Avant le script » (events-list.css). -->
+  <script type="module" src="js/pages/evenements.js" blocking="render"></script>
 </head>
 <body data-page="evenements">
   <!-- partial:header -->
@@ -276,6 +281,5 @@
   </div>
 </footer>
 <!-- /partial:footer -->
-  <script type="module" src="js/pages/evenements.js"></script>
 </body>
 </html>

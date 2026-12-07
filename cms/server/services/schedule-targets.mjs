@@ -22,6 +22,7 @@ import * as team from "./team.mjs";
 import * as gallery from "./gallery.mjs";
 import * as timeline from "./timeline.mjs";
 import * as siteInfo from "./site-info.mjs";
+import * as teaser from "./teaser.mjs";
 import { TICKET_STATUSES } from "./tickets.mjs";
 import { frenchRange } from "./timeutil.mjs";
 import { layoutSummary } from "../../../js/components/team-layout.js";
@@ -62,7 +63,7 @@ export const TARGETS = {
       title: f("Nom"), slug: internal("Adresse de la fiche"), date: f("Date"), datePrecision: f("Précision de la date"),
       startTime: f("Heure de début"), endTime: f("Heure de fin"), doorsTime: f("Ouverture des portes"), venueId: f("Lieu", { ref: "venue" }),
       price: f("Résumé du prix"), age: f("Âge minimum"), ticketUrl: f("Lien de billetterie"), tickets: f("Tarifs"), contest: f("DJ Contest"),
-      flyerMediaId: f("Affiche", { ref: "media" }), coverMediaId: f("Photo de fond", { ref: "media" }), genres: f("Styles musicaux"),
+      flyerMediaId: f("Affiche", { ref: "media" }), coverMediaId: f("Photo de fond", { ref: "media" }), audioId: f("Extrait audio", { ref: "audio" }), genres: f("Styles musicaux"),
       description: f("Résumé"), practical: f("Infos pratiques"), links: f("Liens complémentaires"), aboutKicker: f("Petite ligne"),
       aboutTitle: f("Accroche"), aboutText: f("Présentation"),
       photos: f("Photos « La soirée »", { pick: (x) => x.photos.map((p) => ({ mediaId: p.mediaId, caption: p.caption || "" })) }),
@@ -188,6 +189,27 @@ export const TARGETS = {
       city: f("Ville du siège"), publisherName: f("Responsable de publication"), publisherRole: f("Fonction du responsable"),
       hostName: f("Hébergeur"), hostAddress: f("Adresse de l'hébergeur"), hostUrl: f("Site de l'hébergeur")
     }
+  },
+  // Teasing (contenu unique) : dévoiler une info à une date (« Floutée » → « Visible »), l'activer, l'éteindre.
+  teaser: {
+    label: "Teasing de la prochaine soirée",
+    table: "teaser",
+    fixedName: "Teasing de la prochaine soirée",
+    load: (db) => ({ ...teaser.getTeaser(db), id: 1 }),
+    save: (db, id, input, options, user = null) => teaser.updateTeaser(db, input, user, options),
+    name: () => "Teasing de la prochaine soirée",
+    adminPath: () => "/admin/teasing",
+    toInput: ({ id, updatedAt, ...x }) => ({ ...x, lineup: x.lineup.map((n) => ({ ...n })), genres: [...x.genres] }),
+    fields: {
+      active: f("Teasing affiché sur le site"),
+      title: f("Nom de la soirée"), titleState: f("Nom de la soirée : affichage"),
+      date: f("Date"), datePrecision: f("Précision de la date"), dateState: f("Date : affichage"),
+      place: f("Lieu"), placeState: f("Lieu : affichage"),
+      lineup: f("Line-up (noms et affichage)"),
+      genres: f("Styles"), genresState: f("Styles : affichage")
+    },
+    publicKey: "active",
+    isPublicValue: (value) => value === true
   }
 };
 
@@ -231,6 +253,7 @@ function refName(db, ref, id) {
   if (!id && ref !== "medias") return EMPTY;
   if (ref === "venue") return db.get("SELECT name FROM venues WHERE id = ?", id)?.name || `Lieu n° ${id} (supprimé)`;
   if (ref === "album") return db.get("SELECT title FROM gallery_albums WHERE id = ?", id)?.title || `Album n° ${id} (supprimé)`;
+  if (ref === "audio") return db.get("SELECT original_name FROM audio_files WHERE id = ?", id)?.original_name || `Extrait audio n° ${id}`;
   if (ref === "medias") {
     const ids = id || [];
     if (!ids.length) return "aucune photo";
@@ -264,7 +287,9 @@ export function showValue(db, type, key, value) {
   if (def?.ref) return refName(db, def.ref, value);
   if (type === "team" && key === "layout") return layoutSummary(value);
   if (type === "timeline" && key === "visual") return timeline.VISUALS[value] || String(value ?? EMPTY);
-  if (key === "datePrecision") return { ...timeline.PRECISIONS, day: "Date exacte", month: "Mois seulement" }[value] || String(value ?? EMPTY);
+  if (key === "datePrecision") return { ...timeline.PRECISIONS, ...(type === "teaser" ? teaser.PRECISIONS : {}), day: "Date exacte", month: "Mois seulement" }[value] || String(value ?? EMPTY);
+  if (type === "teaser" && key.endsWith("State")) return teaser.STATES[value] || String(value ?? EMPTY);
+  if (type === "teaser" && key === "lineup") return value?.length ? value.map((n) => `${n.name} (${(teaser.STATES[n.state] || n.state).toLowerCase()})`).join(" · ") : EMPTY;
   if (value === null || value === undefined || value === "") return EMPTY;
   if (typeof value === "boolean") return yesNo(value);
   if (key === "tickets") return value.length ? value.map((t) => `${t.label} : ${euro(t.price)}${t.status !== "available" ? ` (${TICKET_STATUSES[t.status] || t.status})` : ""}`).join(" · ") : EMPTY;

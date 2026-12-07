@@ -12,13 +12,13 @@ const KEEP_REVISIONS = 200;
 /** Table de chaque type de fiche (génération du contenu enregistrée avec chaque version). */
 const TABLES = {
   event: "events", artist: "artists", venue: "venues", faq: "faq_items", team: "team_members",
-  album: "gallery_albums", timeline: "history_items", association: "site_info"
+  album: "gallery_albums", timeline: "history_items", association: "site_info", teaser: "teaser"
 };
 
 /** Champs d'une version qui ne sont que de l'affichage ou du suivi (jamais comparés). */
 const VOLATILE = new Set([
   "version", "updatedAt", "updatedBy", "createdAt", "createdBy", "checks", "statusLabel", "eventCount", "lastDate", "events",
-  "photo", "flyer", "cover", "venue", "gallery", "publicPath", "answerHtml", "matchKey", "redirects", "firstPublishedAt", "position"
+  "photo", "flyer", "cover", "audio", "venue", "gallery", "publicPath", "answerHtml", "matchKey", "redirects", "firstPublishedAt", "position"
 ]);
 
 /** Valeur comparable d'un champ de version : sans les objets d'affichage des passages et photos. */

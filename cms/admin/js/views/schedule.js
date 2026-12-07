@@ -15,7 +15,7 @@ const FILTERS = [
 ];
 const TYPES = [
   ["", "Tous les contenus"], ["event", "Soirées"], ["artist", "Artistes"], ["venue", "Lieux"], ["album", "Albums photo"],
-  ["timeline", "Notre histoire"], ["team", "Équipe"], ["faq", "FAQ"], ["association", "Infos de l'association"]
+  ["timeline", "Notre histoire"], ["team", "Équipe"], ["faq", "FAQ"], ["association", "Infos de l'association"], ["teaser", "Teasing"]
 ];
 
 /**
@@ -30,7 +30,8 @@ const KINDS = {
   timeline: { label: "Étape « Notre histoire »", list: async () => (await get("/api/timeline")).map((x) => [x.id, x.title, x.published ? "affichée" : "masquée", x.published]), visibility: true },
   faq: { label: "Question de la FAQ", list: async () => (await get("/api/faq")).map((x) => [x.id, x.question, x.published ? "affichée" : "masquée", x.published]), visibility: true },
   team: { label: "Membre de l'équipe", list: async () => (await get("/api/team")).map((x) => [x.id, x.name, x.published ? "affiché" : "masqué", x.published]), visibility: true },
-  association: { label: "Infos de l'association", list: async () => [[1, "Infos de l'association", "coordonnées, siège, hébergeur"]], perm: "settings.manage" }
+  association: { label: "Infos de l'association", list: async () => [[1, "Infos de l'association", "coordonnées, siège, hébergeur"]], perm: "settings.manage" },
+  teaser: { label: "Teasing de la prochaine soirée", list: async () => { const t = await get("/api/teaser"); return [[1, "Teasing de la prochaine soirée", t.active ? "affiché" : "désactivé", t.active]]; }, visibility: true }
 };
 
 /**
@@ -76,7 +77,7 @@ function newChangeDialog() {
     try {
       rows = await KINDS[type.value].list();
       replace(element, ...(rows.length ? rows.map(([id, name, sub]) => h("option", { value: String(id) }, sub ? `${name} — ${sub}` : name)) : [h("option", { value: "" }, "Aucun élément")]));
-      element.disabled = rows.length <= 1 && type.value === "association";
+      element.disabled = rows.length <= 1 && ["association", "teaser"].includes(type.value);
     } catch (error) {
       replace(element, h("option", { value: "" }, errorMessage(error)));
     }

@@ -17,6 +17,7 @@ import { Validator, cleanText } from "./validation.mjs";
 import { uniqueSlug, slugify } from "./slug.mjs";
 import { like, saveRevision } from "./audit.mjs";
 import { serializeMedia } from "./media.mjs";
+import { serializeAudio, getAudioRow } from "./audio.mjs";
 import { serializeVenue, venuePlace } from "./venues.mjs";
 import { nightMinutes, duration, eventNotOver, eventNotOverSql, utcToParis } from "./timeutil.mjs";
 import { validateTickets, normalizeTicket, normalizeContest, sortTickets } from "./tickets.mjs";
@@ -102,6 +103,9 @@ export function serializeEvent(db, row, { withChecks = true } = {}) {
     flyer: media(row.flyer_media_id),
     coverMediaId: row.cover_media_id,
     cover: media(row.cover_media_id),
+    // Extrait audio facultatif (page Événements, bouton « Son ») : services/audio.mjs
+    audioId: row.audio_id ?? null,
+    audio: serializeAudio(getAudioRow(db, row.audio_id)),
     genres: fromJson(row.genres, []),
     description: row.description,
     practical: fromJson(row.practical, []),
@@ -393,6 +397,7 @@ function validateInput(db, input, { current } = {}) {
     ticket_url: v.url("ticketUrl", { httpsOnly: true, label: "Le lien de billetterie" }),
     flyer_media_id: v.id("flyerMediaId", { label: "L'affiche" }),
     cover_media_id: v.id("coverMediaId", { label: "La photo de fond" }),
+    audio_id: v.id("audioId", { label: "L'extrait audio" }),
     genres: v.list("genres", { maxItems: 8, maxLength: 30, label: "Les styles musicaux" }),
     description: v.text("description", { max: 400, multiline: false, label: "Le résumé" }),
     practical: v.list("practical", { maxItems: 12, maxLength: 200, label: "Les infos pratiques" }),
@@ -423,6 +428,7 @@ function validateInput(db, input, { current } = {}) {
   for (const field of ["flyer_media_id", "cover_media_id"]) {
     if (data[field] && !db.get("SELECT id FROM media WHERE id = ?", data[field])) v.error(field === "flyer_media_id" ? "flyerMediaId" : "coverMediaId", "Image introuvable dans la médiathèque.");
   }
+  if (data.audio_id && !getAudioRow(db, data.audio_id)) v.error("audioId", "Extrait audio introuvable : importez-le à nouveau.");
   if (data.gallery_album_id && !db.get("SELECT id FROM gallery_albums WHERE id = ?", data.gallery_album_id)) v.error("galleryAlbumId", "Album introuvable.");
 
   // Photos « La soirée »
@@ -528,7 +534,7 @@ function writeChildren(db, eventId, photos, lineup) {
 const COLUMNS = [
   "slug", "title", "date", "date_precision", "start_time", "end_time", "doors_time", "venue_id", "price", "age", "ticket_url", "tickets",
   "flyer_media_id", "cover_media_id", "genres", "description", "practical", "links", "contest", "about_kicker", "about_title", "about_text",
-  "gallery_album_id", "seo_title", "seo_description", "notes"
+  "gallery_album_id", "seo_title", "seo_description", "notes", "audio_id"
 ];
 const JSON_COLUMNS = { genres: [], practical: [], links: [], tickets: [], contest: {} };
 const values = (data) => COLUMNS.map((c) => (c in JSON_COLUMNS ? JSON.stringify(data[c] || JSON_COLUMNS[c]) : data[c]));
@@ -634,6 +640,8 @@ export function duplicateEvent(db, id, user) {
     title: `${src.title} (copie)`.slice(0, 120),
     slug: "",
     galleryAlbumId: null,
+    // L'extrait audio est celui d'une soirée passée : jamais repris par une copie
+    audioId: null,
     photos: src.photos.map((p) => ({ mediaId: p.mediaId, caption: p.caption })),
     lineup: src.lineup.map((s) => ({ ...s, uid: null, artistIds: s.artists.map((a) => a.id) }))
   };
@@ -663,6 +671,7 @@ export function restoreRevision(db, id, data, user, options = { origin: "restore
     venueId: data.venueId && db.get("SELECT 1 FROM venues WHERE id = ?", data.venueId) ? data.venueId : null,
     flyerMediaId: mediaExists(data.flyerMediaId) ? data.flyerMediaId : null,
     coverMediaId: mediaExists(data.coverMediaId) ? data.coverMediaId : null,
+    audioId: data.audioId && getAudioRow(db, data.audioId) ? data.audioId : null,
     galleryAlbumId: data.galleryAlbumId && db.get("SELECT 1 FROM gallery_albums WHERE id = ?", data.galleryAlbumId) ? data.galleryAlbumId : null,
     photos: (data.photos || []).filter((p) => mediaExists(p.mediaId)).map((p) => ({ mediaId: p.mediaId, caption: p.caption })),
     lineup: (data.lineup || [])
