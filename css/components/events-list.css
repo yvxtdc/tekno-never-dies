@@ -1,174 +1,805 @@
 /* =====================================================================
-   Page Événements (evenements.html) — octobre 2026
-   En-tête avec l'agenda, prochaine(s) soirée(s) en grand, frise des soirées passées par année,
-   puis les artistes. Chargé après pages.css et event-flyer.css.
+   Page Événements (evenements.html, js/pages/evenements.js) — « sous la poursuite »
+   Une scène continue, sans cases :
+   01 la couverture dans le noir : titre géant au trait et deux tas de photos de soirée qui se
+      chevauchent, qui ne s'allument que dans le disque d'un projecteur de poursuite (souris, ou
+      balayage seul) ;
+   02 les soirées en une ligne du temps : le billet de la prochaine soirée (il chevauche la couverture),
+      ou le billet de festival qui sort de l'imprimante ; son programme (la nuit comme la forme d'onde
+      d'un morceau, en direct pendant la soirée) ; la ligne « Aujourd'hui » ; les billets des nuits
+      passées en cascade, chacun avec un visuel tiré de sa soirée (couverture d'album en bichromie ou
+      illustration générée, forme d'onde du line-up, date), l'année en filigrane ;
+   03 l'agenda, en conclusion : un téléphone qui sort du bas de la section et reçoit les trois étapes
+      en notifications (#agenda).
+   Couleurs et polices : variables de css/style.css. Animations seulement sous .ev-anim (posée par le
+   script si le visiteur accepte les animations) : sans elle, tout est affiché et éclairé.
+   Chargé après pages.css (.cta-row, .btn-sm).
    ===================================================================== */
 
-/* ---------- En-tête : l'agenda en un coup d'œil ----------
-   Une page de calendrier (date de la prochaine soirée), trois étapes illustrées, deux boutons. */
-.events-agenda{
-  display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,calc(3vw / var(--zoom-units, 1)),36px);align-items:center;
-  max-width:980px;margin-top:clamp(20px,calc(2.6vw / var(--zoom-units, 1)),32px);padding:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),26px) clamp(18px,calc(2.6vw / var(--zoom-units, 1)),30px);
-  border:1px solid rgba(149,106,255,.34);border-radius:24px;
-  background:linear-gradient(120deg,rgba(66,38,182,.24),rgba(182,38,154,.08) 70%);
+.ev,main.ev ~ .site-footer{
+  --ev-black:#07051a;
+  --ev-paper:#f4f0fb;
+  --ev-paper-2:#e9e2f7;
+  --ev-ink:#1b1048;
+  --ev-ink-soft:rgba(27,16,72,.66);
+  --ev-print:#4226b6;
+  --ev-stamp:#b8238f;
+  --ev-ease:cubic-bezier(.2,.8,.2,1);
+  --ev-grain:url("../../assets/img/roster/grain.svg")
 }
-.events-agenda__cal{
-  position:relative;display:grid;grid-template-rows:auto 1fr;width:clamp(84px,calc(9vw / var(--zoom-units, 1)),108px);aspect-ratio:1/1.05;
-  border-radius:18px;overflow:hidden;background:#fff;color:var(--page);
-  box-shadow:0 14px 34px rgba(0,0,0,.4),0 0 0 4px rgba(149,106,255,.18);transform:rotate(-5deg);
+
+/* Un seul noir violacé, de la couverture au pied de page, sans trait entre les deux */
+main.ev{background:var(--ev-black);overflow:hidden}
+main.ev ~ .site-footer{margin-top:0;background:var(--ev-black);border-top-color:transparent}
+
+.ev-wrap{width:100%;max-width:1360px;margin-inline:auto;padding-inline:var(--pad)}
+
+/* Numéro de chapitre (01 à 04) et titres de section */
+.ev-chap{
+  display:inline-block;margin-right:.45em;padding:.2em .45em .14em;
+  border:1.5px solid currentColor;font-family:var(--text);font-size:.7rem;font-weight:700;letter-spacing:.12em;line-height:1;vertical-align:middle
 }
-.events-agenda__cal-rings{position:absolute;top:-6px;left:0;right:0;display:flex;justify-content:space-around;z-index:2}
-.events-agenda__cal-rings i{width:8px;height:16px;border-radius:4px;background:#d9d2ff;box-shadow:0 0 0 2px var(--violet)}
-.events-agenda__cal-month{display:block;padding:12px 0 6px;background:var(--gradient-tnd);color:#fff;text-align:center;font:700 .74rem var(--text);letter-spacing:.2em}
-.events-agenda__cal-day{display:grid;place-items:center;font-family:var(--display);font-size:clamp(2rem,calc(3.6vw / var(--zoom-units, 1)),2.8rem);line-height:1}
-.events-agenda__cal-day svg{width:46%;fill:none;stroke:var(--violet);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.events-agenda__body{display:grid;gap:14px;min-width:0}
-.events-agenda__title{margin:0;font-family:var(--display);font-size:clamp(1.2rem,calc(2.2vw / var(--zoom-units, 1)),1.7rem);line-height:1;text-transform:uppercase}
-.events-agenda__steps{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0;padding:0;list-style:none}
-.events-agenda__steps li{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.8);font-size:.88rem}
-.events-agenda__steps b{color:#fff}
-.events-agenda__steps svg{flex:none;width:34px;height:34px;padding:7px;border-radius:50%;border:1px solid rgba(149,106,255,.5);background:rgba(149,106,255,.14);fill:none;stroke:var(--lav);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.events-agenda__actions{display:flex;flex-wrap:wrap;gap:10px}
-.page-head .events-agenda__actions .btn{margin:0}
+.ev-kicker{margin:0 0 16px;color:var(--pink-text);font-size:.72rem;font-weight:700;letter-spacing:.24em;text-transform:uppercase}
+.ev-title{
+  margin:0 0 clamp(18px,calc(2.2vw / var(--zoom-units, 1)),28px);
+  font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.95;
+  font-size:clamp(1.8rem,calc(3.4vw / var(--zoom-units, 1)),2.8rem)
+}
+.ev-title .ev-chap{color:var(--pink-text);font-size:.72rem}
+
+/* =====================================================================
+   01. La couverture sous la poursuite
+   --sx, --sy : centre du projecteur ; --tx, --ty : position du titre (px, posés par le script)
+   ===================================================================== */
+.ev-cover{
+  --sr:clamp(200px,calc(24vw / var(--zoom-units, 1)),400px);
+  --sx:50%;--sy:40%;--tx:0px;--ty:0px;
+  position:relative;isolation:isolate;display:flex;align-items:flex-end;
+  min-height:min(calc(100svh / var(--zoom-units, 1)),980px);
+  padding:clamp(110px,calc(14vh / var(--zoom-units, 1)),150px) 0 clamp(110px,calc(12vw / var(--zoom-units, 1)),180px)
+}
+.ev-cover__stage{position:absolute;inset:0;z-index:-1;overflow:hidden}
+/* fondu vers le noir en bas : le billet de la section suivante se pose dessus */
+.ev-cover__stage::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(180deg,transparent,var(--ev-black) 92%);pointer-events:none}
+
+/* La masse des souvenirs : un mur de vignettes en colonnes, de travers et qui se recouvrent, assez
+   sombre pour rester derrière les tirages choisis ; on ne voit plus le fond */
+.ev-cover__mass{
+  position:absolute;inset:-4% -3%;z-index:0;columns:7;column-gap:0;
+  filter:brightness(.62) saturate(.8) contrast(1.06)
+}
+.ev-cover__mass img{
+  display:block;width:100%;height:auto;margin:0 0 -7%;break-inside:avoid;border-radius:2px;
+  box-shadow:0 14px 34px rgba(0,0,0,.7);transform:translateX(var(--dx,0)) rotate(var(--r,0deg)) scale(1.12)
+}
+.ev-anim .ev-cover__mass img{animation:ev-mass .8s ease-out backwards;animation-delay:calc(var(--i) * 18ms)}
+@keyframes ev-mass{from{opacity:0}}
+
+/* Les photos : des tirages bruts posés en désordre, sans cadre */
+.ev-cover__photos{position:absolute;inset:0;z-index:0;container-type:size} /* calque propre (après le mur) : les z-index des photos restent sous le voile */
+.ev-cover__photo{
+  position:absolute;display:block;height:auto;object-fit:cover;border-radius:3px;
+  box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(193,177,255,.12);
+  transform:rotate(var(--r,0deg))
+}
+/* tas de droite */
+.ev-cover__photo--1{left:52%;top:7%;width:34%;--r:2deg;z-index:2}
+.ev-cover__photo--4{left:81%;top:17%;width:15%;--r:6deg;z-index:3}
+.ev-cover__photo--6{left:43%;top:37%;width:21%;--r:-4deg;z-index:3}
+.ev-cover__photo--8{left:71%;top:45%;width:12%;--r:-2deg;z-index:4}
+/* posée sur le bas de la grande photo (--1), là où une tête floue passe au premier plan, sous le DJ :
+   position calculée depuis la géométrie de --1 (photo 3:2, haut à 7 % de la scène). En cqw (largeur du
+   calque des photos) comme les largeurs en % : la hauteur de --1 suit la largeur, y compris sous le zoom
+   des grands écrans (les vw, eux, n'en suivent pas l'échelle de la même façon) */
+.ev-cover__photo--5{left:65%;top:calc(7% + 14.2cqw);width:16%;--r:5deg;z-index:5}
+/* tas de gauche */
+.ev-cover__photo--2{left:3%;top:9%;width:16%;--r:-5deg;z-index:2}
+.ev-cover__photo--3{left:13%;top:27%;width:24%;--r:3deg;z-index:3}
+.ev-cover__photo--7{left:2%;top:45%;width:12%;--r:4deg;z-index:4}
+.ev-cover__photo--9{left:34%;top:4%;width:11%;--r:-3deg;z-index:1}
+
+/* Deux faisceaux qui balancent lentement depuis les cintres */
+.ev-cover__beam{
+  position:absolute;top:-12%;width:46%;height:130%;pointer-events:none;mix-blend-mode:screen;opacity:.75;transform-origin:50% 0;
+  background:conic-gradient(from 166deg at 50% 0,transparent 0deg,rgba(149,106,255,.24) 8deg,rgba(149,106,255,.06) 20deg,transparent 28deg)
+}
+.ev-cover__beam--l{left:-4%;transform:rotate(-16deg)}
+.ev-cover__beam--r{right:-4%;transform:rotate(14deg);background:conic-gradient(from 166deg at 50% 0,transparent 0deg,rgba(222,92,196,.2) 8deg,rgba(222,92,196,.05) 20deg,transparent 28deg)}
+.ev-anim .ev-cover__beam--l{animation:ev-sway-l 11s ease-in-out infinite alternate}
+.ev-anim .ev-cover__beam--r{animation:ev-sway-r 13s ease-in-out infinite alternate}
+@keyframes ev-sway-l{to{transform:rotate(10deg)}}
+@keyframes ev-sway-r{to{transform:rotate(-12deg)}}
+
+/* La salle dans le noir : sans projecteur (animations réduites), une pénombre égale qui laisse tout voir */
+.ev-cover__dark{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,5,26,.42),rgba(7,5,26,.6) 70%);pointer-events:none}
+.ev-cover.is-spot .ev-cover__dark{
+  background:radial-gradient(circle var(--sr) at var(--sx) var(--sy),rgba(7,5,26,0) 0%,rgba(7,5,26,.12) 45%,rgba(7,5,26,.8) 100%)
+}
+
+.ev-cover__inner{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(14px,calc(2vw / var(--zoom-units, 1)),26px)}
+.ev-cover__inner .ev-kicker{margin:0}
+/* les petits textes restent lisibles sur le mur de photos (pas le titre : son dégradé laisserait voir l'ombre) */
+.ev-cover__inner .ev-kicker,.ev-cover__lede,.ev-cover__next,.ev-cover__stats{text-shadow:0 1px 3px rgba(7,5,26,.9),0 0 22px rgba(7,5,26,.95)}
+
+/* Le titre en bandeau (taille posée par le script pour remplir la largeur, dans toutes les langues) */
+.ev-cover__title{
+  position:relative;margin:0;white-space:nowrap;
+  font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.82;letter-spacing:-.01em;
+  font-size:clamp(3rem,calc(13vw / var(--zoom-units, 1)),12rem)
+}
+.ev-cover__title-base{
+  display:inline-block;padding-top:.14em;
+  background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent
+}
+.ev-cover__title-lit{display:none}
+/* Sous la poursuite : le titre au trait, rempli seulement dans la lumière */
+.ev-cover.is-spot .ev-cover__title-base{background:none;-webkit-text-stroke:1.5px rgba(193,177,255,.5)}
+.ev-cover.is-spot .ev-cover__title-lit{
+  display:block;position:absolute;inset:0;padding-top:.14em;pointer-events:none;
+  background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-mask:radial-gradient(circle var(--sr) at calc(var(--sx) - var(--tx)) calc(var(--sy) - var(--ty)),#000 30%,transparent 78%);
+  mask:radial-gradient(circle var(--sr) at calc(var(--sx) - var(--tx)) calc(var(--sy) - var(--ty)),#000 30%,transparent 78%)
+}
+
+.ev-cover__foot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:22px 48px}
+.ev-cover__intro{display:grid;gap:12px;max-width:48ch}
+.ev-cover__lede{margin:0;color:rgba(255,255,255,.82);font-size:clamp(1rem,calc(1.3vw / var(--zoom-units, 1)),1.15rem)}
+.ev-cover__next{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;color:var(--lav);font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.ev-cover__next a{color:#fff;letter-spacing:.08em;text-decoration:none;border-bottom:1px solid var(--pink-text);padding-bottom:2px}
+.ev-cover__next a:hover{color:var(--pink-text)}
+.ev-cover__next-dot{width:8px;height:8px;border-radius:50%;background:var(--lav);box-shadow:0 0 10px var(--lav)}
+.ev-cover__next-dot.is-live{background:var(--pink);box-shadow:0 0 12px var(--pink)}
+.ev-anim .ev-cover__next-dot{animation:ev-blink 1.6s ease-in-out infinite}
+@keyframes ev-blink{50%{opacity:.3}}
+
+/* Les chiffres de TND, en grand, séparés par un filet */
+.ev-cover__stats{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.ev-cover__stats li{display:grid;gap:6px;padding:0 clamp(16px,calc(2vw / var(--zoom-units, 1)),30px)}
+.ev-cover__stats li + li{border-left:1px solid rgba(149,106,255,.3)}
+.ev-cover__stats li:last-child{padding-right:0}
+.ev-cover__stats b{font-family:var(--display);font-weight:400;font-size:clamp(1.9rem,calc(3.4vw / var(--zoom-units, 1)),3.2rem);line-height:.9;color:#fff}
+.ev-cover__stats span{color:var(--lav);font-size:.66rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+
+/* Arrivée : les photos se posent, le titre se trace */
+.ev-anim .ev-cover__photo{animation:ev-drop .9s var(--ev-ease) backwards}
+.ev-anim .ev-cover__photo--2{animation-delay:.1s}
+.ev-anim .ev-cover__photo--3{animation-delay:.2s}
+.ev-anim .ev-cover__photo--4{animation-delay:.3s}
+.ev-anim .ev-cover__photo--5{animation-delay:.4s}
+.ev-anim .ev-cover__photo--6{animation-delay:.25s}
+.ev-anim .ev-cover__photo--7{animation-delay:.35s}
+.ev-anim .ev-cover__photo--8{animation-delay:.45s}
+.ev-anim .ev-cover__photo--9{animation-delay:.15s}
+@keyframes ev-drop{from{opacity:0;transform:translateY(30px) rotate(calc(var(--r) * 3)) scale(1.04)}}
+
+/* =====================================================================
+   02. Les soirées : une ligne du temps, posée sous le projecteur (elle chevauche le bas de la couverture)
+   ===================================================================== */
+.ev-nights{position:relative;z-index:2;margin-top:calc(-1 * clamp(60px,calc(8vw / var(--zoom-units, 1)),130px));padding-bottom:clamp(40px,calc(6vw / var(--zoom-units, 1)),90px)}
+/* « À venir », « Soirées passées » : de simples repères sur la ligne du temps */
+.ev-flow-label{display:flex;align-items:center;gap:12px;margin:0 0 16px;color:var(--lav);font-size:.7rem;font-weight:700;letter-spacing:.24em;text-transform:uppercase}
+.ev-flow-label::before{content:"";width:28px;border-top:1px solid currentColor}
+
+/* Aujourd'hui : la tête de lecture de toute l'histoire TND, entre ce qui arrive et ce qui a eu lieu */
+.ev-today{
+  position:relative;height:2px;margin:clamp(56px,calc(7vw / var(--zoom-units, 1)),100px) 0 clamp(40px,calc(5vw / var(--zoom-units, 1)),64px);
+  background:linear-gradient(90deg,var(--pink) 0,var(--lav) 55%,transparent);box-shadow:0 0 14px rgba(222,92,196,.6);transform-origin:0 50%
+}
+.ev-today__dot{position:absolute;left:0;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(182,38,154,.5),0 0 18px var(--pink)}
+.ev-today__label{position:absolute;left:22px;bottom:12px;color:#fff;font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+.ev-today__label::first-letter{text-transform:uppercase}
+.ev-anim .ev-today{transform:scaleX(0);transition:transform 1.2s var(--ev-ease)}
+.ev-anim .ev-today.is-in{transform:none}
+.ev-tickets{display:grid;gap:clamp(26px,calc(3vw / var(--zoom-units, 1)),44px)}
+
+/* Le billet : deux morceaux de papier (billet et souche), perforations et encoches.
+   Le parent porte l'ombre (filter), les morceaux leurs encoches (mask). */
+.ev-ticket{
+  --notch:14px;
+  position:relative;
+  display:grid;grid-template-columns:clamp(170px,calc(17vw / var(--zoom-units, 1)),240px) minmax(0,1fr) clamp(170px,calc(15vw / var(--zoom-units, 1)),214px);
+  filter:drop-shadow(0 30px 50px rgba(0,0,0,.6)) drop-shadow(0 0 50px rgba(149,106,255,.2))
+}
+.ev-ticket__flyer{
+  position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;
+  padding:clamp(16px,calc(1.8vw / var(--zoom-units, 1)),26px);border-radius:20px 0 0 20px;background:#140c34
+}
+.ev-ticket__flyer::before{content:"";position:absolute;inset:-30px;z-index:-1;background:var(--bg) center/cover;filter:blur(26px) saturate(1.2) brightness(.55)}
+.ev-ticket__flyer img{
+  display:block;width:100%;height:auto;max-height:300px;object-fit:contain;border-radius:6px;
+  box-shadow:0 18px 40px rgba(0,0,0,.55);transform:rotate(-2.5deg);transition:transform .5s var(--ev-ease)
+}
+.ev-ticket:hover .ev-ticket__flyer img{transform:rotate(0) scale(1.02)}
+
+.ev-ticket__main,
+.ev-ticket__stub{position:relative;color:var(--ev-ink);background:linear-gradient(160deg,var(--ev-paper),var(--ev-paper-2))}
+.ev-ticket__main{
+  display:grid;align-content:center;justify-items:start;gap:10px;min-width:0;
+  padding:clamp(20px,calc(2.2vw / var(--zoom-units, 1)),32px) clamp(20px,calc(2.6vw / var(--zoom-units, 1)),40px);
+  -webkit-mask:radial-gradient(circle var(--notch) at 100% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at 100% 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle var(--notch) at 100% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at 100% 100%,#0000 98%,#000) bottom/100% 51% no-repeat
+}
+.ev-ticket__main:first-child{border-radius:20px 0 0 20px}
+.ev-ticket__top{
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;width:100%;margin:0;padding-bottom:8px;
+  border-bottom:1.5px dashed rgba(27,16,72,.28);color:var(--ev-print);font-size:.6rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase
+}
+.ev-ticket__kicker{margin:4px 0 0;color:var(--ev-stamp);font-size:.7rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.ev-ticket__title{margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.88;font-size:clamp(2rem,calc(3.8vw / var(--zoom-units, 1)),3.4rem);overflow-wrap:anywhere}
+.ev-ticket__title a{background:linear-gradient(100deg,#21127a,#4226b6 45%,#b6269a);-webkit-background-clip:text;background-clip:text;color:transparent;text-decoration:none}
+.ev-ticket__tagline{margin:0;font-weight:700;font-size:clamp(.98rem,calc(1.3vw / var(--zoom-units, 1)),1.12rem)}
+.ev-ticket__fields{display:flex;flex-wrap:wrap;gap:10px clamp(18px,calc(2.4vw / var(--zoom-units, 1)),36px);width:100%;margin:4px 0 0;padding-top:12px;border-top:1.5px dashed rgba(27,16,72,.28)}
+.ev-ticket__fields div{min-width:0;max-width:26ch}
+.ev-ticket__fields dt{color:var(--ev-ink-soft);font-size:.6rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.ev-ticket__fields dd{margin:3px 0 0;font-weight:700;font-size:.9rem;line-height:1.3}
+.ev-ticket__foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;width:100%;margin:4px 0 0}
+.ev-ticket__genres{color:var(--ev-print);font-size:.66rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.ev-ticket__more{color:var(--ev-ink);font-weight:700;font-size:.88rem;text-decoration:none;border-bottom:2px solid var(--ev-stamp);padding-bottom:3px}
+.ev-ticket__more:hover{color:var(--ev-stamp)}
+
+/* La souche : compte à rebours, billetterie, code-barres ; elle se détache un peu au survol */
+.ev-ticket__stub{
+  display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;
+  padding:clamp(20px,calc(2vw / var(--zoom-units, 1)),28px) clamp(14px,calc(1.6vw / var(--zoom-units, 1)),22px);
+  border-radius:0 20px 20px 0;
+  background:
+    linear-gradient(180deg,rgba(27,16,72,.4) 50%,transparent 0) 0 0/2px 10px repeat-y,
+    linear-gradient(160deg,var(--ev-paper),var(--ev-paper-2));
+  -webkit-mask:radial-gradient(circle var(--notch) at 0 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at 0 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle var(--notch) at 0 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at 0 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  transform-origin:0 100%;transition:transform .45s var(--ev-ease)
+}
+@media (hover:hover) and (pointer:fine){
+  .ev-ticket:hover .ev-ticket__stub{transform:translate(8px,3px) rotate(2deg)}
+}
+.ev-stub-count{display:grid;justify-items:center;gap:4px;margin:0}
+.ev-stub-count__big{font-family:var(--display);text-transform:uppercase;line-height:.9;font-size:clamp(2rem,calc(3.2vw / var(--zoom-units, 1)),3.1rem);color:var(--ev-print)}
+.ev-stub-count__label{color:var(--ev-ink-soft);font-size:.64rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.ev-stub-count.is-live .ev-stub-count__big,
+.ev-stub-count.is-cancelled .ev-stub-count__big{color:var(--ev-stamp);font-size:clamp(1.6rem,calc(2.4vw / var(--zoom-units, 1)),2.2rem)}
+.ev-stub-count__dot{width:12px;height:12px;border-radius:50%;background:var(--pink);animation:ev-pulse 1.4s ease-out infinite}
+@keyframes ev-pulse{0%{box-shadow:0 0 0 0 rgba(182,38,154,.6)}70%,100%{box-shadow:0 0 0 12px rgba(182,38,154,0)}}
+.ev-ticket__buy{width:100%;margin:0;text-align:center}
+.ev-ticket__stub-meta{display:flex;justify-content:space-between;gap:10px;width:100%;margin:0;color:var(--ev-ink-soft);font-size:.6rem;font-weight:700;letter-spacing:.14em}
+.ev-barcode{display:flex;align-items:stretch;justify-content:center;gap:2px;width:100%;height:40px}
+.ev-barcode i{width:calc(var(--w) * 1.5px);background:var(--ev-ink);opacity:.85}
+
+/* Soirée annulée : tampon en travers, flyer éteint */
+.ev-ticket.is-cancelled .ev-ticket__flyer img{filter:grayscale(1) brightness(.7)}
+.ev-ticket__stamp{
+  position:absolute;left:50%;top:50%;z-index:2;padding:.2em .5em;
+  border:5px double var(--ev-stamp);border-radius:10px;color:var(--ev-stamp);
+  font:400 clamp(2rem,calc(4.4vw / var(--zoom-units, 1)),3.8rem)/1 var(--display);text-transform:uppercase;letter-spacing:.06em;
+  transform:translate(-50%,-50%) rotate(-12deg);opacity:.82;mix-blend-mode:multiply;pointer-events:none
+}
+.ev-anim .ev-ticket{opacity:0;transform:translateY(26px);transition:opacity .6s ease,transform .8s var(--ev-ease)}
+.ev-anim .ev-ticket.is-in{opacity:1;transform:none}
+
+/* ---------- Aucune date : le billet sort de la fente de l'imprimante ----------
+   La fente est dessinée en haut de .ev-printer__out, au-dessus du papier : le papier en sort et
+   pend devant la face de la machine. */
+.ev-printer{display:grid;grid-template-columns:clamp(220px,calc(20vw / var(--zoom-units, 1)),270px) minmax(0,1fr);gap:clamp(28px,calc(5vw / var(--zoom-units, 1)),80px);align-items:center}
+.ev-printer__machine{display:grid;justify-items:center}
+.ev-printer__head{
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  padding:16px 18px 40px;border-radius:20px 20px 12px 12px;
+  background:linear-gradient(180deg,#2a1d63,#160e3b);box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 20px 40px rgba(0,0,0,.45)
+}
+.ev-printer__label{color:rgba(241,236,255,.75);font-size:.6rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+.ev-printer__led{flex:none;width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px var(--pink)}
+.ev-anim .ev-printer__led{animation:ev-blink 1.2s steps(2,jump-none) infinite}
+.ev-printer__slot{display:none}
+.ev-printer__out{position:relative;z-index:2;display:grid;justify-items:center;width:100%;margin-top:-22px;overflow:hidden;padding-bottom:24px}
+.ev-printer__out::before{content:"";position:absolute;z-index:2;top:0;left:7%;right:7%;height:9px;border-radius:5px;background:#05030f;box-shadow:0 1px 0 rgba(255,255,255,.1),0 4px 8px rgba(0,0,0,.5) inset}
+/* Le billet de festival : carton dégradé aux couleurs TND, bande holographique, talon détachable */
+.ev-printer__paper{
+  position:relative;overflow:hidden;display:grid;justify-items:start;gap:6px;width:78%;margin-top:4px;padding:22px 34px 0 16px;
+  border-radius:0 0 14px 14px;color:#fff;
+  background:
+    radial-gradient(circle at 20% 110%,rgba(255,255,255,.25),transparent 45%),
+    linear-gradient(155deg,#4226b6,#956aff 48%,#b6269a);
+  box-shadow:0 14px 26px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12) inset
+}
+.ev-printer__holo{
+  position:absolute;top:0;right:12px;bottom:0;width:14px;
+  background:repeating-linear-gradient(160deg,rgba(255,255,255,.75) 0 4px,rgba(193,177,255,.5) 4px 9px,rgba(38,154,182,.55) 9px 14px,rgba(255,184,238,.6) 14px 20px);
+  background-size:100% 200%;mix-blend-mode:screen;opacity:.85
+}
+.ev-printer__line{font-size:.56rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.ev-printer__line.is-big{font-family:var(--display);font-size:clamp(1.6rem,calc(2.3vw / var(--zoom-units, 1)),2.1rem);font-weight:400;letter-spacing:.01em;line-height:1;opacity:1;text-shadow:0 2px 12px rgba(7,5,26,.35)}
+.ev-printer__date{font:700 .95rem/1 var(--text);letter-spacing:.3em;opacity:.9}
+/* talon : ligne pointillée et deux encoches (du noir de la page), numéro et code-barres */
+.ev-printer__tear{
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;align-self:stretch;
+  margin:10px -34px 0 -16px;padding:12px 34px 14px 16px;border-top:2px dashed rgba(255,255,255,.55);
+  font-size:.6rem;font-weight:700;letter-spacing:.18em
+}
+.ev-printer__tear::before,
+.ev-printer__tear::after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--ev-black)}
+.ev-printer__tear::before{left:-8px}
+.ev-printer__tear::after{right:-8px}
+.ev-printer__tear .ev-barcode{width:auto;height:24px;padding:3px 5px;border-radius:3px;background:#fff}
+.ev-anim .ev-printer__paper{transform:translateY(-104%)}
+.ev-anim .ev-printer.is-in .ev-printer__paper{animation:ev-print 1.1s steps(9,end) .2s forwards}
+@keyframes ev-print{to{transform:none}}
+
+.ev-printer__body{display:grid;justify-items:start;gap:12px;min-width:0}
+.ev-printer__status{display:inline-flex;align-items:center;gap:10px;margin:0;color:var(--lav);font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.ev-printer__pulse{width:8px;height:8px;border-radius:50%;background:var(--lav);box-shadow:0 0 10px var(--lav)}
+.ev-anim .ev-printer__pulse{animation:ev-blink 1.6s ease-in-out infinite}
+.ev-printer__title{
+  margin:4px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.9;
+  font-size:clamp(2rem,calc(4.2vw / var(--zoom-units, 1)),3.6rem);
+  background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent
+}
+.ev-printer__text{margin:0;max-width:52ch;color:#fff;font-weight:600;font-size:clamp(1rem,calc(1.3vw / var(--zoom-units, 1)),1.12rem)}
+.ev-printer__hint{margin:0;max-width:52ch;color:var(--muted);font-size:.92rem}
+.ev-printer__actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+
+/* =====================================================================
+   02 bis. Le programme : la prochaine soirée comme la forme d'onde d'un morceau sur une platine
+   --p : tête de lecture (0 → 1), --g : position du curseur ; posés par le script.
+   ===================================================================== */
+/* Pas de cadre : le programme s'étend sous le billet, à même la scène */
+.ev-night{margin-top:clamp(44px,calc(5vw / var(--zoom-units, 1)),76px)}
+.ev-night[hidden]{display:none}
+.ev-night__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px;margin-bottom:clamp(26px,calc(3vw / var(--zoom-units, 1)),40px)}
+.ev-night__kicker{margin:0 0 8px;color:var(--pink-text);font-size:.7rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+.ev-night__title{margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.95;font-size:clamp(1.6rem,calc(3vw / var(--zoom-units, 1)),2.6rem)}
+.ev-night__sub{margin:10px 0 0;max-width:60ch;color:var(--muted);font-size:.94rem}
+
+/* Afficheur du lecteur : heure de la nuit et temps restant */
+.ev-deck{display:flex;gap:8px}
+.ev-deck__cell{display:grid;gap:4px;min-width:118px;padding:10px 14px;border:1px solid rgba(149,106,255,.28);border-radius:10px;background:#05030f}
+.ev-deck__cell small{color:rgba(193,177,255,.6);font-size:.56rem;font-weight:700;letter-spacing:.24em}
+.ev-deck__cell b{color:var(--lav);font:700 1.3rem/1 var(--text);font-variant-numeric:tabular-nums;letter-spacing:.06em;text-shadow:0 0 12px rgba(149,106,255,.7)}
+
+.ev-wave{--p:0;--g:0;position:relative}
+.ev-wave__track{position:relative;height:clamp(96px,calc(10vw / var(--zoom-units, 1)),150px);margin-top:28px;touch-action:pan-y}
+@media (hover:hover) and (pointer:fine){.ev-wave__track{cursor:crosshair}}
+.ev-wave__bars{position:absolute;inset:0;display:flex;align-items:center;gap:2px;pointer-events:none}
+.ev-wave__bar{flex:1;height:calc(var(--h) * 100%);min-height:3px;border-radius:2px;background:rgba(149,106,255,.62)}
+.ev-wave__bar.is-alt{background:rgba(222,92,196,.6)}
+/* les sets : un segment par passage, séparés par un trait */
+.ev-wave__seg{
+  position:absolute;top:-10px;bottom:-10px;left:calc(var(--from) * 100%);width:calc((var(--to) - var(--from)) * 100%);
+  border-left:1px dashed rgba(255,255,255,.18);border-radius:6px;transition:background-color .2s
+}
+.ev-wave__seg.is-hover{background:rgba(149,106,255,.14)}
+.ev-wave__seg.is-alt.is-hover{background:rgba(222,92,196,.12)}
+/* la partie déjà jouée s'éclaire */
+.ev-wave__played{
+  position:absolute;left:0;top:-10px;bottom:-10px;width:calc(var(--p) * 100%);pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.14));mix-blend-mode:screen;border-radius:6px 0 0 6px
+}
+/* tête de lecture et curseur */
+.ev-wave__head,
+.ev-wave__ghost{position:absolute;top:-14px;bottom:-14px;width:2px;margin-left:-1px;pointer-events:none}
+.ev-wave__head{left:calc(var(--p) * 100%);background:#fff;box-shadow:0 0 12px var(--pink),0 0 2px #fff}
+.ev-wave__ghost{left:calc(var(--g) * 100%);border-left:1px dashed rgba(255,255,255,.7);opacity:0;transition:opacity .15s}
+.ev-wave.is-scrub .ev-wave__ghost{opacity:1}
+.ev-wave__head-label,
+.ev-wave__ghost-label{
+  position:absolute;left:0;white-space:nowrap;padding:4px 9px;border-radius:999px;
+  font-size:.66rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase
+}
+/* l'étiquette glisse de gauche à droite avec la tête : jamais hors du cadre */
+.ev-wave__head-label{bottom:100%;margin-bottom:6px;background:var(--pink);color:#fff;transform:translateX(calc(var(--p) * -100%))}
+.ev-wave__ghost-label{top:100%;margin-top:6px;background:#fff;color:var(--ev-ink);transform:translateX(calc(var(--g) * -100%))}
+.ev-wave__head-label:empty{display:none}
+
+.ev-wave__ticks{position:relative;height:16px;margin-top:22px;color:rgba(193,177,255,.6);font-size:.64rem;font-weight:700;letter-spacing:.06em}
+.ev-wave__tick{position:absolute;left:calc(var(--x) * 100%);transform:translateX(calc(var(--x) * -100%))}
+
+/* Les noms sous la forme d'onde, chacun sous son segment (même largeur) */
+.ev-wave__sets{display:grid;margin:12px 0 0;padding:0;list-style:none}
+.ev-wave__set{
+  grid-area:1/1;min-width:0;margin-left:calc(var(--from) * 100%);width:calc((var(--to) - var(--from)) * 100%);
+  display:grid;align-content:start;gap:4px;padding:10px 10px 0 8px;border-top:3px solid rgba(149,106,255,.7);transition:border-color .2s
+}
+.ev-wave__set.is-alt{border-top-color:rgba(222,92,196,.7)}
+.ev-wave__set-time{color:var(--muted);font-size:.7rem;font-weight:700;letter-spacing:.06em}
+.ev-wave__set-name{font-family:var(--display);text-transform:uppercase;font-size:clamp(.82rem,calc(1.15vw / var(--zoom-units, 1)),1.05rem);line-height:1.05;overflow-wrap:anywhere;transition:color .2s,text-shadow .2s}
+.ev-wave__set-live{display:none;justify-self:start;padding:3px 8px;border-radius:999px;background:var(--pink);color:#fff;font-size:.58rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.ev-wave__set.is-live .ev-wave__set-live{display:inline-block}
+.ev-wave__set.is-hover,
+.ev-wave__set.is-on{border-top-color:#fff}
+.ev-wave__set.is-on .ev-wave__set-name,
+.ev-wave__set.is-hover .ev-wave__set-name{color:#fff;text-shadow:0 0 14px rgba(149,106,255,.9)}
+
+
+/* Apparition : la forme d'onde monte de la ligne, de gauche à droite */
+.ev-anim .ev-wave .ev-wave__bar{transform:scaleY(.04);transition:transform .7s var(--ev-ease)}
+.ev-anim .ev-wave.is-in .ev-wave__bar{transform:none}
+.ev-anim .ev-wave.is-in .ev-wave__bar:nth-child(7n+1){transition-delay:.05s}
+.ev-anim .ev-wave.is-in .ev-wave__bar:nth-child(7n+2){transition-delay:.12s}
+.ev-anim .ev-wave.is-in .ev-wave__bar:nth-child(7n+3){transition-delay:.2s}
+.ev-anim .ev-wave.is-in .ev-wave__bar:nth-child(7n+4){transition-delay:.08s}
+.ev-anim .ev-wave.is-in .ev-wave__bar:nth-child(7n+5){transition-delay:.16s}
+.ev-anim .ev-wave.is-in .ev-wave__bar:nth-child(7n+6){transition-delay:.03s}
+
+
+/* =====================================================================
+   03. L'agenda, en conclusion des soirées : le téléphone verrouillé, en entier mais à taille de main,
+   relié au texte par une ligne de synchro où circule une page de calendrier
+   ===================================================================== */
+.ev-agenda{
+  /* --pw : largeur de mise en page de l'écran (ses textes tiennent, même en allemand) ; --ps : réduction
+     d'ensemble, la place libérée est rendue par des marges négatives (la section garde la hauteur du texte) */
+  --pw:240px;--ps:.72;
+  position:relative;scroll-margin-top:90px;
+  padding:clamp(48px,calc(6vw / var(--zoom-units, 1)),88px) 0 clamp(24px,calc(3vw / var(--zoom-units, 1)),40px);
+  background:
+    radial-gradient(ellipse 40% 60% at 75% 50%,rgba(149,106,255,.2),transparent 70%),
+    linear-gradient(180deg,transparent,rgba(66,38,182,.12) 50%,transparent)
+}
+.ev-agenda__grid{display:grid;grid-template-columns:fit-content(580px) minmax(110px,380px) auto;justify-content:start;gap:clamp(14px,calc(2vw / var(--zoom-units, 1)),32px);align-items:center}
+/* Le lien entre le texte et le téléphone : la ligne de synchro part des boutons et rejoint l'écran ;
+   une page de calendrier « +1 » y circule (abscisse linéaire, ordonnée en douceur : elle suit la courbe) */
+.ev-agenda__sync{position:relative;align-self:center;height:240px;margin-left:clamp(-90px,calc(-6vw / var(--zoom-units, 1)),-40px)}
+.ev-agenda__sync svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ev-agenda__sync path{fill:none;stroke:var(--lav);stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.7}
+.ev-agenda__drop{position:absolute;top:0;bottom:0;left:0;width:0}
+.ev-agenda__page{
+  position:absolute;top:84%;left:0;display:grid;width:34px;height:38px;border-radius:7px;overflow:hidden;transform:translate(-50%,-50%) rotate(-6deg);
+  background:linear-gradient(var(--pink) 0 11px,#f4efff 11px);box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 18px rgba(222,92,196,.35)
+}
+.ev-agenda__page b{align-self:end;padding-bottom:4px;text-align:center;font-family:var(--display);font-weight:400;font-size:.95rem;line-height:1;color:var(--violet)}
+.ev-anim .ev-agenda__sync path{animation:ev-sync 1.2s linear infinite}
+.ev-anim .ev-agenda__drop{animation:ev-sync-x 3.6s linear infinite}
+.ev-anim .ev-agenda__page{animation:ev-sync-y 3.6s ease-in-out infinite}
+@keyframes ev-sync{to{stroke-dashoffset:-9}}
+@keyframes ev-sync-x{from{left:0}to{left:100%}}
+@keyframes ev-sync-y{
+  0%{top:84%;opacity:0;transform:translate(-50%,-50%) rotate(-6deg) scale(.6)}
+  12%{top:84%;opacity:1;transform:translate(-50%,-50%) rotate(-6deg)}
+  88%{top:30%;opacity:1;transform:translate(-50%,-50%) rotate(6deg)}
+  100%{top:30%;opacity:0;transform:translate(-50%,-50%) rotate(6deg) scale(.5)}
+}
+.ev-agenda__lede{margin:0;max-width:44ch;color:var(--muted);font-size:clamp(1rem,calc(1.3vw / var(--zoom-units, 1)),1.15rem)}
+.events-agenda__actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(22px,calc(2.6vw / var(--zoom-units, 1)),32px)}
+.events-agenda__actions .btn{margin:0}
 /* Android : le fichier .ics en second choix, sous les boutons */
 .events-agenda__alt{flex-basis:100%;color:var(--muted);font-size:.8rem;text-underline-offset:3px}
 .events-agenda__alt:hover{color:#fff}
-/* Arrivée par le QR code (#agenda) : le bloc s'illumine et ne passe pas sous l'en-tête fixe */
-.events-agenda{scroll-margin-top:110px}
-.events-agenda.is-target{border-color:var(--lav);box-shadow:0 0 0 3px rgba(149,106,255,.25),0 0 40px rgba(149,106,255,.25)}
 
-/* ---------- À venir : grande carte ---------- */
-.events-upcoming{display:grid;gap:clamp(22px,calc(3vw / var(--zoom-units, 1)),36px);margin-top:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),28px)}
-.events-feature{
-  position:relative;isolation:isolate;
-  display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,calc(4vw / var(--zoom-units, 1)),64px);align-items:center;
-  padding:clamp(24px,calc(3.4vw / var(--zoom-units, 1)),48px);
-  border:1px solid rgba(149,106,255,.36);border-radius:30px;
-  background:linear-gradient(135deg,rgba(66,38,182,.3),rgba(182,38,154,.1) 60%,rgba(11,7,34,.4));
-  box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 30px 70px rgba(0,0,0,.35);
-  overflow:hidden;
+.ev-phone{
+  justify-self:center;width:var(--pw);aspect-ratio:9/18.6;padding:9px;
+  margin:calc(var(--pw) * 18.6 / 9 * (var(--ps) - 1) / 2) calc(var(--pw) * (var(--ps) - 1) / 2);
+  border-radius:40px;background:linear-gradient(145deg,#2c2160,#120b2e);
+  box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 40px 80px rgba(0,0,0,.6),0 0 90px rgba(149,106,255,.28);
+  transform:rotate(4deg) scale(var(--ps));transition:box-shadow .4s
 }
-/* Halo derrière le flyer */
-.events-feature::before{
-  content:"";position:absolute;z-index:-1;left:-10%;top:-30%;width:60%;height:160%;
-  background:radial-gradient(closest-side,rgba(149,106,255,.35),transparent);
+.ev-agenda.is-target .ev-phone{box-shadow:0 0 0 3px var(--lav),0 40px 80px rgba(0,0,0,.6),0 0 110px rgba(149,106,255,.55)}
+.ev-phone__screen{
+  position:relative;display:flex;flex-direction:column;height:100%;overflow:hidden;padding:38px 9px 12px;border-radius:32px;
+  background:
+    radial-gradient(ellipse 90% 50% at 20% 100%,rgba(182,38,154,.55),transparent 70%),
+    radial-gradient(ellipse 80% 55% at 90% 0,rgba(149,106,255,.6),transparent 70%),
+    linear-gradient(180deg,#2a1880,#0e0830)
 }
-.events-feature__flyer{display:block;width:clamp(170px,calc(22vw / var(--zoom-units, 1)),300px);transform:rotate(-4deg);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.events-feature__flyer:hover{transform:rotate(-1deg) scale(1.03)}
-.events-feature__flyer img{
-  /* format naturel de l'affiche : rien n'est coupé */
-  display:block;width:100%;height:auto;border-radius:16px;
-  border:1px solid rgba(255,255,255,.2);
-  box-shadow:0 26px 60px rgba(0,0,0,.5),0 0 50px rgba(149,106,255,.35);
-}
-.events-feature__body{display:grid;justify-items:start;gap:12px}
-.events-feature h3{margin:4px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(2.4rem,calc(5.4vw / var(--zoom-units, 1)),4.6rem);line-height:.9}
-.events-feature h3 a{background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;text-decoration:none}
-.events-feature__tagline{margin:0;color:#fff;font-weight:700;font-size:clamp(1rem,calc(1.5vw / var(--zoom-units, 1)),1.2rem)}
-.events-feature__when{margin:4px 0 0;color:var(--lav);font-weight:700;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase}
-.events-feature__place{margin:0;color:var(--muted);font-size:.92rem}
-.events-feature__actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.ev-phone__notch{position:absolute;top:12px;left:50%;width:34%;height:22px;border-radius:999px;background:#05030f;transform:translateX(-50%)}
+.ev-phone__date{margin:0;font-size:.78rem;font-weight:600;opacity:.85}
+.ev-phone__date::first-letter{text-transform:uppercase}
+.ev-phone__time{margin:0;font-family:var(--display);font-size:clamp(2.5rem,calc(3.4vw / var(--zoom-units, 1)),3.1rem);line-height:1;letter-spacing:.02em}
+.ev-phone__lock{display:flex;flex-direction:column;gap:2px;margin-bottom:14px;text-align:center;color:#fff}
 
-/* ---------- À venir, sans date annoncée : carte d'attente ----------
-   Même cadre que .events-feature (bordure violette, dégradé, halo), plus discret ; à la place du
-   flyer, un disque lumineux avec l'égaliseur du bouton Menu (.tnd-eq) en grand. */
-.events-empty{
-  position:relative;isolation:isolate;
-  display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(22px,calc(4vw / var(--zoom-units, 1)),56px);align-items:center;
-  padding:clamp(22px,calc(3vw / var(--zoom-units, 1)),40px);
-  border:1px solid rgba(149,106,255,.3);border-radius:30px;
-  background:linear-gradient(135deg,rgba(66,38,182,.22),rgba(182,38,154,.07) 60%,rgba(11,7,34,.4));
-  box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 24px 60px rgba(0,0,0,.3);
-  overflow:hidden;
+.ev-notifs{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.ev-notif{
+  display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:8px;row-gap:1px;align-items:center;
+  padding:9px 10px;border-radius:16px;color:#fff;
+  background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.12) inset
 }
-.events-empty::before{
-  content:"";position:absolute;z-index:-1;left:-12%;top:-40%;width:50%;height:180%;
-  background:radial-gradient(closest-side,rgba(149,106,255,.28),transparent);
-}
-.events-empty__visual{
-  display:grid;place-items:center;width:clamp(110px,calc(13vw / var(--zoom-units, 1)),160px);aspect-ratio:1;
-  border-radius:50%;border:1px solid rgba(149,106,255,.45);
-  background:radial-gradient(circle,rgba(149,106,255,.22),rgba(11,7,34,.6) 70%);
-  box-shadow:0 0 0 8px rgba(149,106,255,.07),0 0 50px rgba(149,106,255,.3);
-}
-/* L'égaliseur du bouton Menu, agrandi (mêmes animations, figées par prefers-reduced-motion) */
-.events-empty .events-empty__eq{height:clamp(40px,calc(5vw / var(--zoom-units, 1)),62px);gap:clamp(5px,calc(.6vw / var(--zoom-units, 1)),8px)}
-.events-empty .events-empty__eq span{width:clamp(7px,calc(.9vw / var(--zoom-units, 1)),10px);border-radius:4px;background-color:var(--lav)}
-.events-empty__body{display:grid;justify-items:start;gap:10px;min-width:0}
-.events-empty__title{
-  margin:4px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;
-  font-size:clamp(1.9rem,calc(4vw / var(--zoom-units, 1)),3.2rem);line-height:.92;
-  background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
-}
-.events-empty__text{margin:0;max-width:56ch;color:#fff;font-weight:600;font-size:clamp(.98rem,calc(1.3vw / var(--zoom-units, 1)),1.1rem)}
-.events-empty__hint{margin:0;max-width:56ch;color:var(--muted);font-size:.9rem}
+.ev-notif__icon{grid-row:span 3;align-self:start;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--gradient-tnd)}
+.ev-notif__icon svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ev-notif__app{min-width:0;font-size:.54rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.ev-notif__when{white-space:nowrap;font-size:.52rem;opacity:.65;text-align:right}
+.ev-notif__title,
+.ev-notif__body{grid-column:2/-1;font-size:.7rem;line-height:1.3}
+.ev-notif__title{font-weight:600}
+.ev-notif__body{opacity:.78}
+/* Les notifications arrivent l'une après l'autre quand le téléphone apparaît */
+.ev-anim .ev-notif{opacity:0;transform:translateY(-16px) scale(.94);transition:opacity .5s ease,transform .6s var(--ev-ease)}
+.ev-anim .ev-phone.is-in .ev-notif{opacity:1;transform:none}
+.ev-anim .ev-phone.is-in .ev-notif:nth-child(1){transition-delay:.4s}
+.ev-anim .ev-phone.is-in .ev-notif:nth-child(2){transition-delay:1.3s}
+.ev-anim .ev-phone.is-in .ev-notif:nth-child(3){transition-delay:2.2s}
 
-/* ---------- Soirées passées : frise par année ---------- */
-.events-timeline{display:grid;gap:clamp(28px,calc(4vw / var(--zoom-units, 1)),56px);margin-top:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),28px)}
-.events-year{position:relative;display:grid;grid-template-columns:clamp(90px,calc(12vw / var(--zoom-units, 1)),170px) minmax(0,1fr);gap:clamp(16px,calc(3vw / var(--zoom-units, 1)),40px)}
-/* Grande année en contour, qui reste visible pendant le défilement */
-.events-year__label{
-  position:sticky;top:110px;align-self:start;margin:0;
-  font-family:var(--display);font-size:clamp(2.6rem,calc(6vw / var(--zoom-units, 1)),5rem);line-height:.9;
-  color:transparent;-webkit-text-stroke:1.5px rgba(193,177,255,.65);
-}
-.events-year__list{position:relative;display:grid;gap:clamp(20px,calc(3vw / var(--zoom-units, 1)),34px);margin:0;padding:0 0 0 clamp(18px,calc(2.6vw / var(--zoom-units, 1)),34px);list-style:none;border-left:1px dashed rgba(149,106,255,.4)}
 
-.events-past{
-  position:relative;display:grid;grid-template-columns:clamp(120px,calc(14vw / var(--zoom-units, 1)),190px) minmax(0,1fr);gap:clamp(18px,calc(2.6vw / var(--zoom-units, 1)),36px);align-items:center;
-  padding:clamp(16px,calc(2vw / var(--zoom-units, 1)),24px);border:1px solid rgba(255,255,255,.1);border-radius:24px;background:rgba(255,255,255,.025);
-  transition:border-color .3s,background-color .3s,transform .3s;
-}
-.events-past:hover{border-color:rgba(149,106,255,.45);background:rgba(66,38,182,.12);transform:translateX(4px)}
-/* Repère sur la frise */
-.events-past::before{
-  content:"";position:absolute;left:calc(-1 * clamp(18px,calc(2.6vw / var(--zoom-units, 1)),34px) - 6px);top:50%;width:11px;height:11px;margin-top:-5px;
-  border-radius:50%;background:var(--lav);box-shadow:0 0 0 4px rgba(149,106,255,.18),0 0 14px rgba(149,106,255,.6);
-}
-/* Affiches qui alternent à gauche et à droite */
-.events-past.is-right{grid-template-columns:minmax(0,1fr) clamp(120px,calc(14vw / var(--zoom-units, 1)),190px)}
-.events-past.is-right .events-past__flyer{order:2;transform:rotate(3deg)}
-.events-past__flyer{display:block;transform:rotate(-3deg);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
-.events-past:hover .events-past__flyer{transform:rotate(0) scale(1.03)}
-.events-past__flyer img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 40px rgba(0,0,0,.45)}
-.events-past__date{margin:0;color:var(--lav);font-size:.72rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
-.events-past h3{margin:6px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(1.6rem,calc(3vw / var(--zoom-units, 1)),2.5rem);line-height:.95}
-.events-past h3 a{color:#fff;text-decoration:none}
-.events-past h3 a:hover{color:var(--lav)}
-.events-past__tagline{margin:8px 0 0;color:#fff;font-weight:600}
-.events-past__place{margin:4px 0 0;color:var(--muted);font-size:.9rem}
-.events-past__chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
-.events-past__chips li{padding:5px 11px;border:1px solid rgba(255,255,255,.18);border-radius:999px;color:rgba(255,255,255,.8);font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.events-past__link{display:inline-flex;gap:8px;margin-top:14px;color:#fff;font-weight:700;font-size:.85rem;text-decoration:none;border-bottom:1px solid var(--lav);padding-bottom:4px}
-.events-past__link span{color:var(--lav);transition:transform .2s}
-.events-past:hover .events-past__link span{transform:translateX(4px)}
+/* =====================================================================
+   02 ter. Les nuits passées : leurs billets en cascade
+   Un billet horizontal par soirée : le visuel (photo de la nuit en bichromie, forme d'onde du line-up,
+   date), le papier imprimé, la souche déchirée et tamponnée. Les billets alternent à gauche et à
+   droite, légèrement de travers ; l'année est posée en filigrane dans l'espace libre.
+   ===================================================================== */
 
-.events-block .artists-teaser{margin-top:0}
+.ev-pile{display:grid;gap:clamp(22px,calc(3vw / var(--zoom-units, 1)),40px);margin:0;padding:0;list-style:none}
+.ev-pass{
+  position:relative;width:min(100%,860px);
+  transform:rotate(var(--tilt,0deg));transition:transform .45s var(--ev-ease)
+}
+.ev-pass.is-right{margin-left:auto}
+@media (hover:hover) and (pointer:fine){
+  .ev-pass:hover{transform:rotate(0) translateY(-5px)}
+}
+/* l'année en filigrane, dans l'espace libre à côté du billet */
+.ev-pass__year{
+  position:absolute;top:50%;left:calc(100% + clamp(24px,calc(4vw / var(--zoom-units, 1)),64px));z-index:-1;
+  font-family:var(--display);font-size:clamp(4rem,calc(8vw / var(--zoom-units, 1)),7.5rem);line-height:.8;
+  color:transparent;-webkit-text-stroke:1.5px rgba(193,177,255,.4);transform:translateY(-50%) rotate(calc(-1 * var(--tilt)));pointer-events:none
+}
+.ev-pass.is-right .ev-pass__year{left:auto;right:calc(100% + clamp(24px,calc(4vw / var(--zoom-units, 1)),64px))}
 
-@media (prefers-reduced-motion:reduce){
-  .events-feature__flyer,.events-past,.events-past__flyer{transition:none}
+.ev-pass__ticket{
+  --stub:96px;
+  position:relative;display:grid;grid-template-columns:clamp(220px,34%,300px) minmax(0,1fr) var(--stub);
+  filter:drop-shadow(0 24px 36px rgba(0,0,0,.55))
 }
 
-/* ---------- Tablette ---------- */
+/* Le visuel : photo de la nuit en bichromie violet / rose, forme d'onde du line-up par-dessus */
+.ev-pass__art{
+  position:relative;isolation:isolate;display:block;min-height:230px;overflow:hidden;border-radius:16px 0 0 16px;
+  color:#fff;text-decoration:none;background:linear-gradient(140deg,#3b1fb0,#7a1f86 70%,#b6269a)
+}
+.ev-pass__art img{
+  position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;
+  filter:grayscale(1) contrast(1.25) brightness(.95);mix-blend-mode:luminosity;opacity:.75;transition:transform .7s var(--ev-ease)
+}
+.ev-pass:hover .ev-pass__art img{transform:scale(1.05)}
+.ev-pass__art::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,5,26,.35),transparent 40%,rgba(7,5,26,.75))}
+.ev-pass__day{position:absolute;top:14px;left:16px;display:grid;font-family:var(--display);font-size:3.4rem;line-height:.82;text-shadow:0 4px 20px rgba(0,0,0,.4)}
+.ev-pass__day small{margin-top:6px;font:700 .66rem/1 var(--text);letter-spacing:.2em}
+.ev-pass__hours{position:absolute;top:18px;right:14px;font-size:.62rem;font-weight:700;letter-spacing:.14em;opacity:.85}
+.ev-pass__wave,
+.ev-pass__sets{position:absolute;left:14px;right:14px;bottom:16px;height:34%}
+.ev-pass__wave{display:flex;align-items:center;gap:2px}
+.ev-pass__wave i{flex:1;height:calc(var(--h) * 100%);min-height:2px;border-radius:2px;background:rgba(255,255,255,.88)}
+.ev-pass__wave i.is-alt{background:#ffb8ee}
+.ev-pass__sets span{position:absolute;top:-8px;bottom:-8px;left:calc(var(--from) * 100%);border-left:1px dashed rgba(255,255,255,.45)}
+.ev-pass__sets span:first-child{display:none}
+.ev-pass.is-cancelled .ev-pass__art{filter:grayscale(1)}
+/* illustration générée (soirée sans album) : elle remplace la photo, sans bichromie */
+.ev-scene{position:absolute;inset:0;z-index:-1;width:100%;height:100%;transition:transform .7s var(--ev-ease)}
+.ev-pass:hover .ev-scene{transform:scale(1.04)}
+.ev-pass__art.is-drawn::after{background:linear-gradient(180deg,rgba(7,5,26,.25),transparent 30%,transparent 60%,rgba(7,5,26,.35))}
+
+/* Le papier */
+.ev-pass__paper{
+  position:relative;display:grid;align-content:center;gap:6px;min-width:0;
+  padding:clamp(18px,calc(2vw / var(--zoom-units, 1)),26px) clamp(18px,calc(2.4vw / var(--zoom-units, 1)),32px);
+  color:var(--ev-ink);background:linear-gradient(165deg,var(--ev-paper),var(--ev-paper-2))
+}
+.ev-pass__meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;color:var(--ev-stamp);font-size:.66rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.ev-pass__meta span:first-child{color:var(--ev-ink-soft)}
+.ev-pass__title{margin:2px 0 0;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(1.6rem,calc(2.6vw / var(--zoom-units, 1)),2.3rem);line-height:.92;overflow-wrap:anywhere}
+.ev-pass__title a{color:var(--ev-ink);text-decoration:none}
+.ev-pass__title a:hover{color:var(--ev-print)}
+.ev-pass__tagline{margin:2px 0 0;font-weight:700;font-size:.95rem}
+.ev-pass__place{margin:0;color:var(--ev-ink-soft);font-size:.84rem}
+/* les chiffres de la nuit, imprimés en ligne (pas de pastilles) */
+.ev-pass__facts{display:flex;flex-wrap:wrap;gap:2px 0;margin:6px 0 0;padding-top:10px;border-top:1.5px dashed rgba(27,16,72,.25);color:var(--ev-print);font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ev-pass__facts span + span::before{content:"·";margin:0 .7em;color:var(--ev-stamp)}
+.ev-pass__links{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0 0}
+.ev-pass__links a{color:var(--ev-ink);font-weight:700;font-size:.84rem;text-decoration:none;border-bottom:2px solid var(--ev-stamp);padding-bottom:2px}
+.ev-pass__links a:hover{color:var(--ev-stamp)}
+.ev-pass__links span{display:inline-block;transition:transform .2s}
+.ev-pass__links a:hover span{transform:translateX(3px)}
+
+/* La souche : perforations côté billet, bord déchiré de l'autre, tampon d'entrée à cheval */
+.ev-pass__stub{
+  --tooth:7px;
+  position:relative;display:grid;justify-items:center;align-content:space-between;padding:16px calc(var(--tooth) + 6px) 16px 10px;
+  color:var(--ev-ink-soft);
+  background:
+    linear-gradient(180deg,rgba(27,16,72,.4) 50%,transparent 0) 0 0/2px 10px repeat-y,
+    linear-gradient(165deg,var(--ev-paper),var(--ev-paper-2));
+  -webkit-mask:conic-gradient(from -135deg at 100% 50%,#000 90deg,#0000 0) 100% 0/var(--tooth) calc(var(--tooth) * 2) repeat-y,linear-gradient(#000 0 0) 0 0/calc(100% - var(--tooth)) 100% no-repeat;
+  mask:conic-gradient(from -135deg at 100% 50%,#000 90deg,#0000 0) 100% 0/var(--tooth) calc(var(--tooth) * 2) repeat-y,linear-gradient(#000 0 0) 0 0/calc(100% - var(--tooth)) 100% no-repeat
+}
+.ev-pass__stub-text{writing-mode:vertical-rl;font-size:.58rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+.ev-pass__stub .ev-barcode{height:auto;width:26px;flex-direction:column;gap:2px}
+.ev-pass__stub .ev-barcode i{width:auto;height:calc(var(--w) * 1.5px)}
+.ev-pass__stamp{
+  position:absolute;top:50%;right:calc(var(--stub) - 44px);display:grid;place-items:center;align-content:center;gap:1px;
+  width:80px;height:80px;border-radius:50%;
+  border:2.5px solid var(--ev-stamp);box-shadow:0 0 0 3px var(--ev-paper) inset,0 0 0 4.5px var(--ev-stamp) inset;
+  color:var(--ev-stamp);text-align:center;transform:var(--st,translateY(-50%)) rotate(-14deg);opacity:.86;mix-blend-mode:multiply
+}
+.ev-pass__stamp span{font-size:.46rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.ev-pass__stamp b{font:400 .8rem/1 var(--display);letter-spacing:.02em}
+
+/* À l'arrivée : le billet glisse depuis son côté, puis le tampon tombe dessus */
+.ev-anim .ev-pass{opacity:0;translate:-40px 0;transition:opacity .5s ease,translate .8s var(--ev-ease),transform .45s var(--ev-ease)}
+.ev-anim .ev-pass.is-right{translate:40px 0}
+.ev-anim .ev-pass.is-in{opacity:1;translate:none}
+.ev-anim .ev-pass .ev-pass__stamp{opacity:0;transform:var(--st,translateY(-50%)) rotate(-14deg) scale(1.9)}
+.ev-anim .ev-pass.is-in .ev-pass__stamp{opacity:.86;transform:var(--st,translateY(-50%)) rotate(-14deg) scale(1);transition:opacity .2s ease .6s,transform .32s cubic-bezier(.3,1.7,.5,1) .6s}
+.ev-anim .ev-pass__wave i{transform:scaleY(.05);transition:transform .8s var(--ev-ease) .25s}
+.ev-anim .ev-pass.is-in .ev-pass__wave i{transform:none}
+
+
+/* =====================================================================
+   04. Le nuage du line-up : tous les DJ, les plus fidèles au centre. Toute la section mène à la page
+   Artistes. Puis « Écris-nous »,
+   éclairé par deux faisceaux comme la couverture : la page s'ouvre et se ferme sous la lumière, et
+   le noir continue jusque dans le pied de page.
+   ===================================================================== */
+.ev-credits{position:relative;padding:clamp(56px,calc(7vw / var(--zoom-units, 1)),104px) 0 clamp(36px,calc(5vw / var(--zoom-units, 1)),72px)}
+.ev-credits__link{display:block;color:#fff;text-decoration:none}
+.ev-credits__head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:24px}
+.ev-credits__head .ev-kicker{grid-column:1}
+.ev-credits__title{
+  grid-column:1;justify-self:start;padding-top:.1em;font-family:var(--display);text-transform:uppercase;line-height:.92;
+  font-size:clamp(2.6rem,calc(7.4vw / var(--zoom-units, 1)),6.6rem);
+  background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent
+}
+.ev-credits__sub{grid-column:1;margin-top:10px;color:var(--muted);font-size:clamp(.95rem,calc(1.2vw / var(--zoom-units, 1)),1.1rem)}
+.ev-credits__arrow{
+  grid-column:2;grid-row:1/span 3;align-self:center;display:grid;place-items:center;
+  width:clamp(54px,calc(5vw / var(--zoom-units, 1)),72px);aspect-ratio:1;border-radius:50%;
+  border:1px solid rgba(255,255,255,.35);transition:background .25s,border-color .25s,transform .3s var(--ev-ease)
+}
+.ev-credits__arrow svg{width:40%;height:auto;fill:none;stroke:currentColor;stroke-width:2}
+.ev-credits__link:hover .ev-credits__arrow,
+.ev-credits__link:focus-visible .ev-credits__arrow{background:var(--pink);border-color:var(--pink);transform:translateX(6px)}
+.ev-credits__link:focus-visible{outline:none}
+.ev-credits__link:focus-visible .ev-credits__head{outline:2px solid var(--lav);outline-offset:8px;border-radius:6px}
+
+/* Le nuage : des rangées centrées (le script place les plus fidèles au centre) ; chaque nom pâlit
+   selon sa distance au centre (--o) et flotte un peu au-dessus ou au-dessous de sa ligne (--dy) */
+.ev-credits__poster{
+  display:grid;justify-items:center;row-gap:.45em;margin-top:clamp(30px,calc(4vw / var(--zoom-units, 1)),56px);
+  font-family:var(--display);text-transform:uppercase;line-height:1.2;text-align:center
+}
+.ev-credits__row{display:block;max-width:100%}
+.ev-credits__name{
+  display:inline-flex;align-items:center;white-space:nowrap;vertical-align:middle;
+  opacity:var(--o,1);transform:translateY(var(--dy,0));transition:color .3s,opacity .3s
+}
+.ev-credits__name.is-t1{font-size:clamp(1.8rem,calc(3.8vw / var(--zoom-units, 1)),3.4rem);color:#fff}
+.ev-credits__name.is-t2{font-size:clamp(1.2rem,calc(2.2vw / var(--zoom-units, 1)),1.95rem);color:#c1b1ff}
+.ev-credits__name.is-t3{font-size:clamp(.95rem,calc(1.5vw / var(--zoom-units, 1)),1.35rem);color:#a995e8}
+.ev-credits__poster i{margin:0 .45em 0 .4em;font-style:normal;color:var(--pink-text)}
+/* la photo glisse devant le nom survolé */
+.ev-credits__name img{width:0;height:1.1em;margin-right:0;border-radius:50%;object-fit:cover;opacity:0;transition:width .35s var(--ev-ease),margin .35s var(--ev-ease),opacity .3s}
+@media (hover:hover) and (pointer:fine){
+  .ev-credits__name:hover{color:var(--pink-text);opacity:1}
+  .ev-credits__name:hover img{width:1.1em;margin-right:.3em;opacity:1}
+}
+/* le nuage s'allume en partant du centre, en arrivant à l'écran */
+.ev-anim .ev-credits__name{opacity:.06;transition:opacity .6s ease,color .3s}
+.ev-anim .ev-credits__poster.is-in .ev-credits__name{opacity:var(--o,1);transition-delay:calc(var(--i) * 65ms),0s}
+.ev-anim .ev-credits__poster.is-in .ev-credits__name:hover{opacity:1;transition-delay:0s}
+
+/* « Écris-nous » : la lumière de fin, deux faisceaux qui se croisent sur le titre */
+main.ev .cta-row{position:relative;isolation:isolate;margin-top:0;border-top:0;padding-top:clamp(64px,calc(8vw / var(--zoom-units, 1)),120px)}
+main.ev .cta-row::before,
+main.ev .cta-row::after{
+  content:"";position:absolute;z-index:-1;top:-6%;width:52%;height:112%;pointer-events:none;mix-blend-mode:screen;transform-origin:50% 0;
+  -webkit-mask:linear-gradient(180deg,#000 35%,transparent 88%);mask:linear-gradient(180deg,#000 35%,transparent 88%);
+  background:conic-gradient(from 166deg at 50% 0,transparent 0deg,rgba(149,106,255,.2) 8deg,rgba(149,106,255,.04) 20deg,transparent 28deg)
+}
+main.ev .cta-row::before{left:2%;transform:rotate(-24deg)}
+main.ev .cta-row::after{right:2%;transform:rotate(24deg);background:conic-gradient(from 166deg at 50% 0,transparent 0deg,rgba(222,92,196,.16) 8deg,rgba(222,92,196,.03) 20deg,transparent 28deg)}
+main.ev .cta-row__title > span{
+  padding-top:.1em;
+  background:linear-gradient(100deg,var(--lav) 0 38%,#fff 48%,var(--pink-text) 58%,var(--lav) 70% 100%) 100% 0/260% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;transition:filter .3s
+}
+main.ev .cta-row:hover .cta-row__title > span,
+main.ev .cta-row:focus-visible .cta-row__title > span{filter:brightness(1.25)}
+/* un reflet passe sur le titre de temps en temps */
+.ev-anim .cta-row__title > span{animation:ev-gleam 7s ease-in-out infinite}
+@keyframes ev-gleam{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
+
+/* =====================================================================
+   Tablette
+   ===================================================================== */
+@media (max-width:1180px){
+  /* plus la place pour l'année à côté : elle passe au-dessus du billet */
+  .ev-pass__year{position:static;display:block;margin:0 0 -.18em;transform:none;font-size:clamp(3.4rem,calc(8vw / var(--zoom-units, 1)),5rem)}
+  .ev-pass.is-right .ev-pass__year{text-align:right}
+}
+@media (max-width:1023px){
+  .ev-cover__mass{columns:5}
+  .ev-cover__photo--1{width:44%;left:48%}
+  .ev-cover__photo--5{left:65%;top:calc(7% + 18.4cqw);width:20%}
+  .ev-cover__photo--4{display:none}
+  .ev-ticket{grid-template-columns:clamp(150px,calc(22vw / var(--zoom-units, 1)),200px) minmax(0,1fr) 170px}
+}
 @media (max-width:900px){
-  .events-year{grid-template-columns:1fr}
-  .events-year__label{position:static;font-size:clamp(2.4rem,calc(10vw / var(--zoom-units, 1)),3.6rem)}
+  .ev-agenda__grid{grid-template-columns:1fr}
+  .ev-agenda__sync{display:none}
+  .ev-phone{transform:scale(var(--ps))}
+  .ev-printer{grid-template-columns:1fr;justify-items:start}
+  .ev-printer__machine{width:min(100%,260px)}
 }
 
-/* ---------- Téléphone ---------- */
-@media (max-width:640px){
-  .events-agenda{grid-template-columns:1fr;justify-items:start;padding:20px}
-  .events-agenda__cal{width:80px}
-  .events-agenda__steps{flex-direction:column}
+/* =====================================================================
+   Téléphone
+   ===================================================================== */
+@media (max-width:760px){
+  .ev-cover{min-height:0;padding-top:96px;padding-bottom:110px}
+  .ev-cover__stage::after{height:30%}
+  .ev-cover__mass{columns:4}
+  /* deux tas plus serrés en haut de l'écran (positions en largeur d'écran : la hauteur varie) */
+  .ev-cover__photo--1{left:38%;top:calc(20vw / var(--zoom-units, 1));width:58%}
+  .ev-cover__photo--2{left:2%;top:calc(24vw / var(--zoom-units, 1));width:31%}
+  .ev-cover__photo--3{left:6%;top:calc(58vw / var(--zoom-units, 1));width:46%}
+  .ev-cover__photo--4{display:block;left:75%;top:calc(50vw / var(--zoom-units, 1));width:23%}
+  .ev-cover__photo--6{left:44%;top:calc(70vw / var(--zoom-units, 1));width:40%}
+  .ev-cover__photo--9{left:28%;top:calc(10vw / var(--zoom-units, 1));width:19%}
+  .ev-cover__photo--5{left:61%;top:44cqw;width:27%}
+  .ev-cover__photo--7,.ev-cover__photo--8{display:none}
+  .ev-cover__inner{padding-top:calc(88vw / var(--zoom-units, 1))}
+  .ev-cover__stats li{padding:0 14px}
+  .ev-cover__stats li:first-child{padding-left:0}
+  .ev-cover__stats b{font-size:1.7rem}
+  .ev-cover__stats span{font-size:.58rem;letter-spacing:.12em}
+
+  /* Le billet se lit de haut en bas, la souche en dessous */
+  .ev-ticket{grid-template-columns:1fr}
+  .ev-ticket__flyer{border-radius:20px 20px 0 0}
+  .ev-ticket__flyer img{width:auto;max-width:min(100%,200px);max-height:210px}
+  .ev-ticket__main{
+    border-radius:0;
+    -webkit-mask:radial-gradient(circle var(--notch) at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--notch) at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat;
+    mask:radial-gradient(circle var(--notch) at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--notch) at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat
+  }
+  .ev-ticket__main:first-child{border-radius:20px 20px 0 0}
+  .ev-ticket__stub{
+    grid-template-columns:auto 1fr;align-items:center;text-align:left;gap:12px 18px;
+    border-radius:0 0 20px 20px;
+    background:
+      linear-gradient(90deg,rgba(27,16,72,.4) 50%,transparent 0) 0 0/10px 2px repeat-x,
+      linear-gradient(160deg,var(--ev-paper),var(--ev-paper-2));
+    -webkit-mask:radial-gradient(circle var(--notch) at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--notch) at 100% 0,#0000 98%,#000) right/51% 100% no-repeat;
+    mask:radial-gradient(circle var(--notch) at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--notch) at 100% 0,#0000 98%,#000) right/51% 100% no-repeat
+  }
+  .ev-stub-count{justify-items:start}
+  .ev-ticket__buy,.ev-ticket__stub-meta{grid-column:1/-1}
+  .ev-ticket__stub .ev-barcode{grid-column:2;grid-row:1;height:34px}
+
+  .ev-night__head{flex-direction:column;align-items:flex-start}
+  .ev-deck{width:100%}
+  .ev-deck__cell{min-width:0;flex:1}
+  /* Les sets deviennent une liste : heure à gauche, nom à droite, filet de la couleur du segment */
+  .ev-wave__sets{gap:2px}
+  .ev-wave__set{
+    grid-area:auto;margin-left:0;width:auto;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;
+    padding:10px 0 10px 12px;border-top:0;border-left:3px solid rgba(149,106,255,.7)
+  }
+  .ev-wave__set.is-alt{border-left-color:rgba(222,92,196,.7)}
+  .ev-wave__set.is-on,.ev-wave__set.is-hover{border-left-color:#fff}
+  .ev-wave__set-name{font-size:.95rem}
+  .ev-wave__track{height:86px}
+  .ev-wave__bars{gap:1px}
+
+  .ev-agenda{--ps:.86}
+  .ev-credits__title{font-size:min(calc(12.5vw / var(--zoom-units, 1)),3.6rem)}
+  .ev-credits__arrow{width:46px}
   .events-agenda__actions,.events-agenda__actions .btn{width:100%;text-align:center}
-  .events-feature{grid-template-columns:1fr;justify-items:start;padding:22px;border-radius:24px}
-  .events-feature__flyer{width:min(calc(62vw / var(--zoom-units, 1)),240px)}
-  .events-feature__actions,.events-feature__actions .btn{width:100%;text-align:center}
-  .events-empty{grid-template-columns:1fr;justify-items:start;padding:22px;border-radius:24px}
-  .events-empty__visual{width:92px}
-  .events-empty .events-empty__eq{height:36px}
-  .events-past,
-  .events-past.is-right{grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}
-  .events-past.is-right .events-past__flyer{order:0;transform:rotate(-3deg)}
-  .events-past h3{font-size:1.5rem}
+  .ev-printer__actions,.ev-printer__actions .btn{width:100%;text-align:center}
+
+  /* Billets passés : le visuel en bandeau au-dessus, papier et souche dessous */
+  .ev-pass{width:100%;transform:none}
+  .ev-pass__ticket{--stub:70px;grid-template-columns:minmax(0,1fr) var(--stub)}
+  .ev-pass__stamp{top:auto;bottom:24px;--st:translateY(0)}
+  .ev-pass__art{grid-column:1/-1;min-height:170px;border-radius:16px 16px 0 0}
+  .ev-pass__paper{border-radius:0 0 0 16px}
+  .ev-pass__stamp{width:64px;height:64px;right:calc(var(--stub) - 36px)}
+  .ev-pass__stamp b{font-size:.54rem}
+  .ev-pass__stamp span{font-size:.4rem}
+  .ev-pass__title{padding-right:22px}
+}
+@media (max-width:420px){
+  .ev-wave__set{grid-template-columns:84px minmax(0,1fr) auto}
+  .ev-cover__stats{row-gap:14px}
+}
+
+/* ---------- Mouvement réduit : rien ne bouge (le script ne pose pas .ev-anim) ---------- */
+@media (prefers-reduced-motion:reduce){
+  .ev-ticket__stub,.ev-pass,.ev-pass__art img,.ev-ticket__flyer img{transition:none}
+  .ev-stub-count__dot{animation:none}
 }
