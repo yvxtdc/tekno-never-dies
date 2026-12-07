@@ -79,6 +79,10 @@ if (calendar.status !== 0) errors.push(calendar.stderr.trim().split("\n").filter
 const eventPages = spawnSync(process.execPath, [path.join(root, "tools", "event-pages.mjs"), "--check"], { encoding: "utf8" });
 if (eventPages.status !== 0) errors.push(...eventPages.stderr.trim().split("\n").filter(Boolean));
 
+/* ---------- 2 ter bis. pages des albums (galerie-….html) à jour ---------- */
+const albumPages = spawnSync(process.execPath, [path.join(root, "tools", "album-pages.mjs"), "--check"], { encoding: "utf8" });
+if (albumPages.status !== 0) errors.push(...albumPages.stderr.trim().split("\n").filter(Boolean));
+
 /* ---------- 2 quater. pages de/ et en/, sitemap à jour ---------- */
 const langPages = spawnSync(process.execPath, [path.join(root, "tools", "langues.mjs"), "--check"], { encoding: "utf8" });
 if (langPages.status !== 0) errors.push(...langPages.stderr.trim().split("\n").filter(Boolean));

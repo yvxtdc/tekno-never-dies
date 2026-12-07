@@ -41,8 +41,10 @@ export const MANAGED_PATHS = [
   // Extraits audio des soirées (services/audio.mjs)
   AUDIO_DIR,
   "assets/img/events/og",
+  "assets/img/gallery/og",
   "assets/img/maps",
   "evenement-*.html",
+  "galerie-*.html",
   // Infos de l'association (tools/sync-infos.mjs) : valeurs marquées data-info des pages et des partials
   "*.html",
   "partials",
@@ -434,6 +436,7 @@ export class Publisher {
         const tools = [
           ["tools/sync-infos.mjs", "Infos de l'association dans les pages"],
           ["tools/event-pages.mjs", "Fiches des soirées et images d'aperçu"],
+          ["tools/album-pages.mjs", "Pages des albums de la galerie et images d'aperçu"],
           ["tools/generate-calendar.mjs", "Agenda .ics"],
           ...(config.runMaps ? [["tools/maps.mjs", "Plans des lieux (OpenStreetMap)"]] : []),
           ["tools/langues.mjs", "Pages allemandes et anglaises, sitemap"],

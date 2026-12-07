@@ -104,6 +104,20 @@ describe("FAQ, équipe, galerie et traductions", () => {
     assert.equal(bad.status, 422);
   });
 
+  test("galerie : lien du photographe, https seulement, inchangé s'il est absent", async () => {
+    const album = (await editor.post("/api/albums", { title: "Album lien", date: "2026-01-11", creditUrl: "https://www.instagram.com/studio.test/" })).data;
+    assert.equal(album.creditUrl, "https://www.instagram.com/studio.test/");
+    // Absent du formulaire (ancienne interface, programmation d'avant ce champ) : inchangé
+    const kept = (await editor.put(`/api/albums/${album.id}`, { title: "Album lien", date: "2026-01-11", version: album.version })).data;
+    assert.equal(kept.creditUrl, "https://www.instagram.com/studio.test/");
+    for (const creditUrl of ["http://example.org/", "javascript:alert(1)", "instagram.com/x y"]) {
+      const refused = await editor.put(`/api/albums/${album.id}`, { title: "Album lien", date: "2026-01-11", creditUrl, version: kept.version });
+      assert.equal(refused.status, 422, creditUrl);
+    }
+    const cleared = (await editor.put(`/api/albums/${album.id}`, { title: "Album lien", date: "2026-01-11", creditUrl: "", version: kept.version })).data;
+    assert.equal(cleared.creditUrl, "", "vide : pas de lien");
+  });
+
   test("traductions : textes des contenus listés, enregistrés, effacés", async () => {
     await editor.post("/api/faq", { question: "Peut-on venir en train ?", answer: "Oui.", category: "Événements" });
     const list = (await editor.get("/api/translations?missing=de")).data;

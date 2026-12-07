@@ -65,6 +65,18 @@ describe("import des contenus existants et export", () => {
     }
   });
 
+  test("galerie : lien du photographe exporté seulement s'il est saisi", () => {
+    const album = cms.db.get("SELECT id, slug FROM gallery_albums ORDER BY id LIMIT 1");
+    const exported = () => buildSiteData(cms.db).GALLERY.flatMap((y) => y.events).find((a) => a.eventSlug === album.slug);
+    assert.equal("creditUrl" in exported(), false);
+    try {
+      cms.db.run("UPDATE gallery_albums SET credit_url = ? WHERE id = ?", "https://www.instagram.com/studio.test/", album.id);
+      assert.equal(exported().creditUrl, "https://www.instagram.com/studio.test/");
+    } finally {
+      cms.db.run("UPDATE gallery_albums SET credit_url = '' WHERE id = ?", album.id);
+    }
+  });
+
   test("line-up importé : artistes reliés, B2B découpés, nom d'affiche conservé", async () => {
     const v1 = cms.db.get("SELECT id FROM events WHERE slug = 'ice-boiler-v1-2025'");
     const ev = (await editor.get(`/api/events/${v1.id}`)).data;
@@ -144,8 +156,8 @@ describe("import des contenus existants et export", () => {
 });
 
 /* Un seul CMS de test à la fois (la configuration est partagée par le processus) : suite séparée. */
-describe("galerie : photo de couverture relue par l'import", () => {
-  test("un site dont la galerie porte une couverture : même photo choisie, export identique", async () => {
+describe("galerie : photo de couverture et lien du photographe relus par l'import", () => {
+  test("un site dont la galerie porte une couverture et un lien : mêmes valeurs, export identique", async () => {
     const site = copySite();
     try {
       const first = await startCms({ importContent: true, siteDir: site });
@@ -154,13 +166,14 @@ describe("galerie : photo de couverture relue par l'import", () => {
         const album = first.db.get("SELECT id, slug FROM gallery_albums ORDER BY id LIMIT 1");
         slug = album.slug;
         const third = first.db.get("SELECT media_id FROM gallery_photos WHERE album_id = ? ORDER BY position LIMIT 1 OFFSET 2", album.id).media_id;
-        first.db.run("UPDATE gallery_albums SET cover_media_id = ? WHERE id = ?", third, album.id);
+        first.db.run("UPDATE gallery_albums SET cover_media_id = ?, credit_url = ? WHERE id = ?", third, "https://www.instagram.com/studio.test/", album.id);
         fs.writeFileSync(path.join(site, "js/data/galerie.js"), renderModules(buildSiteData(first.db))["js/data/galerie.js"]);
       } finally { await first.close(); }
       const fresh = await startCms({ importContent: true, siteDir: site });
       try {
-        const row = fresh.db.get("SELECT a.cover_media_id AS cover, (SELECT media_id FROM gallery_photos p WHERE p.album_id = a.id ORDER BY position LIMIT 1 OFFSET 2) AS third FROM gallery_albums a WHERE slug = ?", slug);
+        const row = fresh.db.get("SELECT a.cover_media_id AS cover, a.credit_url AS link, (SELECT media_id FROM gallery_photos p WHERE p.album_id = a.id ORDER BY position LIMIT 1 OFFSET 2) AS third FROM gallery_albums a WHERE slug = ?", slug);
         assert.ok(row.cover && row.cover === row.third, "couverture importée : la 3e photo");
+        assert.equal(row.link, "https://www.instagram.com/studio.test/", "lien du photographe importé");
         assert.deepEqual(await verifyRoundtrip(fresh.db, fresh.config), [], "export identique après import");
       } finally { await fresh.close(); }
     } finally {

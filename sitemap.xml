@@ -275,6 +275,48 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://teknoneverdies.fr/faq.html"/>
   </url>
   <url>
+    <loc>https://teknoneverdies.fr/galerie-ice-boiler-v2.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://teknoneverdies.fr/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://teknoneverdies.fr/de/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teknoneverdies.fr/en/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teknoneverdies.fr/galerie-ice-boiler-v2.html"/>
+  </url>
+  <url>
+    <loc>https://teknoneverdies.fr/de/galerie-ice-boiler-v2.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://teknoneverdies.fr/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://teknoneverdies.fr/de/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teknoneverdies.fr/en/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teknoneverdies.fr/galerie-ice-boiler-v2.html"/>
+  </url>
+  <url>
+    <loc>https://teknoneverdies.fr/en/galerie-ice-boiler-v2.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://teknoneverdies.fr/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://teknoneverdies.fr/de/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teknoneverdies.fr/en/galerie-ice-boiler-v2.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teknoneverdies.fr/galerie-ice-boiler-v2.html"/>
+  </url>
+  <url>
+    <loc>https://teknoneverdies.fr/galerie-ice-boiler.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://teknoneverdies.fr/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://teknoneverdies.fr/de/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teknoneverdies.fr/en/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teknoneverdies.fr/galerie-ice-boiler.html"/>
+  </url>
+  <url>
+    <loc>https://teknoneverdies.fr/de/galerie-ice-boiler.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://teknoneverdies.fr/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://teknoneverdies.fr/de/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teknoneverdies.fr/en/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teknoneverdies.fr/galerie-ice-boiler.html"/>
+  </url>
+  <url>
+    <loc>https://teknoneverdies.fr/en/galerie-ice-boiler.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://teknoneverdies.fr/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://teknoneverdies.fr/de/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teknoneverdies.fr/en/galerie-ice-boiler.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teknoneverdies.fr/galerie-ice-boiler.html"/>
+  </url>
+  <url>
     <loc>https://teknoneverdies.fr/galerie.html</loc>
     <xhtml:link rel="alternate" hreflang="fr" href="https://teknoneverdies.fr/galerie.html"/>
     <xhtml:link rel="alternate" hreflang="de" href="https://teknoneverdies.fr/de/galerie.html"/>

@@ -126,6 +126,8 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
         // Photo de couverture (numéro dans l'album, exporté par site-data.mjs quand ce n'est pas la première)
         const coverMid = album.cover ? mediaIds.get(album.photos[album.cover - 1]?.src) : null;
         if (coverMid) db.run("UPDATE gallery_albums SET cover_media_id = ? WHERE id = ?", coverMid, id);
+        // Lien du photographe (exporté seulement s'il est saisi)
+        if (album.creditUrl) db.run("UPDATE gallery_albums SET credit_url = ? WHERE id = ?", album.creditUrl, id);
         albumPos++;
       }
     }
