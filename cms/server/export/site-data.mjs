@@ -18,6 +18,8 @@ import { richTextToHtml } from "../services/richtext.mjs";
 import { translatableTexts } from "../services/events.mjs";
 import { translatableSources } from "../services/translations.mjs";
 import { exportInfo, infoTranslatableTexts } from "../services/site-info.mjs";
+import { exportTeaser } from "../services/teaser.mjs";
+import { audioExportPath, getAudioRow } from "../services/audio.mjs";
 import { exportTimeline, timelineTexts } from "../services/timeline.mjs";
 import { exportTicket, exportContest, normalizeTicket, sortTickets } from "../services/tickets.mjs";
 
@@ -25,6 +27,7 @@ const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 
 export function buildSiteData(db, { mode = "public", includeEventIds = [], includeScheduled = false } = {}) {
   const files = new Map(); // chemin publié -> { media, variant }
+  const audioFiles = new Map(); // chemin publié -> ligne audio_files (extraits des soirées)
   const mediaById = new Map();
   const mediaRow = (id) => {
     if (!id) return null;
@@ -119,6 +122,12 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
     const album = e.gallery_album_id ? albums.get(e.gallery_album_id) : null;
     // Album non publié : ni lien sur la fiche, ni dans l'aperçu (il ne serait pas en ligne).
     if (album?.published) ev.gallerySlug = album.slug;
+    // Extrait audio facultatif (page Événements, « Écouter un extrait ») : relu par export/import-repo.mjs.
+    const audio = getAudioRow(db, e.audio_id);
+    if (audio) {
+      ev.audio = audioExportPath(audio, e.slug);
+      if (audio.storage === "upload") audioFiles.set(ev.audio, audio);
+    }
     if (e.status === "cancelled") ev.cancelled = true;
     if (e.doors_time) ev.doors = frenchTime(e.doors_time);
     const links = fromJson(e.links, []);
@@ -231,7 +240,10 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
   /* ---------- Notre histoire (js/data/histoire.js) ---------- */
   const HISTORY = exportTimeline(db, ref);
 
-  return { events, eventRedirects, ARTISTS, ARTIST_STYLES, ARTIST_PHOTOS, FAQ, TEAM, GALLERY, HISTORY, ASSOCIATION, translations, files };
+  /* ---------- Teasing de la prochaine soirée (js/data/teaser.js) ---------- */
+  const TEASER = exportTeaser(db);
+
+  return { events, eventRedirects, ARTISTS, ARTIST_STYLES, ARTIST_PHOTOS, FAQ, TEAM, GALLERY, HISTORY, ASSOCIATION, TEASER, translations, files, audioFiles };
 }
 
 /** Dimensions d'une image réduite pour tenir dans max × max (sans agrandissement), comme sharp. */

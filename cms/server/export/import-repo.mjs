@@ -22,10 +22,12 @@ import { buildSiteData } from "./site-data.mjs";
 import { parseLayout } from "../../../js/components/team-layout.js";
 import { importInfo } from "../services/site-info.mjs";
 import { importTimeline } from "../services/timeline.mjs";
+import { importTeaser } from "../services/teaser.mjs";
+import { registerRepoAudio } from "../services/audio.mjs";
 import { MANAGED_MODULES, renderModules } from "./modules.mjs";
 
 const NOT_AN_ARTIST = /^(dj contest|guest|tba|surprise)/i;
-const KNOWN_EVENT_FIELDS = new Set(["slug", "title", "date", "datePrecision", "time", "place", "price", "age", "ticketUrl", "tickets", "contest", "flyer", "cover", "genres", "description", "practical", "lineup", "about", "venue", "gallerySlug", "status", "cancelled"]);
+const KNOWN_EVENT_FIELDS = new Set(["slug", "title", "date", "datePrecision", "time", "place", "price", "age", "ticketUrl", "tickets", "contest", "flyer", "cover", "genres", "description", "practical", "lineup", "about", "venue", "gallerySlug", "status", "cancelled", "audio"]);
 const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 
 async function load(siteDir, file) {
@@ -53,6 +55,8 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
   const { ASSOCIATION = null } = (await load(siteDir, "js/data/association.js")) || {};
   // Notre histoire : absente d'un dépôt plus ancien, les étapes de départ de la migration 009 restent
   const { HISTORY = null } = (await load(siteDir, "js/data/histoire.js")) || {};
+  // Teasing : absent d'un dépôt plus ancien (ou null), il reste désactivé (migration 015)
+  const { TEASER = null } = (await load(siteDir, "js/data/teaser.js")) || {};
   const dicts = {
     de: (await load(siteDir, "js/i18n/de.js"))?.default || {},
     en: (await load(siteDir, "js/i18n/en.js"))?.default || {}
@@ -201,6 +205,12 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
         ev.about?.title || "", ev.about?.text || "", ev.gallerySlug ? albumIds.get(ev.gallerySlug) ?? null : null, notes.join("\n"), t, t, t
       );
       const eventId = Number(lastInsertRowid);
+      // Extrait audio déjà publié (assets/audio/cms/…) : enregistré avec son chemin actuel
+      if (ev.audio) {
+        const audioId = registerRepoAudio(config, db, ev.audio);
+        if (audioId) db.run("UPDATE events SET audio_id = ? WHERE id = ?", audioId, eventId);
+        else warnings.push(`Soirée « ${ev.slug} » : extrait audio « ${ev.audio} » introuvable dans le dépôt.`);
+      }
       if (ev.flyerAlt && mediaIds.get(ev.flyer)) keepMediaText(mediaIds.get(ev.flyer), { alt: ev.flyerAlt });
       if (ev.gallerySlug && !albumIds.has(ev.gallerySlug)) warnings.push(`Soirée « ${ev.slug} » : album « ${ev.gallerySlug} » introuvable dans la galerie.`);
       (ev.about?.photos || []).forEach((p, i) => {
@@ -258,6 +268,7 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
     /* ---------- Infos de l'association, Notre histoire ---------- */
     if (ASSOCIATION) importInfo(db, ASSOCIATION);
     if (HISTORY) importTimeline(db, HISTORY, mediaIds);
+    if (TEASER) importTeaser(db, TEASER);
 
     /* ---------- Traductions des contenus ---------- */
     const sources = [
@@ -337,6 +348,9 @@ export async function verifyRoundtrip(db, config) {
   await compare("js/data/galerie.js", "GALLERY", data.GALLERY);
   await compare("js/data/association.js", "ASSOCIATION", data.ASSOCIATION);
   await compare("js/data/histoire.js", "HISTORY", data.HISTORY);
+  // Dépôt sans js/data/teaser.js : teasing absent = désactivé (null)
+  const teaserModule = await load(siteDir, "js/data/teaser.js");
+  if (!isDeepStrictEqual(teaserModule?.TEASER ?? null, data.TEASER)) diffs.push({ file: "js/data/teaser.js", key: "TEASER", expected: teaserModule?.TEASER ?? null, actual: data.TEASER });
   // Traductions : chaque traduction exportée doit être identique à celle des dictionnaires actuels.
   for (const lang of ["de", "en"]) {
     const dict = (await load(siteDir, `js/i18n/${lang}.js`))?.default || {};

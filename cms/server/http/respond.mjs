@@ -71,6 +71,7 @@ export const MIME = {
   ".woff": "font/woff",
   ".ttf": "font/ttf",
   ".ics": "text/calendar; charset=utf-8",
+  ".mp3": "audio/mpeg",
   ".xml": "application/xml; charset=utf-8",
   ".txt": "text/plain; charset=utf-8"
 };

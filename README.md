@@ -19,7 +19,8 @@ npm run cms        # http://localhost:8787/admin/
 ```
 
 Une fois le CMS en service, les fichiers qu'il génère (`js/data/events.js`, `artistes.js`,
-`artistes-photos.js`, `faq.js`, `equipe.js`, `galerie.js`, `js/i18n/contenus-*.js`) ne se modifient plus
+`artistes-photos.js`, `faq.js`, `equipe.js`, `galerie.js`, `teaser.js`, `js/i18n/contenus-*.js`, extraits audio
+`assets/audio/cms/`) ne se modifient plus
 à la main : le tableau ci-dessous indique, pour chaque contenu, l'écran du CMS correspondant.
 
 ## Lancer le site en local
@@ -60,6 +61,8 @@ vendor/three/                     Three.js
 | Je veux… | Je vais dans… |
 |---|---|
 | Ajouter / modifier un événement | CMS → **Soirées**, puis **Mise en ligne** (agenda `.ics`, fiche `evenement-<slug>.html`, image d'aperçu, pages traduites et sitemap régénérés ; « à venir » / « passé » est calculé depuis la date). Sans CMS : `js/data/events.js`, puis `npm run calendar`. |
+| Teaser la prochaine soirée (indices visibles, floutés ou cachés) | CMS → **Teasing** (`js/data/teaser.js`) ; sur le site : imprimante de la page Événements. En local, `evenements.html?teasing=1` affiche un exemple (seulement sur `localhost`). |
+| Extrait audio d'une soirée passée (bouton « Écouter un extrait » de la page Événements) | CMS → fiche de la soirée → **Extrait audio** (`assets/audio/cms/`) |
 | Ajouter des photos à la galerie | CMS → **Galerie photo** (sans CMS : `npm run photos -- import/mon-dossier --titre "…" --date AAAA-MM-JJ`) |
 | Lien Instagram, style ou photo d'un artiste | CMS → **Artistes** (sans CMS : `js/data/artistes.js`, photos dans `import/artistes/` puis `npm run artistes`) |
 | Adresse, plan d'un lieu | CMS → **Lieux** |

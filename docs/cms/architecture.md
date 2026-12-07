@@ -85,7 +85,8 @@ que ce soit : un CMS a donc besoin de son propre serveur.
 users ─┬─ sessions                         settings (empreintes d'export, import)
        └─ (auteurs de) events, revisions, audit_log, publications
 
-venues ──< events >── media (affiche, fond)
+venues ──< events >── media (affiche, fond)       teaser (une ligne : teasing de la prochaine soirée)
+              │  ├──  audio_files (extrait audio facultatif)
               │  ├──< event_photos >── media
               │  ├──< lineup_slots ──< lineup_slot_artists >── artists ── media (photo)
               │  ├──< event_redirects (anciennes adresses)
@@ -160,6 +161,20 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
   titre, texte, illustration : étincelles, logo, ou photo de la médiathèque). Exportées dans
   `js/data/histoire.js` (publiées seulement, par date) ; `js/pages/association.js` les intercale par année
   avec les chapitres des soirées. Titre et texte traduits dans **Traductions**.
+- **Teasing de la prochaine soirée** (`teaser`, une ligne, migration 015) : indices (nom, date et précision
+  jour / mois / saison, lieu, styles, line-up en JSON `[{name, state}]`), chacun avec un état `shown` /
+  `blurred` / `hidden`, et la case `active`. Exporté dans `js/data/teaser.js` (`TEASER = null` si désactivé) :
+  une info floutée n'est publiée que par la **longueur de ses mots** (`{blur: [3, 6]}`), jamais son texte ;
+  une info cachée est absente. Relu par `import-repo.mjs` (texte flouté remplacé par des « x » de même
+  longueur). Contenu programmable (type `teaser` de `scheduled_changes`) : dévoiler un indice à une date.
+  Sur le site : `waiting()` de `js/pages/evenements.js` (imprimante de la page Événements ; sous les billets
+  à venir quand il y en a). Saisie : `admin/js/views/teaser.js`.
+- **Extraits audio** (`audio_files` + `events.audio_id`, migration 016) : MP3 contrôlé trame par trame et
+  nettoyé (métadonnées retirées) par `services/audio.mjs`, stocké dans `CMS_DATA_DIR/media/audio/<uid>.mp3`,
+  publié tel quel dans `assets/audio/cms/<adresse>-<uid>.mp3` (clé `audio` de la soirée dans
+  `js/data/events.js`, omise sans extrait). Import initial : `storage = 'repo'` (chemin du dépôt conservé).
+  Champ programmable et comparé dans l'historique ; fichier manquant = erreur bloquante des contrôles.
+  Sur le site : « Le son des nuits » dans `js/pages/evenements.js` (rien n'est ajouté sans extrait).
 
 ## 5. Correspondance avec le site public
 
@@ -173,6 +188,7 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
 | passages | `lineup: [{ name, style?, time? }]` |
 | `seo_title`, `seo_description` | `seo` : remplace le titre et la description des aperçus |
 | `links` | liens ajoutés à la section « Infos pratiques » |
+| `audio_id` | `audio: "assets/audio/cms/<adresse>-<uid>.mp3"` (extrait de la page Événements, omis sans extrait) |
 | `event_redirects` | `EVENT_REDIRECTS` : page `evenement-<ancien>.html` non indexée qui redirige |
 | traductions | `js/i18n/contenus-de.js` / `contenus-en.js`, fusionnés par `de.js` / `en.js` |
 

@@ -9,6 +9,7 @@ import { pageParams } from "../http/query.mjs";
 import { serveFile } from "../http/static.mjs";
 import { audit } from "../services/audit.mjs";
 import * as media from "../services/media.mjs";
+import * as audio from "../services/audio.mjs";
 
 /** En-tête encodé en URI ; valeur mal encodée : valeur par défaut (pas d'erreur 500). */
 const header = (req, name, fallback) => {
@@ -91,6 +92,21 @@ export function registerMediaRoutes(router, { config, db }) {
     audit(db, ctx.actor, "media.delete", "media", row.id, row.original_name);
     return { ok: true };
   }, { perm: "media.delete" });
+
+  /* ---------- Extraits audio des soirées (MP3 contrôlé et nettoyé : services/audio.mjs) ---------- */
+  router.post("/api/audio", async (ctx) => {
+    // Lecture limitée au plus petit des deux plafonds : rien de plus n'est jamais gardé en mémoire
+    const buffer = await readBuffer(ctx.req, Math.min(config.maxUploadBytes, audio.MAX_AUDIO_BYTES + 1));
+    const { audio: row, duplicate } = audio.createAudio(config, db, buffer, header(ctx.req, "x-file-name", "extrait.mp3"), ctx.user);
+    if (!duplicate) audit(db, ctx.actor, "audio.upload", "audio", row.id, `${row.original_name} (${row.duration} s)`);
+    return { audio: audio.serializeAudio(row), duplicate };
+  }, { perm: "media.write", status: 201 });
+  router.get("/api/audio/:id/file", (ctx) => {
+    const row = audio.getAudioRow(db, Number(ctx.params.id));
+    if (!row) throw notFound("Extrait audio introuvable.");
+    const file = audio.audioFileOr404(config, row);
+    if (!serveFile(ctx.req, ctx.res, file, { cache: "private, max-age=86400", headers: { "Content-Security-Policy": "default-src 'none'" } })) throw notFound();
+  }, { perm: "content.read" });
 
   // Fichiers d'aperçu pour l'administration (jamais l'original tel quel).
   for (const [suffix, variant] of [["thumb", "thumb_admin"], ["preview", "web"]]) {

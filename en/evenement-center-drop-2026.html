@@ -113,6 +113,12 @@
   <link rel="stylesheet" href="css/components/event-flyer.css" />
   <link rel="stylesheet" href="css/components/event-page.css" />
   <script type="module" src="js/partials.js"></script>
+  <!-- blocking="render", dans <head> (plus bas, le navigateur a déjà peint la page sans la fiche) : rien ne
+       s'affiche avant que la fiche soit construite (pas de page à moitié montée, et le billet de la page
+       Événements se transforme en en-tête de fiche : transition entre pages, css/components/event-page.css).
+       Module = différé : exécuté après la lecture de toute la page, après partials.js. Navigateurs qui
+       ignorent l'attribut : affichage habituel. -->
+  <script type="module" src="js/pages/evenement.js" blocking="render"></script>
 </head>
 
 <body data-page="evenements" data-slug="center-drop-2026">
@@ -237,6 +243,5 @@
   </div>
 </footer>
 <!-- /partial:footer -->
-  <script type="module" src="js/pages/evenement.js"></script>
 </body>
 </html>

@@ -1412,60 +1412,8 @@ button.event-gallery-link{background:none;border-width:0 0 1px;border-radius:0;f
 
 /* Page Artistes : css/components/artistes.css */
 
-/* Page Événements : bandeau vers la page Artistes (à la place de la recherche, masquée) */
-.artists-teaser{
-  position:relative;overflow:hidden;
-  display:flex;align-items:center;gap:clamp(16px,calc(3vw / var(--zoom-units, 1)),36px);
-  margin:0 0 28px;padding:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),26px) clamp(18px,calc(3vw / var(--zoom-units, 1)),32px);
-  border:1px solid rgba(149,106,255,.35);border-radius:22px;
-  background:linear-gradient(100deg,rgba(66,38,182,.45),rgba(182,38,154,.22));
-  color:#fff;text-decoration:none;
-  transition:border-color .3s ease,transform .3s ease;
-}
-.artists-teaser:hover,
-.artists-teaser:focus-visible{border-color:var(--lav);transform:translateY(-3px)}
-.artists-teaser__photos{display:flex;flex:none}
-.artists-teaser__photos img,
-.artists-teaser__photos span{
-  width:clamp(48px,calc(5vw / var(--zoom-units, 1)),64px);aspect-ratio:1;border-radius:50%;object-fit:cover;
-  border:2px solid var(--page);background:var(--card);
-  filter:grayscale(1) brightness(.8);
-  transition:filter .4s ease,transform .4s cubic-bezier(.22,1,.36,1);
-}
-.artists-teaser__photos > * + *{margin-left:calc(clamp(48px,calc(5vw / var(--zoom-units, 1)),64px) * -.32)}
-/* Toutes positionnées : l'ordre d'empilement reste celui de la page, même quand le survol en décale
-   une sur deux (sinon une photo décalée passait devant sa voisine) */
-.artists-teaser__photos > *{position:relative}
-.artists-teaser__photos span{
-  display:grid;place-items:center;filter:none;
-  color:var(--lav);font-size:.8rem;font-weight:700;
-}
-.artists-teaser:hover .artists-teaser__photos img{filter:none}
-.artists-teaser:hover .artists-teaser__photos > :nth-child(odd){transform:translateY(-4px)}
-.artists-teaser__text{display:grid;gap:4px;flex:1;min-width:0}
-.artists-teaser__kicker{color:var(--lav);font-size:.68rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
-.artists-teaser__title{font-family:var(--display);font-size:clamp(1.6rem,calc(3.4vw / var(--zoom-units, 1)),2.6rem);line-height:1;text-transform:uppercase}
-.artists-teaser__sub{color:var(--muted);font-size:.9rem}
-.artists-teaser__arrow{
-  flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;
-  border:1px solid rgba(255,255,255,.35);transition:background .25s,border-color .25s;
-}
-.artists-teaser__arrow svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-.artists-teaser:hover .artists-teaser__arrow{background:var(--pink);border-color:var(--pink)}
-@media (hover:none){.artists-teaser__photos img{filter:none}}
-@media (max-width:640px){
-  .artists-teaser{flex-wrap:wrap}
-  .artists-teaser__photos{order:-1;width:100%}
-  .artists-teaser__arrow{width:44px;height:44px}
-}
-@media (prefers-reduced-motion:reduce){
-  .artists-teaser,.artists-teaser__photos img,.artists-teaser__photos span{transition:none}
-}
-
 /* Fiche soirée : le lien « Y aller » du haut arrive sous le menu, pas derrière */
 .event-access h2{scroll-margin-top:110px}
-/* Bandeau artistes : hauteur réservée pour les photos, ajoutées par JavaScript */
-.artists-teaser__photos{min-height:clamp(48px,calc(5vw / var(--zoom-units, 1)),64px)}
 /* Grilles remplies par JavaScript : place réservée pour que le bas de page ne saute pas au chargement */
 #gallery-root:empty,
 #artists:empty{min-height:calc(100svh / var(--zoom-units, 1))}

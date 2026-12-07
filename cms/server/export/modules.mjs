@@ -24,6 +24,10 @@ export function renderModules(data) {
     "js/data/galerie.js": HEADER("galerie photo") + `export const GALLERY = ${json(data.GALLERY)};\n`,
     "js/data/histoire.js": HEADER("étapes clés de « Notre histoire » (page L'association), triées par date") + `export const HISTORY = ${json(data.HISTORY)};\n`,
     "js/data/association.js": HEADER("infos de l'association (coordonnées, responsable de publication, hébergeur)") + `export const ASSOCIATION = ${json(data.ASSOCIATION)};\n`,
+    "js/data/teaser.js":
+      HEADER("teasing de la prochaine soirée (imprimante de la page Événements ; null = désactivé)") +
+      "// Une info floutée n'a jamais son texte ici : seulement la longueur de chaque mot (blur).\n" +
+      `export const TEASER = ${json(data.TEASER ?? null)};\n`,
     "js/i18n/contenus-de.js": HEADER("traductions allemandes des contenus, fusionnées par js/i18n/de.js") + `export default ${json(data.translations.de)};\n`,
     "js/i18n/contenus-en.js": HEADER("traductions anglaises des contenus, fusionnées par js/i18n/en.js") + `export default ${json(data.translations.en)};\n`
   };
@@ -39,8 +43,9 @@ export const MODULE_LABELS = {
   "js/data/galerie.js": "Galerie photo",
   "js/data/histoire.js": "Notre histoire",
   "js/data/association.js": "Infos de l'association",
+  "js/data/teaser.js": "Teasing",
   "js/i18n/contenus-de.js": "Traductions",
   "js/i18n/contenus-en.js": "Traductions"
 };
 
-export const MANAGED_MODULES = Object.keys(renderModules({ events: [], eventRedirects: {}, ARTISTS: {}, ARTIST_STYLES: {}, ARTIST_PHOTOS: {}, FAQ: [], TEAM: [], GALLERY: [], HISTORY: [], ASSOCIATION: {}, translations: { de: {}, en: {} } }));
+export const MANAGED_MODULES = Object.keys(renderModules({ events: [], eventRedirects: {}, ARTISTS: {}, ARTIST_STYLES: {}, ARTIST_PHOTOS: {}, FAQ: [], TEAM: [], GALLERY: [], HISTORY: [], ASSOCIATION: {}, TEASER: null, translations: { de: {}, en: {} } }));

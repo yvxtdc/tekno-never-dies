@@ -471,3 +471,14 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 @media (max-width:420px){
   .event-facts{grid-template-columns:1fr}
 }
+
+/* ---------- Transition entre la page Événements et les fiches (navigateurs qui la proposent) ----------
+   Le billet cliqué devient l'en-tête de la fiche, et inversement au retour. Noms posés ici pour la fiche,
+   par js/pages/evenements.js pour le billet ; mêmes règles dans events-list.css. Rien sans animations. */
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition-group(ev-ticket),::view-transition-group(ev-title){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  ::view-transition-old(ev-ticket),::view-transition-new(ev-ticket){height:100%;object-fit:cover}
+  .event-hero{view-transition-name:ev-ticket}
+  .event-hero h1{view-transition-name:ev-title}
+}

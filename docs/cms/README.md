@@ -40,6 +40,8 @@ la copie de travail. Relisez avec `git diff`, puis committez vous-même. Pour vo
 |---|---|
 | Annoncer une soirée | **Soirées → Nouvelle soirée** : nom, date, horaires, lieu, billetterie, affiche, line-up. Enregistrer (brouillon), vérifier l'**aperçu**, puis **Publier** et **Mettre en ligne**. |
 | Préparer la prochaine édition | Sur une soirée : **Dupliquer** (copie en brouillon avec le line-up). |
+| Teaser la prochaine soirée avant de l'annoncer | **Teasing** : cocher « Afficher le teasing sur la page Événements », puis pour chaque indice (nom, date, lieu, styles, chaque nom du line-up) choisir **Visible**, **Floutée** (le visiteur voit qu'il y a quelque chose, le texte n'est jamais publié) ou **Cachée**. La date peut n'indiquer que le mois ou la saison. **Programmer…** dévoile un indice à une date. Le teasing ne remplace pas le billet : une fois la soirée publiée, son billet apparaît et le teasing passe en dessous (« Et la suivante ») ; décocher pour le retirer. |
+| Faire entendre une soirée passée | Fiche de la soirée → section **La soirée** → **Extrait audio (facultatif)** : un MP3 de 15 à 30 s (3 Mo et 60 s maximum ; titre, pochette et autres informations du fichier retirés à l'import). Sur la page Événements, un bouton « Écouter un extrait » apparaît sur son billet (et le son au survol, à la souris, si le visiteur l'active). Sans extrait, rien ne change. Vérifier l'accord du ou de la DJ. |
 | Programmer une annonce | Carte **Publication → Programmer…** : la soirée reste invisible, puis elle est publiée et le site mis à jour automatiquement à l'heure choisie. |
 | Programmer une modification (prix, line-up, infos pratiques, artiste, lieu, équipe, FAQ…) | Modifier le formulaire puis **Programmer…** au lieu d'**Enregistrer** ; suivi dans le menu **Programmations**. Seuls les éléments modifiés sont appliqués, sur la version la plus récente : voir [programmations.md](programmations.md). |
 | Annuler une soirée | **Annuler la soirée** : elle reste affichée « Soirée annulée », sans billetterie ; l'agenda des abonnés est mis à jour. |
@@ -72,7 +74,7 @@ mention), **Archivé** (retiré, conservé). « À venir » / « passée » rest
 Rôles : **Administrateur** (tout, y compris comptes, journal, sauvegardes, suppressions définitives)
 et **Éditeur** (contenus, médias, publication, mise en ligne).
 
-Menu : **Programmation** (soirées, suivi, artistes, lieux), **Contenus** (médiathèque, galerie, FAQ, équipe,
+Menu : **Programmation** (soirées, teasing, suivi, artistes, lieux), **Contenus** (médiathèque, galerie, FAQ, équipe,
 Notre histoire, infos de l'association, traductions), **Site** (programmations, mise en ligne),
 **Paramètres** (statistiques, santé du CMS, préférences), **Administration** (comptes, journal, sauvegardes :
 administrateurs).
@@ -86,6 +88,8 @@ enregistrées demande confirmation.
    et copie les images importées, optimisées en WebP, dans `assets/img/cms/`. Les variantes qui ne servent
    plus y sont retirées ; une image du dépôt déjà présente dans ce dossier (base reconstruite en
    important un site que le CMS publiait déjà) est conservée, puisque c'est elle que le site affiche.
+   Les extraits audio des soirées sont copiés tels quels dans `assets/audio/cms/` (ceux qui ne servent
+   plus, nommés par le CMS, y sont retirés).
 2. Lance les outils existants : `event-pages` (fiches et images d'aperçu), `album-pages` (pages des albums
    `galerie-<album>.html` et leurs images d'aperçu), `generate-calendar`
    (agenda), `maps` (plans des nouveaux lieux, si `CMS_RUN_MAPS=1`), `langues` (pages `de/`, `en/`,
@@ -99,7 +103,7 @@ la mise en ligne est bloquée au lieu de l'écraser ; un administrateur peut for
 
 **Après la mise en service du CMS**, ne modifiez plus à la main les fichiers qu'il gère :
 `js/data/events.js`, `artistes.js`, `artistes-photos.js`, `faq.js`, `equipe.js`, `galerie.js`,
-`js/i18n/contenus-de.js`, `contenus-en.js`. Les commandes `npm run photos` et `npm run artistes`
+`teaser.js`, `js/i18n/contenus-de.js`, `contenus-en.js`, `assets/audio/cms/`. Les commandes `npm run photos` et `npm run artistes`
 sont remplacées par la médiathèque et la galerie du CMS. `js/data/site.js`, les pages HTML,
 `partials/` et les dictionnaires `de.js` / `en.js` restent gérés dans le code.
 
