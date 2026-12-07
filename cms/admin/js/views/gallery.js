@@ -65,9 +65,9 @@ export async function albumView(ctx, main) {
   // État prévu : champs et photos de cette date (les images affichées viennent de la médiathèque).
   const shown = predicted ? predicted.entity : album;
   document.title = `${album.title} — Galerie — Administration TND`;
-  const m = { version: album.version, title: shown.title, slug: shown.slug, date: shown.date, published: shown.published, photoIds: [...shown.photoIds], coverMediaId: shown.coverMediaId ?? null };
+  const m = { version: album.version, title: shown.title, slug: shown.slug, date: shown.date, published: shown.published, photoIds: [...shown.photoIds], coverMediaId: shown.coverMediaId ?? null, creditUrl: shown.creditUrl || "" };
   const mediaById = new Map([...album.photos, ...(predicted?.entity.photos || [])].map((p) => [p.media.id, p.media]));
-  const toPayload = (x) => ({ version: x.version, title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: x.photoIds, coverMediaId: x.coverMediaId });
+  const toPayload = (x) => ({ version: x.version, title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: x.photoIds, coverMediaId: x.coverMediaId, creditUrl: x.creditUrl });
   const path = `/admin/gallery/${id}`;
   let sched = null;
   /**
@@ -179,7 +179,9 @@ export async function albumView(ctx, main) {
     h("section", { class: "card" }, h("div", { class: "fields fields--3" },
       field({ label: "Titre", control: ed.bind("title", input({ value: m.title, maxlength: 120 })), name: "title", required: true }),
       field({ label: "Date", control: ed.bind("date", input({ type: "date", value: m.date })), name: "date", required: true }),
-      field({ label: "Identifiant (ancre galerie.html#…)", control: ed.bind("slug", input({ value: m.slug, maxlength: 80 })), name: "slug" }),
+      field({ label: "Identifiant (page galerie-….html)", control: ed.bind("slug", input({ value: m.slug, maxlength: 80 })), name: "slug" }),
+      field({ label: "Lien du photographe", control: ed.bind("creditUrl", input({ type: "url", value: m.creditUrl, placeholder: "https://www.instagram.com/compte/" })), name: "creditUrl", wide: true,
+        hint: "Instagram ou site du photographe (https://…) : affiché sous son nom sur la page de l'album. Le nom vient du crédit des photos (médiathèque)." }),
       h("div", { class: "field--wide stack" }, published, visibility,
         h("p", { class: "hint" }, "Publier tout de suite : cochez puis « Enregistrer ». À une date : « Publier à une date… » (rien d'autre ne change) ou « Programmer… » (avec les autres modifications du formulaire).")),
       album.events.length ? h("p", { class: "hint field--wide" }, "Lié aux soirées : ", album.events.map((e, i) => [i ? ", " : "", h("a", { href: `/admin/events/${e.id}` }, e.title)]), ". « Voir les photos » apparaît sur leur fiche quand l'album est publié.") : h("p", { class: "hint field--wide" }, "Pour afficher « Voir les photos » sur une fiche, choisissez cet album dans la soirée (même avant de le publier : le lien apparaîtra à sa publication)."))),

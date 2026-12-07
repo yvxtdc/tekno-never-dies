@@ -69,6 +69,25 @@ describe("prévisualisation", () => {
     assert.match((await editor.get(`/preview/event-${planned.id}/js/data/events.js`)).data, /programmee-apercu-2030/);
   });
 
+  test("page d'un album : rendue depuis la base (titre, aperçu, data-album), absente si l'album n'est pas publié", async () => {
+    const album = cms.db.get("SELECT id, slug, title FROM gallery_albums WHERE published = 1 ORDER BY id LIMIT 1");
+    const page = await editor.get(`/preview/site/galerie-${album.slug}.html`);
+    assert.equal(page.status, 200);
+    assert.match(page.data, new RegExp(`<title>${album.title} — Photos — Tekno Never Dies</title>`));
+    assert.match(page.data, new RegExp(`<body data-page="galerie" data-album="${album.slug}">`));
+    assert.match(page.data, new RegExp(`<link rel="canonical" href="https://[^"]+/galerie-${album.slug}\\.html" />`));
+    assert.match(page.data, /id="ga-home" hidden/);
+    const de = await editor.get(`/preview/site/de/galerie-${album.slug}.html`);
+    assert.match(de.data, /<html lang="de">/);
+    assert.match(de.data, /<base href="\.\.\/" \/>/);
+    cms.db.run("UPDATE gallery_albums SET published = 0 WHERE id = ?", album.id);
+    try {
+      assert.equal((await editor.get(`/preview/site/galerie-${album.slug}.html`)).status, 404);
+    } finally {
+      cms.db.run("UPDATE gallery_albums SET published = 1 WHERE id = ?", album.id);
+    }
+  });
+
   test("fiche allemande ou anglaise d'un brouillon : servie à jour (langue et base de la page traduite)", async () => {
     const page = await editor.get(`/preview/event-${draft.id}/de/evenement-${draft.slug}.html`);
     assert.equal(page.status, 200);

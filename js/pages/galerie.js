@@ -1,7 +1,9 @@
 import { GALLERY } from "../data/galerie.js";
 import { EVENTS } from "../data/events.js";
-import { thumb, esc, track, trackEvent, formatDate, eventPath } from "./helpers.js";
+import { thumb, esc, track, trackEvent, formatDate, eventPath, albumSlug, albumPath, safeUrl } from "./helpers.js";
 import { photoCredit } from "../components/photo-credit.js";
+import { albumPhotographers, eventPlace } from "../components/album-preview.js";
+import { instagramHandle } from "../components/artists.js";
 import { zipStore } from "../components/zip.js";
 import { t, tr, plural } from "../i18n/i18n.js";
 
@@ -22,10 +24,8 @@ const sets = []; // sets[i] = photos de l'événement i (pour naviguer dans le l
    d'un « #… » relatif une adresse de la page d'accueil. */
 const urlWith = (hash) => location.pathname + location.search + (hash || "");
 
-/* Ancre d'un événement (galerie.html#ice-boiler) : son eventSlug, sinon tirée du titre */
-const slugify = (s) =>
-  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-const anchorOf = (ev) => ev.eventSlug || slugify(ev.title);
+/* Adresse d'un album (galerie-ice-boiler.html, galerie.html#ice-boiler) : son eventSlug, sinon tirée du titre */
+const anchorOf = albumSlug;
 
 /* Nombre de photos affichées par événement avant le bouton « Voir plus de photos » */
 const PAGE_SIZE = 24;
@@ -75,21 +75,19 @@ for (const yearBlock of [...GALLERY].sort((a, b) => b.year - a.year)) {
     const photos = ev.photos.map((p, i, all) => norm(p, ev.title, i, all.length));
     const event = (ev.eventSlug && EVENTS.find((e) => e.gallerySlug === ev.eventSlug)) || null;
     const setIdx = sets.push({ title: ev.title, anchor: anchorOf(ev), event, photos }) - 1;
-    albums.push({ set: setIdx, year: yearBlock.year, title: ev.title, anchor: anchorOf(ev), event, photos, cover: photos[(ev.cover || 1) - 1] || photos[0] });
+    albums.push({ set: setIdx, year: yearBlock.year, title: ev.title, anchor: anchorOf(ev), event, photos, cover: photos[(ev.cover || 1) - 1] || photos[0], creditUrl: safeUrl(ev.creditUrl) });
   }
 }
+/* Page d'un album (galerie-<album>.html, tools/album-pages.mjs) : l'album s'y affiche directement.
+   galerie.html#<album> (anciens liens) affiche aussi l'album, sur la page de la galerie. */
+const PAGE_ALBUM = albums.find((a) => a.anchor === document.body.dataset.album)?.anchor || null;
 // N° de l'album, du plus ancien (N°01) au plus récent
 albums.forEach((a, k) => (a.no = String(albums.length - k).padStart(2, "0")));
 const albumOf = (setIdx) => albums.find((a) => a.set === setIdx);
 
-/** Photographes de l'album (crédits de la médiathèque, sans « Crédit photo : »), dans l'ordre d'apparition. */
-const creditName = (p) => String(p.credit || "").replace(/^\s*(crédit\s+)?photos?\s*:\s*/i, "").trim();
-const photographers = (album) => [...new Set(album.photos.map(creditName).filter(Boolean))];
-/** Lieu de la soirée : « Salle polyvalente, 81 rue du Rhin, Munchhausen » → nom de la salle et commune. */
-function placeOf(album) {
-  const [name, ...rest] = String(album.event?.place || "").split(",").map((s) => s.trim()).filter(Boolean);
-  return { venue: rest.length ? name : "", town: rest.at(-1) || name || "" };
-}
+/** Photographes de l'album (crédits de la médiathèque), lieu de la soirée (js/components/album-preview.js). */
+const photographers = (album) => albumPhotographers(album.photos);
+const placeOf = (album) => eventPlace(album.event);
 const dateOf = (album) => (album.event?.date ? formatDate(album.event.date, album.event.datePrecision) : String(album.year));
 const photoCount = (n) => `${n} ${plural(n, "photo", "photos")}`;
 const imgSize = (p) => (p?.w && p?.h ? ` width="${p.w}" height="${p.h}"` : "");
@@ -99,8 +97,12 @@ function sample(album, n) {
   if (pool.length <= n) return pool;
   return Array.from({ length: n }, (_, k) => pool[Math.floor(((k + 0.5) * pool.length) / n)]);
 }
-/** Adresse d'un album ou d'une photo, absolue (pages de/ et en/ : <base href="../">). */
-const albumHref = (album, i) => urlWith(`#${album.anchor}${i === undefined ? "" : `/${i + 1}`}`);
+/** Page d'un album, ou d'une de ses photos (#album/12) ; js/i18n la mène à la page de la même langue. */
+const albumHref = (album, i) => albumPath(album.anchor) + (i === undefined ? "" : `#${album.anchor}/${i + 1}`);
+/** Adresse complète de la page d'un album (partage), dans la langue de la page affichée. */
+const albumUrl = (album, hash = "") => new URL(albumPath(album.anchor) + hash, location.href).href;
+/** Page de la galerie, sur la liste des albums (« Tous les albums »). */
+const ALL_ALBUMS = "galerie.html#albums";
 
 /** Carte d'un album : tirage de la couverture, bande de film, titre, date, lieu, photographes. */
 function card(album, level = 4) {
@@ -109,7 +111,7 @@ function card(album, level = 4) {
   const strip = sample(album, 3);
   return `
     <article class="ga-card" data-year="${album.year}">
-      <a class="ga-card__link" href="${esc(albumHref(album))}">
+      <a class="ga-card__link" href="${esc(albumHref(album))}" data-album="${esc(album.anchor)}">
         <span class="ga-card__media">
           <img src="${esc(album.cover.thumb || album.cover.src)}" alt=""${imgSize(album.cover)} loading="lazy" decoding="async" />
           <span class="ga-card__count">${esc(photoCount(album.photos.length))}</span>
@@ -137,8 +139,15 @@ function meta(album) {
       ${row(tr("Date"), esc(dateOf(album)))}
       ${town ? row(tr("Lieu"), `<span translate="no">${esc([venue, town].filter(Boolean).join(", "))}</span>`) : ""}
       ${row(tr("Photos"), esc(album.photos.length))}
-      ${who.length ? row(plural(who.length, "Photographe", "Photographes"), `<span translate="no">${esc(who.join(", "))}</span>`) : credit ? row(tr("Crédit"), esc(credit)) : ""}
+      ${who.length ? row(plural(who.length, "Photographe", "Photographes"), `<span translate="no">${esc(who.join(", "))}</span>${creditLink(album)}`) : credit ? row(tr("Crédit"), esc(credit) + creditLink(album)) : ""}
     </dl>`;
+}
+
+/** Lien du photographe saisi dans le CMS (Instagram, site…), sous son nom : « @studio.ryu ↗ ». */
+function creditLink(album) {
+  if (!album.creditUrl) return "";
+  const label = instagramHandle(album.creditUrl) || new URL(album.creditUrl).hostname.replace(/^www\./, "");
+  return ` <a class="ga-meta__link" href="${esc(album.creditUrl)}" target="_blank" rel="noopener noreferrer"><span translate="no">${esc(label)}</span> <span aria-hidden="true">↗</span><span class="sr-only"> ${esc(tr("(nouvel onglet)"))}</span></a>`;
 }
 
 const eventLink = (album, cls) => album.event ? `<a class="${cls}" href="${esc(eventPath(album.event.slug))}">${esc(tr("Voir la soirée"))} <span aria-hidden="true">→</span></a>` : "";
@@ -149,6 +158,12 @@ const baseTitle = document.title;
 if (!albums.length) {
   document.getElementById("ga-years").innerHTML = `<p class="ga-empty">${esc(tr("La galerie sera alimentée après les prochains événements."))}</p>`;
 } else {
+  // Page d'un album : l'accueil de la galerie (masqué) n'est pas construit
+  if (!PAGE_ALBUM) renderHome();
+  renderAlbums();
+}
+
+function renderHome() {
   /* ---------- 01. Couverture : chiffres et collage (couvertures des derniers albums) ---------- */
   const people = new Set(albums.flatMap(photographers));
   const total = albums.reduce((n, a) => n + a.photos.length, 0);
@@ -211,7 +226,9 @@ if (!albums.length) {
       document.querySelectorAll("#ga-years .ga-card").forEach((el) => (el.hidden = !!btn.dataset.year && el.dataset.year !== btn.dataset.year));
     });
   }
+}
 
+function renderAlbums() {
   /* ---------- Un album : en-tête (couverture en fond), photos, autres albums ---------- */
   root.innerHTML = albums.map((album) => {
     const others = albums.filter((a) => a !== album).slice(0, 3);
@@ -222,12 +239,13 @@ if (!albums.length) {
         <div class="ga-album__bg" aria-hidden="true"><img src="${esc(album.cover.thumb || album.cover.src)}" alt="" loading="lazy" decoding="async" /></div>
         <div class="ga-wrap ga-album__inner">
           <figure class="ga-album__print" aria-hidden="true"><img src="${esc(album.cover.thumb || album.cover.src)}" alt=""${imgSize(album.cover)} loading="lazy" decoding="async" /></figure>
-          <a class="ga-back" href="${esc(urlWith("#albums"))}"><span aria-hidden="true">←</span> ${esc(tr("Tous les albums"))}</a>
+          <a class="ga-back" href="${ALL_ALBUMS}"><span aria-hidden="true">←</span> ${esc(tr("Tous les albums"))}</a>
           <p class="ga-kicker"><span class="ga-chap" aria-hidden="true" translate="no">N°${album.no}</span> <span>${esc(t("Album · {year}", { year: album.year }))}</span></p>
           <h1 class="ga-album__title" id="${esc(album.anchor)}-titre" tabindex="-1" translate="no">${esc(album.title)}</h1>
           ${meta(album)}
           <div class="ga-album__actions">
             ${photos.length ? `<button class="btn btn-line gallery-event__select" type="button" data-set="${setIdx}">${esc(tr("Sélectionner"))}</button>` : ""}
+            <button class="btn btn-line ga-album__share" type="button" data-set="${setIdx}">${esc(tr("Partager l'album"))}</button>
             ${eventLink(album, "btn btn-line ga-album__event")}
           </div>
         </div>
@@ -242,7 +260,7 @@ if (!albums.length) {
       <nav class="ga-wrap ga-others" aria-labelledby="${esc(album.anchor)}-autres">
         <div class="ga-others__head">
           <h2 class="ga-others__title" id="${esc(album.anchor)}-autres">${esc(tr("Les autres albums"))}</h2>
-          <a class="ga-back" href="${esc(urlWith("#albums"))}">${esc(tr("Tous les albums"))} <span aria-hidden="true">→</span></a>
+          <a class="ga-back" href="${ALL_ALBUMS}">${esc(tr("Tous les albums"))} <span aria-hidden="true">→</span></a>
         </div>
         <div class="ga-cards">${others.map((a) => card(a, 3)).join("")}</div>
       </nav>` : ""}
@@ -267,9 +285,9 @@ if (albums.length && !matchMedia("(prefers-reduced-motion: reduce)").matches && 
 }
 
 /* ---------- Deux vues : l'accueil (albums) ou un album ----------
-   L'adresse décide : galerie.html = accueil ; #<album> = l'album ; #<album>/<n> = sa photo agrandie
-   (ouverte plus bas) ; toute autre ancre (#albums…) = accueil. Ouvrir un album depuis l'accueil est un
-   lien « #… » ordinaire : le bouton « retour » ramène à l'accueil, sur la carte de l'album. */
+   Page d'un album (galerie-<album>.html) : toujours l'album ; #<album>/<n> = sa photo agrandie (ouverte
+   plus bas). galerie.html : l'adresse décide ; #<album> = l'album (anciens liens), toute autre ancre
+   (#albums…) = l'accueil. Les cartes mènent aux pages des albums. */
 let view = null; // index de l'album affiché, ou -1 pour l'accueil
 function anchorFromHash() {
   let value = location.hash.slice(1);
@@ -278,7 +296,7 @@ function anchorFromHash() {
 }
 function syncView({ first = false } = {}) {
   if (!albums.length) return;
-  const anchor = anchorFromHash();
+  const anchor = PAGE_ALBUM || anchorFromHash();
   const album = albums.find((a) => a.anchor === anchor);
   const next = album ? album.set : -1;
   if (next === view) return;
@@ -289,7 +307,8 @@ function syncView({ first = false } = {}) {
   home.hidden = !!album;
   root.querySelectorAll(".ga-album").forEach((el) => (el.hidden = +el.dataset.set !== next));
   document.body.classList.toggle("is-gallery-album", !!album);
-  document.title = album ? `${album.title} · ${baseTitle}` : baseTitle;
+  // Page d'un album : son titre est déjà dans la page (tools/album-pages.mjs)
+  if (!PAGE_ALBUM) document.title = album ? `${album.title} · ${baseTitle}` : baseTitle;
   // Album ouvert depuis l'accueil : son entrée d'historique le note (« Tous les albums » = « retour »)
   if (album && prev === -1) history.replaceState({ ...(history.state || {}), tnd: 1, fromHome: true }, "");
   requestAnimationFrame(() => {
@@ -299,20 +318,43 @@ function syncView({ first = false } = {}) {
       if (!first) document.getElementById(`${album.anchor}-titre`)?.focus({ preventScroll: true });
     } else if (prev !== null && prev >= 0) {
       // Retour à l'accueil : sur la carte de l'album quitté
-      const link = document.querySelector(`#ga-years .ga-card__link[href$="#${CSS.escape(sets[prev].anchor)}"]`);
+      const link = document.querySelector(`#ga-years .ga-card__link[data-album="${CSS.escape(sets[prev].anchor)}"]`);
       link?.scrollIntoView({ block: "center", behavior: "instant" });
       link?.focus({ preventScroll: true });
     } else if (anchor && !first) document.getElementById(anchor)?.scrollIntoView({ behavior: "instant" });
     else if (anchor && first) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: "instant" }));
   });
 }
-// « Tous les albums » depuis un album ouvert à partir de l'accueil : comme « retour » (pas de nouvelle entrée)
+// « Tous les albums » depuis un album ouvert à partir de l'accueil (ancien lien #album, ou page de l'album
+// arrivée depuis la galerie) : comme « retour », la galerie revient là où on l'avait laissée.
+const fromGallery = () => {
+  try { return !!document.referrer && new URL(document.referrer).origin === location.origin && /\/galerie\.html$/.test(new URL(document.referrer).pathname); } catch { return false; }
+};
 root.addEventListener("click", (e) => {
   const back = e.target.closest(".ga-back");
-  if (back && history.state?.fromHome) {
+  if (back && (history.state?.fromHome || (PAGE_ALBUM && !history.state?.photo && history.length > 1 && fromGallery()))) {
     e.preventDefault();
     history.back();
   }
+});
+
+/* ---------- Partager l'album : le lien de sa page (aperçu avec la couverture dans WhatsApp, Messages…) ----------
+   Menu de partage du téléphone ; sinon le lien est copié. Compté pour la soirée de l'album (« Partager ») et
+   pour le site (« Partage · album de la galerie »). */
+root.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".ga-album__share");
+  if (!btn) return;
+  const album = albumOf(+btn.dataset.set);
+  const url = albumUrl(album);
+  trackEvent("Partager", album.event);
+  track("Partage · album de la galerie");
+  if (typeof navigator.share === "function") {
+    try { await navigator.share({ title: album.title, url }); return; } catch (err) { if (isAbort(err)) return; }
+  }
+  const ok = await copyText(url);
+  const label = btn.textContent;
+  btn.textContent = tr(ok ? "Lien copié" : "Copie indisponible");
+  setTimeout(() => { btn.textContent = label; }, 1800);
 });
 
 /* ---------- Téléphone : la photo passe en couleur en arrivant au milieu de l'écran ----------
@@ -573,6 +615,8 @@ let preloads = [];
    le quitte. Adresses absolues : sur les pages de/ et en/, <base href="../"> ferait d'un « #… »
    relatif une adresse de la page d'accueil. */
 const photoHash = (setIdx, i) => `#${sets[setIdx].anchor}/${i + 1}`;
+// Album sans photo ouverte : sur sa page, l'adresse de la page seule ; sur galerie.html, #album
+const albumHash = (setIdx) => (PAGE_ALBUM === sets[setIdx].anchor ? "" : `#${sets[setIdx].anchor}`);
 function parsePhotoHash(hash) {
   let value = hash.slice(1);
   try { value = decodeURIComponent(value); } catch { return null; }
@@ -601,7 +645,7 @@ document.addEventListener("click", (e) => {
 function reportUrl(setIdx, i) {
   const set = sets[setIdx];
   const p = set.photos[i];
-  const photo = `${location.origin}${urlWith(photoHash(setIdx, i))} (${baseName(fileUrl(p))})`;
+  const photo = `${albumUrl(albumOf(setIdx), photoHash(setIdx, i))} (${baseName(fileUrl(p))})`;
   return `contact.html?${new URLSearchParams({ type: "photo", evenement: set.title, photo })}`;
 }
 
@@ -782,7 +826,7 @@ function enterSelection() {
   if (!lb.hidden && history.state?.photo) {
     // Depuis la photo agrandie : l'entrée de la photo devient celle de la sélection, et la photo en
     // reçoit une nouvelle. « Retour » ferme la photo en gardant la sélection, puis quitte la sélection.
-    history.replaceState({ tnd: 1, select: true }, "", urlWith(`#${sets[cur.set].anchor}`));
+    history.replaceState({ tnd: 1, select: true }, "", urlWith(albumHash(cur.set)));
     pushState({ photo: true, select: true }, urlWith(photoHash(cur.set, cur.i)));
   } else pushState({ select: true });
 }
@@ -1281,7 +1325,8 @@ async function copyText(text) {
 }
 shareBtn.addEventListener("click", async () => {
   const set = sets[cur.set];
-  const url = `${location.origin}${urlWith(photoHash(cur.set, cur.i))}`;
+  // Page de l'album (aperçu avec sa couverture), photo ouverte directement
+  const url = albumUrl(albumOf(cur.set), photoHash(cur.set, cur.i));
   const title = t("{title} · photo {n}", { title: set.title, n: cur.i + 1 });
   trackEvent("Partager", set.event);
   track("Partage · photo de la galerie");
@@ -1302,14 +1347,14 @@ addEventListener("hashchange", () => {
   // Lien vers une photo (aperçu « À la une ») : comme une adresse de photo ouverte directement
   const target = parsePhotoHash(location.hash);
   if (!target || !lb.hidden || history.state?.photo) return;
-  history.replaceState({ ...(history.state || {}), tnd: 1 }, "", urlWith(`#${sets[target.set].anchor}`));
+  history.replaceState({ ...(history.state || {}), tnd: 1 }, "", urlWith(albumHash(target.set)));
   revealUpTo(target.set, target.i);
   open(target.set, target.i, root.querySelector(`.g-tile[data-set="${target.set}"][data-i="${target.i}"]`));
 });
 
 const initial = GALLERY.length ? parsePhotoHash(location.hash) : null;
 if (initial) {
-  history.replaceState(null, "", urlWith(`#${sets[initial.set].anchor}`));
+  history.replaceState(null, "", urlWith(albumHash(initial.set)));
   revealUpTo(initial.set, initial.i);
   open(initial.set, initial.i, root.querySelector(`.g-tile[data-set="${initial.set}"][data-i="${initial.i}"]`));
 }

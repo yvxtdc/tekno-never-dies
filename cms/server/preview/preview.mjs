@@ -11,6 +11,8 @@ import { buildSiteData } from "../export/site-data.mjs";
 import { renderModules } from "../export/modules.mjs";
 import { variantFile } from "../services/media.mjs";
 import { renderEventPage } from "../../../tools/lib/event-page.mjs";
+import { renderAlbumPage } from "../../../tools/lib/album-page.mjs";
+import { albumSlug } from "../../../js/pages/helpers.js";
 import { syncInfoHtml } from "../../../tools/lib/infos.mjs";
 import { infoValues, parseInfoSpec, TRANSLATABLE_INFO } from "../../../js/components/association-info.js";
 import { safeResolve, serveFile } from "../http/static.mjs";
@@ -193,6 +195,22 @@ export async function servePreview(req, res, { config, db, subPath, includeEvent
     const status = { draft: "brouillon", scheduled: "programmé", archived: "archivé" }[ev.previewStatus];
     const eventId = editLinks ? db.get("SELECT id FROM events WHERE slug = ?", ev.slug)?.id : null;
     html = html.replace(/(<body[^>]*>)/, `$1${banner(escapeHtml(status ? `${ev.title} — ${status}` : label))}${eventId ? editBar(eventId) : ""}`);
+    return sendText(res, 200, html, MIME[".html"], HEADERS);
+  }
+
+  // Page d'un album de la galerie (tools/album-pages.mjs), rendue avec galerie.html comme une fiche soirée :
+  // un album pas encore en ligne n'a pas encore de fichier galerie-<album>.html.
+  const albumMatch = rel.match(/^(?:(de|en)\/)?galerie-([a-z0-9-]+)\.html$/);
+  if (albumMatch) {
+    const [, albumLang, slug] = albumMatch;
+    const block = data.GALLERY.find((b) => b.events.some((a) => albumSlug(a) === slug));
+    const album = block?.events.find((a) => albumSlug(a) === slug);
+    if (!album) throw notFound("Cet album n'est pas visible dans l'aperçu.");
+    const event = (album.eventSlug && data.events.find((e) => e.gallerySlug === album.eventSlug)) || null;
+    const template = fs.readFileSync(path.join(config.siteDir, "galerie.html"), "utf8");
+    let html = withCurrentInfos(renderAlbumPage(template, album, { slug, year: block.year, event }), "galerie.html", data, config.siteDir);
+    if (albumLang) html = html.replace(/<html lang="fr">/, `<html lang="${albumLang}">`).replace(/(<meta charset="utf-8" \/>)/, '$1\n  <base href="../" />');
+    html = html.replace(/(<body[^>]*>)/, `$1${banner(escapeHtml(label))}`);
     return sendText(res, 200, html, MIME[".html"], HEADERS);
   }
 

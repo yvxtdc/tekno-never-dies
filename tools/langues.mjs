@@ -30,6 +30,9 @@ const load = (file) => import(pathToFileURL(path.join(ROOT, file)).href);
 const { SITE } = await load("js/data/site.js");
 const { EVENTS } = await load("js/data/events.js");
 const { eventPreview } = await load("js/components/event-preview.js");
+const { GALLERY } = await load("js/data/galerie.js");
+const { albumPreview } = await load("js/components/album-preview.js");
+const { albumSlug, albumPath } = await load("js/pages/helpers.js");
 const dicts = {};
 for (const lang of LANGS) dicts[lang] = (await load(`js/i18n/${lang}.js`)).default;
 // Infos de l'association (data-info) : clés de traduction sans les valeurs, valeurs remises après
@@ -87,6 +90,18 @@ function eventMeta(file, lang) {
   return { title: ev.seo?.title || preview.title, description: ev.seo?.description ? tr(ev.seo.description) : preview.description, alt };
 }
 
+/** Page d'un album (tools/album-pages.mjs) : titres, description et texte de l'image refaits dans la langue. */
+function albumMeta(file, lang) {
+  for (const block of GALLERY) {
+    const album = block.events.find((a) => albumPath(albumSlug(a)) === file);
+    if (!album) continue;
+    const event = (album.eventSlug && EVENTS.find((e) => e.gallerySlug === album.eventSlug)) || null;
+    const tr = (text) => dicts[lang][norm(text || "")] ?? text;
+    return albumPreview(album, { year: block.year, event, tr, locale: LOCALES[lang] });
+  }
+  return null;
+}
+
 function translatePage(file, lang) {
   const html = fs.readFileSync(path.join(ROOT, file), "utf8");
   const doc = withInfoTokens(parse(html), infos);
@@ -100,11 +115,11 @@ function translatePage(file, lang) {
   const charset = head.children.findIndex((n) => n.type === 1 && n.name === "META" && attr(n, "charset"));
   head.children.splice(charset + 1, 0, { type: 3, value: "\n  " }, { type: 1, name: "BASE", tag: "base", attrs: [["href", "../"]], children: [], selfClosing: " /" });
 
-  const event = eventMeta(file, lang);
+  const event = eventMeta(file, lang) || albumMeta(file, lang);
   // og:locale:alternate : les deux autres langues de la page
   const otherLocales = Object.entries({ fr: "fr_FR", ...OG_LOCALES }).filter(([l]) => l !== lang).map(([, v]) => v);
   for (const el of descendants(head)) {
-    if (el.name === "TITLE") el.children = [{ type: 3, value: dict[norm(el.children[0]?.value || "")] ?? el.children[0]?.value ?? "" }];
+    if (el.name === "TITLE") el.children = [{ type: 3, value: event?.pageTitle ?? dict[norm(el.children[0]?.value || "")] ?? el.children[0]?.value ?? "" }];
     else if (el.name === "META" && isHeadMeta(el) && attr(el, "content")) {
       const content = attr(el, "content");
       setAttr(el, "content", dict[norm(content)] ?? content);

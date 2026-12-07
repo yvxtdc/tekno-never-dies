@@ -116,6 +116,24 @@ export function eventPath(slug) {
   return `evenement-${slug}.html`;
 }
 
+/**
+ * Adresse d'un album de la galerie (js/data/galerie.js) : son eventSlug (identifiant saisi dans le CMS),
+ * sinon tirée du titre. Sert d'ancre (galerie.html#ice-boiler-v2) et de nom de sa page.
+ */
+export function albumSlug(album) {
+  const fromTitle = String(album.title || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return album.eventSlug || fromTitle;
+}
+
+/**
+ * Page d'un album : "galerie-ice-boiler-v2.html", générée par tools/album-pages.mjs (aperçu au partage,
+ * moteurs de recherche) ; le contenu visible est construit par js/pages/galerie.js.
+ */
+export function albumPath(slug) {
+  return `galerie-${slug}.html`;
+}
+
 /** Lit un paramètre de l'URL, ex : readParam("slug") pour ?slug=xyz */
 export function readParam(name) {
   return new URLSearchParams(location.search).get(name);

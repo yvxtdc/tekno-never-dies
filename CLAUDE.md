@@ -48,7 +48,7 @@ d'infrastructure met à jour ce document.
   natifs (`js/views/`, `js/lib/`). `bin/cms.mjs` : CLI d'exploitation. `deploy/` : fichiers du serveur de prod.
 - **Cycle de publication** (`cms/server/publish/publisher.mjs`) : saisie admin → validation serveur et stockage
   SQLite (brouillons jamais exportés) → export `js/data/*.js` + `js/i18n/contenus-*.js` + images `assets/img/cms/`
-  → `event-pages` → `generate-calendar` → `maps` (si `CMS_RUN_MAPS`) → `langues` → `validate` → selon
+  → `event-pages` → `album-pages` → `generate-calendar` → `maps` (si `CMS_RUN_MAPS`) → `langues` → `validate` → selon
   `CMS_PUBLISH_MODE` : fichiers seuls (`files`, défaut local), `commit`, ou commit + push sur `main` (prod) →
   `.github/workflows/deploy-pages.yml` (validate + `generate-calendar --check`) → GitHub Pages. La mise en ligne
   lance `validate --json` (erreurs / avertissements séparés) et enregistre son étape ; le déploiement du commit
@@ -85,6 +85,7 @@ Avant de modifier un fichier, déterminer s'il est **source**, **exporté par le
 | Soirées, line-ups, lieux, billets, artistes, photos d'artistes, FAQ, équipe, galerie | Base SQLite du CMS (production) | `js/data/events.js`, `artistes.js`, `artistes-photos.js`, `faq.js`, `equipe.js`, `galerie.js` |
 | Traductions des contenus | CMS → **Traductions** | `js/i18n/contenus-de.js`, `contenus-en.js` (fusionnés par `de.js` / `en.js`) |
 | Fiches soirées | modèle `evenement.html` + `tools/lib/event-page.mjs` + `events.js` | `evenement-<slug>.html`, `assets/img/events/og/` |
+| Pages des albums | modèle `galerie.html` + `tools/lib/album-page.mjs` + `galerie.js` | `galerie-<album>.html`, `assets/img/gallery/og/` |
 | Agenda | `events.js` + `js/components/event-ics.js` | `calendar/events.ics` (CRLF imposé par `.gitattributes`) |
 | Plans des lieux | `venue` des soirées + `tools/maps.mjs` | `assets/img/maps/` |
 | Pages DE / EN, sitemap | pages FR + `js/i18n/de.js`, `en.js` + `tools/langues.mjs` | `de/`, `en/`, `sitemap.xml` |
@@ -100,7 +101,7 @@ Liste exacte des chemins gérés par la mise en ligne : `MANAGED_PATHS` (`publis
   force). Une donnée métier se corrige dans le CMS, pas dans l'export. Si une donnée manque dans le CMS,
   le signaler ou faire évoluer le CMS (§ 4), jamais contourner par l'export.
 - Un défaut d'affichage se corrige dans le code responsable (page, composant, CSS, modèle, outil), puis on
-  **régénère** ; jamais en retouchant `de/`, `en/`, `evenement-*.html`, `sitemap.xml` ou `calendar/`.
+  **régénère** ; jamais en retouchant `de/`, `en/`, `evenement-*.html`, `galerie-*.html`, `sitemap.xml` ou `calendar/`.
 - Les dictionnaires `de.js` / `en.js` ont pour clé le **texte français exact** (HTML pour un paragraphe avec
   liens). Modifier un texte FR (même une coquille) casse sa traduction : mettre à jour la clé dans les deux
   dictionnaires, puis `npm run langues`. `npm run traductions` liste les textes sans traduction.

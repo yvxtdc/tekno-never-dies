@@ -33,6 +33,7 @@ Une fois le CMS en service, les fichiers qu'il génère (`js/data/events.js`, `a
 ```
 index.html, evenements.html, …   Une page = un fichier HTML à la racine
 evenement-<slug>.html             Fiches des soirées, générées par npm run calendar (ne pas modifier à la main)
+galerie-<album>.html              Pages des albums de la galerie, générées par npm run calendar (ne pas modifier à la main)
 de/, en/                          Pages en allemand et en anglais, générées par npm run langues (voir « Langues »)
 partials/header.html, footer.html  Header et footer communs (voir « Header et footer »)
 css/style.css                     Charte, composants, menu plein écran, accueil
@@ -110,7 +111,7 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
 |---|---|
 | `validate` | Liens et images locaux, HTML bien fermé, meta, `id` uniques, header/footer à jour, agenda `.ics`, fiches événement et pages `de/` / `en/` à jour, `og:image`, images citées dans `js/data`, sitemap, adresse cohérente. Liste aussi ce qui reste à compléter (dont les images que rien n'utilise) (`-- --strict` pour en faire une erreur). |
 | `partials` | Recopie header et footer dans toutes les pages (puis `langues`). |
-| `calendar` | Régénère `calendar/events.ics`, les fiches `evenement-<slug>.html` (titre, flyer et données structurées en dur, pour les aperçus WhatsApp / Instagram et Google), leur image d'aperçu `assets/img/events/og/<slug>.jpg` (il faut `npm install`) depuis `js/data/events.js`, puis les pages `de/`, `en/` et `sitemap.xml` (`langues`). |
+| `calendar` | Régénère `calendar/events.ics`, les fiches `evenement-<slug>.html` (titre, flyer et données structurées en dur, pour les aperçus WhatsApp / Instagram et Google), leur image d'aperçu `assets/img/events/og/<slug>.jpg` (il faut `npm install`) depuis `js/data/events.js`, les pages des albums `galerie-<album>.html` et leur image d'aperçu `assets/img/gallery/og/` (`tools/album-pages.mjs`, depuis `js/data/galerie.js`), puis les pages `de/`, `en/` et `sitemap.xml` (`langues`). |
 | `photos` | Convertit un dossier de photos (WebP + JPEG) et met à jour la galerie. |
 | `langues` | Génère les pages `de/` et `en/` et `sitemap.xml` (avec les liens entre les langues). À relancer après toute modification d'une page française ou d'un dictionnaire. |
 | `traductions` | Liste les textes des pages HTML sans traduction allemande ou anglaise (le nombre apparaît aussi dans `validate`). |
@@ -119,19 +120,26 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
 ## Galerie : la page
 
 `galerie.html` + `js/pages/galerie.js` + `css/components/galerie.css` (grille de photos, agrandissement et
-sélection : `css/pages.css`, « 6 bis »). Deux vues sur la même page, choisies par l'adresse :
+sélection : `css/pages.css`, « 6 bis »). Deux vues, l'accueil et un album :
 
 - **Accueil** (`galerie.html`, toute ancre qui n'est pas un album, ex. `#albums`) : couverture (titre en bandeau,
   collage de photos des derniers albums, nombre d'albums, de photos et de photographes), « À la une » (le dernier
   album, avec une bande de photos qui ouvrent chacune sa photo), puis tous les albums en cartes, filtrables par
   année quand il y en a plusieurs.
-- **Album** (`galerie.html#<album>`, adresse de l'album dans le CMS) : en-tête sur la couverture (n°, date, lieu,
-  photographes, « Voir la soirée », « Sélectionner »), les photos, les autres albums. « Retour » ou « Tous les
-  albums » ramène à l'accueil, sur la carte de l'album. Les liens existants (`#<album>`, `#<album>/<n>`) restent
-  valables.
+- **Album** : sa propre page `galerie-<album>.html` (identifiant de l'album dans le CMS), générée par
+  `tools/album-pages.mjs` + `tools/lib/album-page.mjs` à partir de `galerie.html` (comme les fiches soirées) : titre,
+  description, image d'aperçu 1200 × 630 tirée de la couverture (`assets/img/gallery/og/<album>-<empreinte>.jpg`) et
+  adresse canonique écrits en dur pour les aperçus WhatsApp / Instagram et les moteurs (sitemap) ; textes de
+  l'aperçu dans `js/components/album-preview.js` (traduits par `tools/langues.mjs`). `data-album` sur `<body>` :
+  `js/pages/galerie.js` affiche directement l'album. En-tête sur la couverture (n°, date, lieu, photographes et
+  leur lien, « Sélectionner », « Partager l'album », « Voir la soirée »), les photos, les autres albums. « Tous
+  les albums » ramène à `galerie.html#albums` (« retour » si on venait de la galerie). Cartes, « À la une » et
+  « Voir les photos » des fiches mènent à ces pages ; les anciens liens `galerie.html#<album>` et
+  `#<album>/<n>` affichent toujours l'album sur `galerie.html`.
 - Données : `js/data/galerie.js` (CMS). Date et lieu viennent de la soirée liée (son `gallerySlug`) ; sans
   soirée, l'année seule. Couverture : photo choisie dans le CMS (`cover`), sinon la première. Photographes :
-  crédits des photos dans la médiathèque. Instagram du photographe : pas encore de champ dans le CMS.
+  crédits des photos dans la médiathèque. Lien du photographe (Instagram, site) : champ de l'album dans le CMS
+  (`creditUrl`), affiché sous son nom (« @compte ↗ », nouvel onglet).
 
 ## Galerie : enregistrer les photos
 
@@ -158,7 +166,8 @@ sélection : `css/pages.css`, « 6 bis »). Deux vues sur la même page, choisie
   (colonnes du CMS, voir `docs/cms/statistiques.md`).
 - Grille en rangées justifiées (ordre de l'album, aucune photo recadrée ; `--ratio` posé par le script) :
   « Voir plus » ajoute des rangées en bas sans déplacer les photos déjà affichées.
-- Photo agrandie : adresse propre à chaque photo (`galerie.html#<album>/<numéro>`, lien partageable qui l'ouvre),
+- Photo agrandie : adresse propre à chaque photo (`galerie-<album>.html#<album>/<numéro>`, lien partageable qui
+  l'ouvre, avec l'aperçu de l'album),
   bouton « retour » qui ferme la photo puis quitte la sélection (historique), photos voisines préchargées, zoom
   (pincer, double toucher ou double-clic, molette ; pleine qualité au-delà de ×1,3), glisser vers le bas pour
   fermer, bouton Partager (menu du téléphone, sinon lien copié).

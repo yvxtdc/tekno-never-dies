@@ -9,7 +9,7 @@ import { EVENTS, EVENT_REDIRECTS } from "../data/events.js";
 import { splitB2B, artistsOf, artistUrl, artistPhoto, slotStyle, visibleLineup } from "../components/artists.js";
 import { photoCredit as creditOf } from "../components/photo-credit.js";
 import { SITE } from "../data/site.js";
-import { formatDate, formatTime, readParam, eventStatus, safeUrl, trackEvent, eventPath } from "./helpers.js";
+import { formatDate, formatTime, readParam, eventStatus, safeUrl, trackEvent, eventPath, albumPath } from "./helpers.js";
 import { t, tr, plural, locale } from "../i18n/i18n.js";
 import { downloadICS, eventRange, googleCalendarUrl, isLive, onEventStart } from "./ics.js";
 import { eventStats } from "../components/event-stats.js";
@@ -153,7 +153,7 @@ if (!root) {
   const cover = coverImage ? `style="--event-cover:url('${escapeHTML(new URL(coverImage, document.baseURI).href.replace(/['()\\]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`))}')"` : "";
 
   const galleryLink = ev.gallerySlug
-    ? `<a class="event-gallery-link" href="galerie.html#${encodeURIComponent(ev.gallerySlug)}">
+    ? `<a class="event-gallery-link" href="${escapeHTML(albumPath(ev.gallerySlug))}">
         <span>Voir les images de la nuit</span><span aria-hidden="true">↗</span>
       </a>`
     : "";
@@ -236,7 +236,7 @@ if (!root) {
   const mainActionHTML = (liveNow, openUrl) => (openUrl
     ? `<a class="btn btn-solid event-main-action" href="${escapeHTML(openUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`
     : liveNow && lineup.length ? `<a class="btn btn-solid event-main-action" href="#lineup-title">Voir le line-up en direct</a>`
-    : ev.gallerySlug ? `<a class="btn btn-solid event-main-action" href="galerie.html#${encodeURIComponent(ev.gallerySlug)}">Voir les photos ↗</a>` : "");
+    : ev.gallerySlug ? `<a class="btn btn-solid event-main-action" href="${escapeHTML(albumPath(ev.gallerySlug))}">Voir les photos ↗</a>` : "");
   const mainAction = mainActionHTML(live, openTicketUrl);
   const heroActions = `
     <div class="event-actions">
