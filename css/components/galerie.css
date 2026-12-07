@@ -590,7 +590,8 @@ main.ga ~ .site-footer{margin-top:0;background:#07051a;border-top-color:rgba(149
 .ga-album__title:focus{outline:none}
 .ga-album__inner{position:relative}
 .ga-album__inner > :not(.ga-album__print){position:relative;z-index:1}
-/* Le tirage de la couverture, à droite de l'en-tête (le titre passe devant) ; ordinateur seulement */
+/* Le tirage de la couverture, à droite de l'en-tête ; ordinateur seulement. Titre et informations s'arrêtent
+   avant lui (min-width:1100px, plus bas), quelle que soit la longueur du nom de l'album. */
 .ga-album__print{
   position:absolute;
   right:calc(var(--pad) + 1%);
@@ -653,6 +654,7 @@ main.ga ~ .site-footer{margin-top:0;background:#07051a;border-top-color:rgba(149
 /* ---------- Tablette et téléphone ---------- */
 @media (min-width:1100px){
   .ga-album .ga-meta{max-width:min(980px,calc(100% - clamp(220px,calc(24vw / var(--zoom-units, 1)),340px) - 40px))}
+  .ga-album__title{max-width:calc(100% - clamp(220px,calc(24vw / var(--zoom-units, 1)),340px) - 40px)}
 }
 @media (max-width:1099px){
   .ga-album__print{display:none}
