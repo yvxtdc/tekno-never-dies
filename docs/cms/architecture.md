@@ -10,7 +10,7 @@ Ce document explique **pourquoi** le CMS est construit ainsi. Pour l'installer e
 | Technologies | Site 100 % statique : HTML, CSS et JavaScript natif (modules ES), aucun framework ni build. Three.js en copie locale pour l'accueil. |
 | Hébergement | GitHub Pages (domaine `teknoneverdies.fr`), déployé par `.github/workflows/deploy-pages.yml` à chaque push sur `main` : validation, copie des fichiers publics, minification. **Aucun code serveur possible.** |
 | Contenus | Modules JavaScript dans `js/data/` : `events.js` (soirées), `artistes.js` (liens Instagram, styles), `artistes-photos.js`, `faq.js`, `equipe.js`, `galerie.js`, `histoire.js` (« Notre histoire »), `association.js` (infos de l'association), `site.js`. Les pages les importent et construisent le contenu dans le navigateur. |
-| Génération | Scripts Node dans `tools/` : fiches `evenement-<slug>.html` (titre, aperçus sociaux, JSON-LD écrits en dur pour les robots), agenda `calendar/events.ics`, images d'aperçu 1200×630, plans OpenStreetMap, pages `de/` et `en/` traduites, `sitemap.xml`, validation complète (`npm run validate`). |
+| Génération | Scripts Node dans `tools/` : fiches `evenement-<slug>.html` (titre, aperçus sociaux, JSON-LD écrits en dur pour les robots), pages des albums `galerie-<album>.html` (titre, aperçus sociaux), agenda `calendar/events.ics`, images d'aperçu 1200×630, plans OpenStreetMap, pages `de/` et `en/` traduites, `sitemap.xml`, validation complète (`npm run validate`). |
 | Langues | Pages françaises + copies `de/` et `en/` générées depuis des dictionnaires `js/i18n/de.js` et `en.js` dont la clé est le **texte français exact**. Les textes des données sont traduits dans le navigateur avec les mêmes dictionnaires. |
 | Line-up | Chaque passage est un texte libre (`"Leander B2B Sven Gerber"`, horaire `"22h00 – 23h30"`). Les liens Instagram, styles et photos sont retrouvés par une clé normalisée du nom (`"dannocta"`). |
 | Lieux | Texte libre `place` + coordonnées `venue` (plans). |
@@ -133,7 +133,16 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
   `services/gallery.mjs` ; une couverture retirée de l'album redevient `NULL`), `NULL` = la première photo.
   Exportée dans `js/data/galerie.js` (clé `cover` = numéro de la photo dans l'album, omise pour la première),
   relue par `import-repo.mjs` ; champ programmable et comparé dans l'historique. Saisie : étoile sur la photo
-  dans l'album (admin). Sur le site : carte de l'album, « À la une », en-tête de l'album (`js/pages/galerie.js`).
+  dans l'album (admin). Sur le site : carte de l'album, « À la une », en-tête de l'album (`js/pages/galerie.js`),
+  image d'aperçu de la page de l'album (`tools/album-pages.mjs`).
+- **Lien du photographe d'un album** (`gallery_albums.credit_url`, migration 014) : adresse `https://` (Instagram,
+  site), vide = aucun ; absent d'un enregistrement = inchangé. Exporté dans `js/data/galerie.js` (clé `creditUrl`,
+  seulement s'il est saisi), relu par `import-repo.mjs` ; champ programmable. Sur le site : sous le nom du
+  photographe (en-tête de l'album, « À la une »).
+- **Pages des albums** (`galerie-<album>.html`, `de/`, `en/`) : générées à la mise en ligne par
+  `tools/album-pages.mjs` (après `event-pages`), comme les fiches soirées ; images d'aperçu dans
+  `assets/img/gallery/og/` (chemins gérés : `MANAGED_PATHS`). Aperçu du CMS : rendues depuis la base
+  (`preview.mjs`, `tools/lib/album-page.mjs`).
 - **Infos de l'association** (`site_info`, une ligne, migration 008) : e-mail, téléphone, Instagram, siège,
   responsable de publication, hébergeur ; modifiables par les administrateurs seulement (`settings.manage`).
   Exportées dans `js/data/association.js`, lu par `js/data/site.js`. Dans les pages, chaque valeur est un

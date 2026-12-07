@@ -147,10 +147,10 @@ export const TARGETS = {
     save: (db, id, input, options, user = null) => gallery.updateAlbum(db, id, input, user, options),
     name: (x) => x.title,
     adminPath: (id) => `/admin/gallery/${id}`,
-    toInput: (x) => ({ title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: [...x.photoIds], coverMediaId: x.coverMediaId ?? null }),
+    toInput: (x) => ({ title: x.title, slug: x.slug, date: x.date, published: x.published, photoIds: [...x.photoIds], coverMediaId: x.coverMediaId ?? null, creditUrl: x.creditUrl ?? "" }),
     fields: {
       title: f("Titre"), slug: internal("Identifiant (ancre)"), date: f("Date"), photoIds: f("Photos et ordre", { ref: "medias" }),
-      coverMediaId: f("Photo de couverture", { ref: "media" }),
+      coverMediaId: f("Photo de couverture", { ref: "media" }), creditUrl: f("Lien du photographe"),
       published: f("Publié sur la page Galerie")
     },
     publicKey: "published",

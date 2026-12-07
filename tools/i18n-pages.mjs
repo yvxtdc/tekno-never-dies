@@ -9,7 +9,9 @@
 // regroupés), paragraphe avec liens ou gras (son HTML), attributs alt, aria-label, placeholder,
 // title, titre et description de la page. Seul le HTML écrit dans les pages est contrôlé ; les
 // textes de js/data sont contrôlés par validate. Les fiches evenement-….html (même modèle
-// qu'evenement.html, titre et description remplacés par js/pages/evenement.js) sont ignorées.
+// qu'evenement.html, titre et description remplacés par js/pages/evenement.js) sont ignorées, comme les pages
+// des albums galerie-….html (même modèle que galerie.html, titre et description traduits par tools/langues.mjs
+// avec js/components/album-preview.js).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -47,7 +49,7 @@ export async function missingTranslations() {
   for (const lang of ["de", "en"]) dicts[lang] = (await import(pathToFileURL(path.join(ROOT, "js/i18n", `${lang}.js`)).href)).default;
   const infos = await loadInfos(ROOT);
   const result = { de: new Map(), en: new Map() };
-  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith(".html") && !/^evenement-.+\.html$/.test(f)).sort();
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith(".html") && !/^(evenement|galerie)-.+\.html$/.test(f)).sort();
   for (const page of pages) {
     // Clés sans les infos de l'association (comme tools/langues.mjs)
     const doc = withInfoTokens(parse(fs.readFileSync(path.join(ROOT, page), "utf8")), infos);
