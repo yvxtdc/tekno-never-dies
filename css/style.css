@@ -588,18 +588,20 @@ h2{
 
 .tnd-toggle:focus-visible{outline:3px solid var(--lav);outline-offset:3px}
 
-/* Mini égaliseur : quatre rythmes et niveaux différents, comme un vu-mètre. */
+/* Mini égaliseur : quatre rythmes et niveaux différents, comme un vu-mètre.
+   Chaque barre a sa propre couleur au repos : les animations la font varier, mais si elles sont
+   coupées (prefers-reduced-motion), l'égaliseur reste visible, figé à des hauteurs différentes. */
 .tnd-eq{display:inline-flex;align-items:flex-end;gap:3px;height:16px}
 
 .tnd-eq span{display:block;width:3px;border-radius:2px;transform-origin:bottom;will-change:transform}
 
-.tnd-eq span:nth-child(1){height:62%;animation:tnd-level-1 2.1s linear -.9s infinite}
+.tnd-eq span:nth-child(1){height:62%;background-color:#956aff;animation:tnd-level-1 2.1s linear -.9s infinite}
 
-.tnd-eq span:nth-child(2){height:92%;animation:tnd-level-2 2.75s linear -1.5s infinite}
+.tnd-eq span:nth-child(2){height:92%;background-color:#c1b1ff;animation:tnd-level-2 2.75s linear -1.5s infinite}
 
-.tnd-eq span:nth-child(3){height:74%;animation:tnd-level-3 2.3s linear -.5s infinite}
+.tnd-eq span:nth-child(3){height:74%;background-color:#d54fc0;animation:tnd-level-3 2.3s linear -.5s infinite}
 
-.tnd-eq span:nth-child(4){height:100%;animation:tnd-level-4 2.9s linear -1.8s infinite}
+.tnd-eq span:nth-child(4){height:100%;background-color:#fff;animation:tnd-level-4 2.9s linear -1.8s infinite}
 
 /* Couleurs de la charte : du violet au rose en passant par la lavande (au lieu du vert-jaune-rouge
    d'un vu-mètre). Bouton Menu ouvert (fond blanc) : barres violettes, voir plus bas. */
@@ -880,6 +882,8 @@ body.tnd-lock{overflow:hidden}
 
 @media (prefers-reduced-motion:reduce){
   .tnd-eq span{animation:none!important;transform:none!important}
+
+  .tnd-lang-menu{animation:none}
 
   .tnd-next__eyebrow.is-live::before{animation:none}
 
