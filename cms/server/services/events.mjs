@@ -21,6 +21,7 @@ import { serializeAudio, getAudioRow } from "./audio.mjs";
 import { serializeVenue, venuePlace } from "./venues.mjs";
 import { nightMinutes, duration, eventNotOver, eventNotOverSql, utcToParis } from "./timeutil.mjs";
 import { validateTickets, normalizeTicket, normalizeContest, sortTickets } from "./tickets.mjs";
+import { PASS_SCENE_IDS } from "../../../js/components/pass-scenes.js";
 
 export const STATUSES = {
   draft: "Brouillon",
@@ -103,6 +104,10 @@ export function serializeEvent(db, row, { withChecks = true } = {}) {
     flyer: media(row.flyer_media_id),
     coverMediaId: row.cover_media_id,
     cover: media(row.cover_media_id),
+    // Visuel du billet (page Événements) : une photo ou une illustration (js/components/pass-scenes.js), ou rien
+    passMediaId: row.pass_media_id ?? null,
+    pass: media(row.pass_media_id),
+    passScene: row.pass_scene || "",
     // Extrait audio facultatif (page Événements, bouton « Son ») : services/audio.mjs
     audioId: row.audio_id ?? null,
     audio: serializeAudio(getAudioRow(db, row.audio_id)),
@@ -397,6 +402,8 @@ function validateInput(db, input, { current } = {}) {
     ticket_url: v.url("ticketUrl", { httpsOnly: true, label: "Le lien de billetterie" }),
     flyer_media_id: v.id("flyerMediaId", { label: "L'affiche" }),
     cover_media_id: v.id("coverMediaId", { label: "La photo de fond" }),
+    pass_media_id: v.id("passMediaId", { label: "La photo du billet" }),
+    pass_scene: v.oneOf("passScene", ["", ...PASS_SCENE_IDS], { fallback: "", label: "L'illustration du billet" }) || null,
     audio_id: v.id("audioId", { label: "L'extrait audio" }),
     genres: v.list("genres", { maxItems: 8, maxLength: 30, label: "Les styles musicaux" }),
     description: v.text("description", { max: 400, multiline: false, label: "Le résumé" }),
@@ -425,9 +432,11 @@ function validateInput(db, input, { current } = {}) {
   for (const [field, message] of Object.entries(cv.errors)) v.error(`contest.${field}`, message);
 
   if (data.venue_id && !db.get("SELECT id FROM venues WHERE id = ?", data.venue_id)) v.error("venueId", "Lieu introuvable.");
-  for (const field of ["flyer_media_id", "cover_media_id"]) {
-    if (data[field] && !db.get("SELECT id FROM media WHERE id = ?", data[field])) v.error(field === "flyer_media_id" ? "flyerMediaId" : "coverMediaId", "Image introuvable dans la médiathèque.");
+  const MEDIA_FIELDS = { flyer_media_id: "flyerMediaId", cover_media_id: "coverMediaId", pass_media_id: "passMediaId" };
+  for (const [field, name] of Object.entries(MEDIA_FIELDS)) {
+    if (data[field] && !db.get("SELECT id FROM media WHERE id = ?", data[field])) v.error(name, "Image introuvable dans la médiathèque.");
   }
+  if (data.pass_media_id && data.pass_scene) v.error("passScene", "Choisissez une photo ou une illustration pour le billet, pas les deux.");
   if (data.audio_id && !getAudioRow(db, data.audio_id)) v.error("audioId", "Extrait audio introuvable : importez-le à nouveau.");
   if (data.gallery_album_id && !db.get("SELECT id FROM gallery_albums WHERE id = ?", data.gallery_album_id)) v.error("galleryAlbumId", "Album introuvable.");
 
@@ -534,7 +543,7 @@ function writeChildren(db, eventId, photos, lineup) {
 const COLUMNS = [
   "slug", "title", "date", "date_precision", "start_time", "end_time", "doors_time", "venue_id", "price", "age", "ticket_url", "tickets",
   "flyer_media_id", "cover_media_id", "genres", "description", "practical", "links", "contest", "about_kicker", "about_title", "about_text",
-  "gallery_album_id", "seo_title", "seo_description", "notes", "audio_id"
+  "gallery_album_id", "seo_title", "seo_description", "notes", "audio_id", "pass_media_id", "pass_scene"
 ];
 const JSON_COLUMNS = { genres: [], practical: [], links: [], tickets: [], contest: {} };
 const values = (data) => COLUMNS.map((c) => (c in JSON_COLUMNS ? JSON.stringify(data[c] || JSON_COLUMNS[c]) : data[c]));
@@ -671,6 +680,7 @@ export function restoreRevision(db, id, data, user, options = { origin: "restore
     venueId: data.venueId && db.get("SELECT 1 FROM venues WHERE id = ?", data.venueId) ? data.venueId : null,
     flyerMediaId: mediaExists(data.flyerMediaId) ? data.flyerMediaId : null,
     coverMediaId: mediaExists(data.coverMediaId) ? data.coverMediaId : null,
+    passMediaId: mediaExists(data.passMediaId) ? data.passMediaId : null,
     audioId: data.audioId && getAudioRow(db, data.audioId) ? data.audioId : null,
     galleryAlbumId: data.galleryAlbumId && db.get("SELECT 1 FROM gallery_albums WHERE id = ?", data.galleryAlbumId) ? data.galleryAlbumId : null,
     photos: (data.photos || []).filter((p) => mediaExists(p.mediaId)).map((p) => ({ mediaId: p.mediaId, caption: p.caption })),

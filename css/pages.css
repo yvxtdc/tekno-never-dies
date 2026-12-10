@@ -5,7 +5,7 @@
               4 Catalogue · 5 Formulaire de contact · 6 Galerie
    ===================================================================== */
 /* ---------- 1. Base des pages internes ---------- */
-.page-head{padding:clamp(120px,calc(16vh / var(--zoom-units, 1)),150px) 0 clamp(28px,calc(4vw / var(--zoom-units, 1)),48px)}
+.page-head{padding:calc(clamp(120px,calc(16vh / var(--zoom-units, 1)),150px) + var(--safe-top)) 0 clamp(28px,calc(4vw / var(--zoom-units, 1)),48px)}
 
 .page-head h1{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(2.4rem,calc(6vw / var(--zoom-units, 1)),4.6rem);line-height:.96;margin:0 0 .3em;color:var(--accent)}
 
@@ -129,7 +129,7 @@
   /* Le header n'est plus en survol sur mobile (voir css/style.css) :
        les pages internes n'ont donc plus besoin de la grande marge qui lui
        laissait de la place. */
-  .page-head{padding-top:clamp(104px,calc(14vh / var(--zoom-units, 1)),140px)}
+  .page-head{padding-top:calc(clamp(104px,calc(14vh / var(--zoom-units, 1)),140px) + var(--safe-top))}
 }
 
 /* ---------- Nouvelles pages / blocs ---------- */
@@ -201,10 +201,10 @@
 /* 1. Titres de page : le raccourci "padding" écrasait les marges latérales
       de .container → titre décalé à gauche sur ordinateur et collé au bord
       de l'écran sur mobile. On ne touche plus qu'au haut et au bas. */
-.page-head{padding:0 var(--pad);padding-block:clamp(120px,calc(16vh / var(--zoom-units, 1)),150px) clamp(28px,calc(4vw / var(--zoom-units, 1)),48px)}
+.page-head{padding:0 var(--pad);padding-block:calc(clamp(120px,calc(16vh / var(--zoom-units, 1)),150px) + var(--safe-top)) clamp(28px,calc(4vw / var(--zoom-units, 1)),48px)}
 
 @media (max-width:640px){
-  .page-head{padding-top:clamp(104px,calc(14vh / var(--zoom-units, 1)),140px)}
+  .page-head{padding-top:calc(clamp(104px,calc(14vh / var(--zoom-units, 1)),140px) + var(--safe-top))}
 }
 
 /* 2. Blocs colorés posés directement sur .container (CTA, carte "association
@@ -915,8 +915,8 @@ body.is-gallery-selecting{padding-bottom:var(--gallery-selectbar-h, 140px)}
   .lb-img{max-height:calc(calc(100dvh / var(--zoom-units, 1)) - 300px)}
 }
 
-/* Très petits écrans (320-380 px) : Sélectionner, Partager et Enregistrer sur une seule ligne */
-@media (max-width:380px){
+/* Très petits écrans (320 px, mis en page sur 364 px) : Sélectionner, Partager et Enregistrer sur une seule ligne */
+@media (max-width:349.98px){
   .lb-select,
   .lb-dl{padding:.7em .85em;letter-spacing:.08em}
 }

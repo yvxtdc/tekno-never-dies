@@ -37,8 +37,10 @@ const SHARED = { "richtext.mjs": "services/richtext.mjs", "timeutil.mjs": "servi
 // missions, et rendu d'une carte de l'équipe pour l'éditeur de mise en page (team-card.js et les modules
 // qu'il importe, styles du bandeau) : l'aperçu est exactement la carte publiée. event-preview.js : titre et
 // description d'une fiche soirée, pour l'« Aperçu dans Google » de la fiche dans l'administration.
+// pass-scenes.js : illustrations des billets de la page Événements, pour le choix « Visuel du billet ».
 const SHARED_SITE = {
   "event-preview.js": "js/components/event-preview.js",
+  "pass-scenes.js": "js/components/pass-scenes.js",
   "mission-icons.js": "js/components/mission-icons.js",
   "team-card.js": "js/components/team-card.js",
   "team-layout.js": "js/components/team-layout.js",

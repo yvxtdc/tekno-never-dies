@@ -82,7 +82,7 @@ export function registerMediaRoutes(router, { config, db }) {
     const buffer = await readBuffer(ctx.req, config.maxUploadBytes);
     const row = await media.replaceUpload(config, db, ctx.params.id, buffer, fileName(ctx.req));
     const usage = media.mediaUsage(db, row.id);
-    db.run(`UPDATE events SET updated_at = ? WHERE flyer_media_id = ? OR cover_media_id = ? OR id IN (SELECT event_id FROM event_photos WHERE media_id = ?)`, new Date().toISOString(), row.id, row.id, row.id);
+    db.run(`UPDATE events SET updated_at = ? WHERE flyer_media_id = ? OR cover_media_id = ? OR pass_media_id = ? OR id IN (SELECT event_id FROM event_photos WHERE media_id = ?)`, new Date().toISOString(), row.id, row.id, row.id, row.id);
     audit(db, ctx.actor, "media.replace", "media", row.id, `${row.original_name} (utilisé ${usage.length} fois)`);
     return { ...media.serializeMedia(row), usage };
   }, { perm: "media.write" });

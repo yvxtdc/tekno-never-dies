@@ -1,32 +1,9 @@
 /* =====================================================================
    Flyers des soirées
-   - Liste des événements : vignettes au format affiche (4/5)
-   - Fiche événement : flyer montré en entier à côté du titre,
-     et fond du hero = le même flyer, très flouté
+   Fiche événement : flyer montré en entier à côté du titre,
+   et fond du hero = le même flyer, très flouté
    Chargé par evenement.html (après pages.css).
    ===================================================================== */
-
-/* ---------- Liste : toutes les vignettes au même format portrait ---------- */
-.event-card .thumb{aspect-ratio:4/5}
-
-/* Flyer montré en entier (carré, 4/5 ou 9/16), sur un fond flouté de ses couleurs */
-.thumb--poster{overflow:hidden}
-.thumb--poster .thumb__blur{
-  position:absolute;
-  inset:6px;
-  width:calc(100% - 12px);
-  height:calc(100% - 12px);
-  object-fit:cover;
-  filter:blur(18px) brightness(.5) saturate(1.3);
-  transform:scale(1.25);
-}
-.thumb--poster .thumb__poster{
-  position:relative;
-  z-index:1;
-  object-fit:contain;
-  transition:transform .8s cubic-bezier(.22,1,.36,1);
-}
-.event-card:hover .thumb__poster{transform:scale(1.04)}
 
 /* ---------- Fiche : fond du hero = flyer flouté ---------- */
 .event-hero.has-flyer::before{

@@ -31,7 +31,7 @@ function mediaAvailable(config, media) {
   return Object.keys(VARIANTS).some((v) => fs.existsSync(path.join(config.mediaDir, "cache", `${media.uid}-v${media.version}-${v}.${VARIANTS[v].ext}`)));
 }
 
-/** Images utilisées par la fiche publique d'une soirée : affiche, fond, photos, photos des artistes. */
+/** Images publiées pour une soirée : affiche, fond, photo du billet (page Événements), photos, photos des artistes. */
 function eventMedia(db, ev) {
   const list = [];
   const push = (id, section, label) => {
@@ -40,6 +40,7 @@ function eventMedia(db, ev) {
   };
   push(ev.flyerMediaId, "visuels", "Affiche");
   push(ev.coverMediaId, "visuels", "Photo de fond");
+  push(ev.passMediaId, "visuels", "Photo du billet");
   ev.photos.forEach((p, i) => push(p.mediaId, "soiree", `Photo « La soirée » ${i + 1}`));
   for (const slot of ev.lineup) for (const a of slot.artists) push(a.photo?.id, "lineup", `Photo de ${a.name}`);
   return list;

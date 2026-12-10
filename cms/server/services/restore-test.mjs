@@ -74,7 +74,7 @@ export const HOST_FAILURES = {
 
 /** Références aux médias : mêmes colonnes que mediaUsage (services/media.mjs). */
 const MEDIA_REFERENCES = [
-  ["events", "flyer_media_id"], ["events", "cover_media_id"], ["event_photos", "media_id"],
+  ["events", "flyer_media_id"], ["events", "cover_media_id"], ["events", "pass_media_id"], ["event_photos", "media_id"],
   ["artists", "photo_media_id"], ["team_members", "photo_media_id"], ["gallery_photos", "media_id"], ["history_items", "media_id"]
 ];
 /** Colonnes JSON lues par l'export (export/site-data.mjs) : un JSON invalide ferait échouer la mise en ligne. */
@@ -558,15 +558,17 @@ export async function runRestoreTest(options, { signal = null, log = () => {}, n
     }
   }
 
+  /** Colonnes d'une table de la sauvegarde (vide si la table manque). */
+  function columns(table) {
+    try {
+      return new Set(db.prepare(`PRAGMA table_info(${quote(table)})`).all().map((c) => c.name));
+    } catch {
+      return new Set();
+    }
+  }
+
   function stepConsistency() {
     const items = report.consistency.checks;
-    const columns = (table) => {
-      try {
-        return new Set(db.prepare(`PRAGMA table_info(${quote(table)})`).all().map((c) => c.name));
-      } catch {
-        return new Set();
-      }
-    };
     const add = (id, label, level, message) => items.push({ id, label, level, message });
     const run = (id, label, fn) => {
       try {
@@ -615,7 +617,8 @@ export async function runRestoreTest(options, { signal = null, log = () => {}, n
   function stepMediaReferences() {
     let total = 0;
     let broken = 0;
-    for (const [table, col] of MEDIA_REFERENCES) {
+    // colonne absente d'une sauvegarde plus ancienne que sa migration (ex. events.pass_media_id, 017) : ignorée
+    for (const [table, col] of MEDIA_REFERENCES.filter(([table, col]) => columns(table).has(col))) {
       total += db.prepare(`SELECT COUNT(*) AS n FROM ${quote(table)} WHERE ${quote(col)} IS NOT NULL`).get().n;
       broken += db.prepare(`SELECT COUNT(*) AS n FROM ${quote(table)} t LEFT JOIN media m ON m.id = t.${quote(col)} WHERE t.${quote(col)} IS NOT NULL AND m.id IS NULL`).get().n;
     }

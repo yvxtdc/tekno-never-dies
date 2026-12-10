@@ -14,8 +14,8 @@ export const sortedTickets = (ev) => {
   return [...list.filter((ticket) => !ticket.door), ...list.filter((ticket) => ticket.door)];
 };
 
-/** Jour actuel à Paris (AAAA-MM-JJ), pour les fins de vente. */
-const parisToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
+/** Jour à Paris (AAAA-MM-JJ), maintenant ou à l'instant at, pour les fins de vente. */
+export const parisToday = (at = Date.now()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date(at));
 
 /** État affiché : available, soldout, soon ou closed (fin de vente passée = closed). */
 export function ticketState(ticket, today = parisToday()) {
@@ -34,9 +34,9 @@ export function ticketState(ticket, today = parisToday()) {
  */
 export function ticketingUrl(ev, now = Date.now()) {
   const url = safeUrl(ev?.ticketUrl);
-  if (!url || ev.cancelled || eventStatus(ev) !== "a-venir") return "";
+  if (!url || ev.cancelled || eventStatus(ev, now) !== "a-venir") return "";
   const presale = sortedTickets(ev).filter((ticket) => !ticket.door);
-  if (presale.length) return presale.some((ticket) => ticketState(ticket) === "available") ? url : "";
+  if (presale.length) return presale.some((ticket) => ticketState(ticket, parisToday(now)) === "available") ? url : "";
   const range = eventRange(ev);
   return range && now >= range.start.getTime() ? "" : url;
 }

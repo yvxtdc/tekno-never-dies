@@ -87,6 +87,7 @@ users ─┬─ sessions                         settings (empreintes d'export, 
 
 venues ──< events >── media (affiche, fond)       teaser (une ligne : teasing de la prochaine soirée)
               │  ├──  audio_files (extrait audio facultatif)
+              │  ├──  media (photo du billet) ou pass_scene (illustration dessinée)
               │  ├──< event_photos >── media
               │  ├──< lineup_slots ──< lineup_slot_artists >── artists ── media (photo)
               │  ├──< event_redirects (anciennes adresses)
@@ -175,6 +176,13 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
   `js/data/events.js`, omise sans extrait). Import initial : `storage = 'repo'` (chemin du dépôt conservé).
   Champ programmable et comparé dans l'historique ; fichier manquant = erreur bloquante des contrôles.
   Sur le site : « Le son des nuits » dans `js/pages/evenements.js` (rien n'est ajouté sans extrait).
+- **Visuel du billet** (`events.pass_media_id` ou `events.pass_scene`, migration 017) : image du billet de la
+  soirée dans « Les nuits passées » de la page Événements, au choix une photo de la médiathèque ou l'une des
+  dix illustrations de `js/components/pass-scenes.js` (module partagé site / serveur / administration, servi à
+  l'administration par `/admin/shared/pass-scenes.js`) ; jamais les deux (refus à l'enregistrement). Sans choix
+  (NULL) : couverture de l'album lié, sinon dessin automatique (scène de nuit, coucher de soleil pour un début
+  entre 8 h et 19 h), identique à celui d'avant cette évolution. Champs programmables et comparés dans
+  l'historique ; la photo compte dans l'utilisation du média (« Photo du billet »).
 
 ## 5. Correspondance avec le site public
 
@@ -189,6 +197,7 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
 | `seo_title`, `seo_description` | `seo` : remplace le titre et la description des aperçus |
 | `links` | liens ajoutés à la section « Infos pratiques » |
 | `audio_id` | `audio: "assets/audio/cms/<adresse>-<uid>.mp3"` (extrait de la page Événements, omis sans extrait) |
+| `pass_media_id` / `pass_scene` | `passPhoto: "assets/img/cms/…webp"` ou `passScene: "lasers"` (visuel du billet de la page Événements ; omis par défaut) |
 | `event_redirects` | `EVENT_REDIRECTS` : page `evenement-<ancien>.html` non indexée qui redirige |
 | traductions | `js/i18n/contenus-de.js` / `contenus-en.js`, fusionnés par `de.js` / `en.js` |
 

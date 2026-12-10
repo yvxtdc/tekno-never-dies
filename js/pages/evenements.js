@@ -13,9 +13,10 @@ import { GALLERY } from "../data/galerie.js";
 import { SITE } from "../data/site.js";
 import { ASSOCIATION } from "../data/association.js";
 import { TEASER as PUBLISHED_TEASER } from "../data/teaser.js";
-import { formatDate, formatTime, esc, eventStatus, track, trackEvent, eventPath } from "./helpers.js";
+import { formatDate, formatTime, esc, eventStatus, track, trackEvent, eventPath, seeded } from "./helpers.js";
 import { collectArtists, artistPhoto } from "../components/artists.js";
 import { eventStats } from "../components/event-stats.js";
+import { passSceneSvg } from "../components/pass-scenes.js";
 import { eventRange, isLive, onEventStart } from "./ics.js";
 import { ticketingUrl } from "../components/tickets.js";
 import { t, tr, plural, locale, lang } from "../i18n/i18n.js";
@@ -76,16 +77,6 @@ const shortDate = (ev) => {
   const [y, m, d] = ev.date.split("-");
   return ev.datePrecision === "month" ? `${m}.${y}` : `${d}.${m}.${y.slice(2)}`;
 };
-// Graine stable tirée d'un texte (code-barres, forme d'onde) : la même soirée a toujours le même dessin
-function seeded(text) {
-  let h = 2166136261;
-  for (const c of String(text)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return ((h ^= h >>> 16) >>> 0) / 4294967296;
-  };
-}
 // Heure de Paris d'un instant : « 1h45 » (français), « 1:45 » (allemand, anglais)
 const parisParts = (ms) => Object.fromEntries(
   new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
@@ -101,6 +92,16 @@ const albumCoverOf = (ev) => {
   const album = GALLERY.flatMap((y) => y.events).find((a) => ev.gallerySlug && a.eventSlug === ev.gallerySlug);
   const photo = album && (album.photos[(album.cover || 1) - 1] || album.photos[0]);
   return typeof photo === "string" ? { src: photo } : photo || null;
+};
+// Visuel du billet d'une soirée passée (CMS, fiche soirée → Visuels → « Visuel du billet ») : une illustration
+// choisie (passScene, js/components/pass-scenes.js), sinon une photo choisie (passPhoto), sinon la couverture
+// de l'album, sinon le dessin automatique (scène de nuit, ou au soleil couchant pour une soirée de jour).
+const startHourOf = (ev) => Number(String(ev.time || "").match(/(\d{1,2})h/)?.[1] ?? 21);
+const passVisualOf = (ev) => {
+  if (ev.passScene) return { scene: ev.passScene };
+  if (ev.passPhoto) return { photo: { src: ev.passPhoto } };
+  const photo = albumCoverOf(ev);
+  return photo ? { photo } : { scene: "" };
 };
 
 /* ---------- La nuit en forme d'onde ----------
@@ -220,7 +221,7 @@ function renderCoverNext() {
   const live = isLive(ev, now());
   const days = daysUntil(ev);
   const when = live ? tr("En ce moment") : ev.cancelled ? tr("Annulée") : days > 1 ? countdown(days) : days === 1 ? tr("Demain") : days != null ? tr("Ce soir") : tr("Bientôt");
-  el.innerHTML = `<span class="ev-cover__next-dot${live ? " is-live" : ""}" aria-hidden="true"></span><span>${esc(tr(live ? "Soirée en cours" : "Prochaine soirée"))}</span> <a href="${eventPath(ev.slug)}"><b translate="no">${esc(ev.title)}</b> · ${esc(formatDate(ev.date, ev.datePrecision))} · ${esc(when)} <span aria-hidden="true">→</span></a>`;
+  el.innerHTML = `<span class="ev-cover__next-dot${live ? " is-live" : ""}" aria-hidden="true"></span><span>${esc(tr(live ? "Soirée en cours" : "Prochaine soirée"))}</span> <a href="${eventPath(ev.slug)}"><b translate="no">${esc(ev.title)}</b> · <span class="ev-cover__next-when">${esc(formatDate(ev.date, ev.datePrecision))}</span> · <span class="ev-cover__next-when">${esc(when)}</span> <span aria-hidden="true">→</span></a>`;
 }
 renderCoverNext();
 
@@ -321,7 +322,7 @@ function ticket(ev) {
       ${visual ? `<a class="ev-ticket__flyer" href="${eventPath(ev.slug)}" tabindex="-1" aria-hidden="true" style="--bg:url('${esc(new URL(visual, document.baseURI).href)}')"><img src="${esc(visual)}" alt="" decoding="async" /></a>` : ""}
       <div class="ev-ticket__main">
         <p class="ev-ticket__top" aria-hidden="true" translate="no"><span>Tekno Never Dies</span><span>${esc(tr("Billet d'entrée"))} · N° ${serialOf(ev)}</span></p>
-        ${ev.about?.kicker ? `<p class="ev-ticket__kicker">${esc(tr(ev.about.kicker))}</p>` : ""}
+        ${ev.about?.kicker ? `<p class="ev-ticket__kicker">${tr(ev.about.kicker).split(" · ").map((part) => `<span>${esc(part)}</span>`).join("")}</p>` : ""}
         <h3 class="ev-ticket__title" id="ticket-${esc(ev.slug)}"><a href="${eventPath(ev.slug)}" translate="no">${esc(ev.title)}</a></h3>
         ${ev.about?.title ? `<p class="ev-ticket__tagline">${esc(tr(ev.about.title))}</p>` : ""}
         <dl class="ev-ticket__fields">
@@ -381,7 +382,8 @@ function waiting({ after = false } = {}) {
         <div class="ev-printer__out">
           <div class="ev-printer__paper">
             <span class="ev-printer__holo"></span>
-            <span class="ev-printer__line" translate="no">Tekno Never Dies · ${esc(tr("Billet d'entrée"))}</span>
+            <span class="ev-printer__line" translate="no">Tekno Never Dies</span>
+            <span class="ev-printer__line" translate="no">${esc(tr("Billet d'entrée"))}</span>
             <span class="ev-printer__line is-big">${big}</span>
             <span class="ev-printer__date" translate="no">${date ? esc(date.short) : tz.date?.blur ? secret([], 5, "28.09.27") : "??.??.??"}</span>
             <span class="ev-printer__tear">
@@ -561,6 +563,25 @@ if (nextOne) {
 }
 
 
+/* ---------- Données structurées : la liste des soirées (Google) ----------
+   Chaque fiche soirée porte déjà son Event (tools/lib/event-page.mjs) ; cette page annonce la liste de ces
+   fiches (ItemList), de la plus récente à la plus ancienne, dans la langue de la page. Ajoutée comme le
+   JSON-LD de l'association (js/partials.js) : rien d'écrit dans le HTML, elle suit les données publiées. */
+if (SITE.url && EVENTS.length) {
+  const base = new URL(lang === "fr" ? "" : `${lang}/`, SITE.url);
+  const list = [...EVENTS].sort((a, b) => b.date.localeCompare(a.date));
+  const script = document.createElement("script");
+  script.type = "application/ld+json";
+  script.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: document.title,
+    numberOfItems: list.length,
+    itemListElement: list.map((ev, i) => ({ "@type": "ListItem", position: i + 1, url: new URL(eventPath(ev.slug), base).href, name: ev.title }))
+  });
+  document.head.append(script);
+}
+
 /* =====================================================================
    02 ter. Les nuits passées : un billet par soirée, en cascade
    Le visuel du billet est tiré de la soirée : la couverture de son album en bichromie (ou, sans album,
@@ -570,13 +591,13 @@ if (nextOne) {
    ===================================================================== */
 function passArt(ev) {
   const night = nightOf(ev);
-  const photo = albumCoverOf(ev);
+  const { photo, scene } = passVisualOf(ev);
   const bars = waveBars(night, 64, `${ev.slug}-pass`)
     .map(({ h, seg }) => `<i class="${seg % 2 ? "is-alt" : ""}" style="--h:${h.toFixed(3)}"></i>`).join("");
   const [y, m, d] = ev.date.split("-");
   return `
     <a class="ev-pass__art${photo ? "" : " is-drawn"}" href="${eventPath(ev.slug)}" tabindex="-1" aria-hidden="true" translate="no">
-      ${photo ? `<img src="${esc(photo.thumb || photo.src)}" alt="" loading="lazy" decoding="async" />` : sceneArt(ev)}
+      ${photo ? `<img src="${esc(photo.thumb || photo.src)}" alt="" loading="lazy" decoding="async" />` : sceneOf(ev, scene)}
       <span class="ev-pass__day">${esc(ev.datePrecision === "month" ? m : d)}<small>${esc(ev.datePrecision === "month" ? y : `${m}.${y}`)}</small></span>
       ${ev.time ? `<span class="ev-pass__hours">${esc(formatTime(ev.time))}</span>` : ""}
       <span class="ev-pass__wave">${bars}</span>
@@ -584,58 +605,11 @@ function passArt(ev) {
     </a>`;
 }
 
-/* Illustration générée pour une soirée sans photos : la scène de la nuit, dessinée d'après ses données.
-   Une structure alu au trait, un faisceau par DJ, les stacks du sound system de chaque côté, le public en
-   ombres (plus nombreux si la fréquentation est connue), un ciel de nuit étoilé, ou un coucher de soleil
-   pour une soirée qui commence avant 19h. Toujours le même dessin pour la même soirée (graine : l'adresse). */
-function sceneArt(ev) {
-  const rand = seeded(`${ev.slug}-scene`);
+/* Illustration d'un billet sans photo (js/components/pass-scenes.js) : choisie dans le CMS, ou automatique (la
+   scène de la nuit, dessinée d'après ses données). Toujours le même dessin pour la même soirée. */
+function sceneOf(ev, scene) {
   const { djs, crowd } = eventStats(ev);
-  const start = Number(String(ev.time || "").match(/(\d{1,2})h/)?.[1] ?? 21);
-  const day = start >= 8 && start < 19;
-  const id = `sc-${ev.slug}`;
-  const W = 300, H = 230, truss = 40;
-  const beams = Math.max(3, Math.min(8, djs || 5));
-  const beamSvg = Array.from({ length: beams }, (_, i) => {
-    const x = 30 + (i + 0.5) * ((W - 60) / beams);
-    const dx = (rand() - 0.5) * 220, w = 16 + rand() * 18;
-    return `<polygon points="${x.toFixed(1)},${truss + 4} ${(x + dx - w).toFixed(1)},${H} ${(x + dx + w).toFixed(1)},${H}" fill="url(#${id}-b${i % 2})"/><circle cx="${x.toFixed(1)}" cy="${truss + 5}" r="3" fill="#fff"/>`;
-  }).join("");
-  // Structure alu : deux tubes et leurs croisillons
-  const lattice = Array.from({ length: Math.ceil(W / 12) }, (_, i) => `M${i * 12} ${truss - 10}L${i * 12 + 6} ${truss}L${i * 12 + 12} ${truss - 10}`).join("");
-  // Stacks du sound system, de chaque côté
-  const stack = (x) => [0, 1, 2].map((k) => `<rect x="${x}" y="${132 + k * 26}" width="34" height="24" rx="2"/><circle cx="${x + 17}" cy="${144 + k * 26}" r="8"/>`).join("");
-  // Le public : têtes, épaules, quelques bras levés
-  const people = Math.round(Math.min(34, Math.max(16, (Number(crowd) || 160) / 7)));
-  const crowdSvg = Array.from({ length: people }, (_, i) => {
-    const x = (i + 0.2 + rand() * 0.6) * (W / people);
-    const y = 192 + rand() * 18, r = 6 + rand() * 3.5;
-    const arm = rand() < 0.22 ? `<path d="M${(x + (rand() < 0.5 ? -7 : 7)).toFixed(1)} ${(y + 10).toFixed(1)}l${((rand() - 0.5) * 14).toFixed(1)} -${(26 + rand() * 12).toFixed(1)}" stroke="#07051a" stroke-width="4.5" stroke-linecap="round"/>` : "";
-    return `${arm}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/><path d="M${(x - r * 2.2).toFixed(1)} ${H}Q${x.toFixed(1)} ${(y + r * 0.6).toFixed(1)} ${(x + r * 2.2).toFixed(1)} ${H}Z"/>`;
-  }).join("");
-  const stars = day ? "" : Array.from({ length: 26 }, () =>
-    `<circle cx="${(rand() * W).toFixed(1)}" cy="${(truss + 8 + rand() * 90).toFixed(1)}" r="${(0.5 + rand() * 1.1).toFixed(2)}"/>`).join("");
-  const sun = day ? `<circle cx="${W * 0.68}" cy="128" r="52" fill="url(#${id}-sun)" mask="url(#${id}-stripes)"/>` : "";
-  return `
-    <svg class="ev-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="${id}-sky" x1="0" y1="0" x2="0" y2="1">
-          ${day ? `<stop offset="0" stop-color="#3a1fa6"/><stop offset=".55" stop-color="#a3268f"/><stop offset="1" stop-color="#f0a6d8"/>`
-                : `<stop offset="0" stop-color="#0b0726"/><stop offset=".6" stop-color="#2b1580"/><stop offset="1" stop-color="#6b1e7c"/>`}
-        </linearGradient>
-        <linearGradient id="${id}-b0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c1b1ff" stop-opacity=".85"/><stop offset="1" stop-color="#956aff" stop-opacity="0"/></linearGradient>
-        <linearGradient id="${id}-b1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb8ee" stop-opacity=".8"/><stop offset="1" stop-color="#de5cc4" stop-opacity="0"/></linearGradient>
-        <linearGradient id="${id}-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3f6"/><stop offset="1" stop-color="#de5cc4"/></linearGradient>
-        <mask id="${id}-stripes"><rect width="${W}" height="${H}" fill="#fff"/>${[0, 1, 2, 3, 4].map((k) => `<rect y="${134 + k * 9}" width="${W}" height="${2 + k}" fill="#000"/>`).join("")}</mask>
-      </defs>
-      <rect width="${W}" height="${H}" fill="url(#${id}-sky)"/>
-      <g fill="#fff" opacity=".7">${stars}</g>
-      ${sun}
-      <g style="mix-blend-mode:screen">${beamSvg}</g>
-      <g fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1"><path d="M0 ${truss - 10}H${W}M0 ${truss}H${W}${lattice}"/></g>
-      <g fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1">${stack(6)}${stack(W - 40)}</g>
-      <g fill="#07051a">${crowdSvg}</g>
-    </svg>`;
+  return passSceneSvg(scene, { seed: ev.slug, djs, crowd, startHour: startHourOf(ev) });
 }
 
 function pass(ev, i, list) {
@@ -665,7 +639,7 @@ function pass(ev, i, list) {
           </p>
         </div>
         <div class="ev-pass__stub" aria-hidden="true" translate="no">
-          <span class="ev-pass__stub-text">${esc(tr("Billet d'entrée"))} · N° ${serialOf(ev)}</span>
+          <span class="ev-pass__stub-text"><span>${esc(tr("Billet d'entrée"))}</span><span class="ev-pass__stub-sep"> · </span><span>N° ${serialOf(ev)}</span></span>
           ${barcode(`${ev.slug}-stub`, 18)}
         </div>
         <span class="ev-pass__stamp" aria-hidden="true" translate="no">
@@ -685,7 +659,9 @@ pastRoot.innerHTML = past.length
 /* =====================================================================
    02 quater. Le câble et la lumière de chaque nuit
    Un câble XLR arrive du bord de l'écran (côté tiré au hasard), passe derrière chaque billet, ressort
-   en boucle entre deux nuits et se termine par sa fiche sous le dernier billet ; le temps écoulé est
+   en boucle entre deux nuits et se termine par sa fiche XLR, posée à droite du titre de la section suivante
+   (« L'agenda TND… », dans l'espace libre), pendue vers le bas : les deux parties sont reliées. Sans place
+   à côté de ce titre, la fiche reste posée sous le dernier billet. Le temps écoulé est
    écrit au-dessus de chaque billet. Au défilement, le signal parcourt le câble et allume les billets
    qu'il atteint, puis la fiche.
    Derrière, la lumière de la nuit au centre de l'écran baigne toute la largeur de la section :
@@ -735,11 +711,13 @@ if (nightsWrap && passItems.length) {
     const second = order.find(([w, k]) => w > 0 && Math.min(Math.abs(k - first), 24 - Math.abs(k - first)) >= 3)?.[1] ?? (first + 8) % 24;
     return [first, second].map((k) => `hsl(${k * 15 + 7} 80% 52%)`);
   };
+  // couleurs des illustrations (pass-scenes.js) : soleil couchant, froid du givre, sinon la palette TND
+  const SCENE_GLOW = { aube: ["#ff7a3d", "#de5cc4"], horizon: ["#de5cc4", "#4226b6"], givre: ["#96e2ff", "#4226b6"] };
   past.forEach((ev, i) => {
-    const photo = albumCoverOf(ev);
+    const { photo, scene } = passVisualOf(ev);
     if (!photo) {
-      const start = Number(String(ev.time || "").match(/(\d{1,2})h/)?.[1] ?? 21);
-      paint(i, start >= 8 && start < 19 ? ["#ff7a3d", "#de5cc4"] : BRAND);
+      const drawn = scene || (startHourOf(ev) >= 8 && startHourOf(ev) < 19 ? "aube" : "nuit");
+      paint(i, SCENE_GLOW[drawn] || BRAND);
       return;
     }
     paint(i, BRAND);
@@ -782,6 +760,40 @@ if (nightsWrap && passItems.length) {
     return d;
   };
   let geometry = null;
+  // Où la fiche vient se poser : dans l'espace libre à droite du titre suivant (lignes mesurées sur le texte
+  // lui-même), en coordonnées du conteneur du câble. La fiche pend vers le bas (≈ 30 px au-dessus de son point
+  // d'attache, 40 px en dessous). null s'il n'y a nulle part la place.
+  const agendaTitle = document.querySelector("#agenda-title > span:last-child");
+  const landingOf = (wrapRect, scale, pageRight) => {
+    if (!agendaTitle) return null;
+    const range = document.createRange();
+    range.selectNodeContents(agendaTitle);
+    const lines = [];
+    for (const r of range.getClientRects()) {
+      if (r.width < 2) continue;
+      const line = lines.find((l) => Math.abs(l.top - r.top) < r.height / 2);
+      if (line) { line.right = Math.max(line.right, r.right); line.bottom = Math.max(line.bottom, r.bottom); }
+      else lines.push({ top: r.top, bottom: r.bottom, right: r.right });
+    }
+    const at = lines.sort((a, b) => a.top - b.top).map((l) => ({
+      x: (l.right - wrapRect.left) * scale, top: (l.top - wrapRect.top) * scale, bottom: (l.bottom - wrapRect.top) * scale
+    }));
+    // La fiche pend juste au-dessus d'une ligne (ses broches descendent jusqu'au haut des lettres), à droite
+    // de cette ligne et de toutes celles du dessus, que le câble longe en arrivant ; elle reste dans la page.
+    // Retenue : la plus proche du texte (à égalité, la plus basse).
+    let best = null;
+    at.forEach((line, k) => {
+      const above = Math.max(0, ...at.slice(0, k).map((l) => l.x));
+      const x = Math.max(line.x + 30, above + 22);
+      if (x > pageRight - 20) return;
+      if (!best || x <= best.x) best = { x, y: line.top - 22 };
+    });
+    return best;
+  };
+  // Place gardée sous le dernier billet pour la fiche XLR quand elle y reste (sinon, sur téléphone, elle mord
+  // sur le titre suivant)
+  const basePad = parseFloat(getComputedStyle(nightsWrap).paddingBottom) || 0;
+  let room = 0;
   const draw = () => {
     const W = nightsWrap.offsetWidth;
     const rect = nightsWrap.getBoundingClientRect();
@@ -812,8 +824,27 @@ if (nightsWrap && passItems.length) {
       }
     });
     const last = boxes[boxes.length - 1];
-    const end = { x: last.x + last.w * (last.isRight ? 0.35 : 0.65), y: last.y + last.h + 64 };
-    pts.push(end);
+    // Téléphone et écrans étroits : la fiche se pose à droite du titre suivant. Ordinateur (boucles dans l'espace
+    // libre) : elle reste sous le dernier billet, comme avant.
+    const landing = wide ? null : landingOf(rect, scale, pageRight);
+    let end;
+    if (landing) {
+      // sous le dernier billet, le câble descend en douceur et se pose à droite du titre, fiche vers le bas
+      end = landing;
+      const lastBottom = last.y + last.h;
+      const before = { x: end.x + 16, y: Math.max(lastBottom + 24, end.y - 64) };
+      pts.push({ x: (last.x + last.w * 0.5 + before.x) / 2, y: lastBottom + (before.y - lastBottom) * 0.4 }, before, end);
+    } else if (wide) {
+      // sortie de la dernière boucle : le câble retombe sous le billet en une courbe douce, la fiche pend vers le bas
+      // en revenant un peu vers le billet (pas de crochet)
+      const out = pts[pts.length - 1];
+      const side = last.isRight ? -1 : 1;
+      end = { x: last.x + last.w * (last.isRight ? 0.22 : 0.78), y: last.y + last.h + 56 };
+      pts.push({ x: out.x - side * 10, y: last.y + last.h + 22 }, end);
+    } else {
+      end = { x: last.x + last.w * (last.isRight ? 0.35 : 0.65), y: last.y + last.h + 64 };
+      pts.push(end);
+    }
     const d = spline(pts);
     const prev = pts[pts.length - 2];
     const angle = (Math.atan2(end.y - prev.y, end.x - prev.x) * 180) / Math.PI;
@@ -829,28 +860,50 @@ if (nightsWrap && passItems.length) {
     // Les durées : au-dessus de chaque billet, du côté où rien ne les recouvre
     const labels = boxes.map((b, i) => {
       const text = i === 0 ? ago(past[0].date) : t("{d} plus tôt", { d: spanOf(past[i - 1].date, past[i].date).text });
-      const atRight = !wide || b.isRight || i === 0; // le premier : « Soirées passées » occupe la gauche
+      let atRight = !wide || b.isRight || i === 0; // le premier : « Soirées passées » occupe la gauche
+      // L'année posée au-dessus du billet (écrans moyens et téléphones) : la durée va de l'autre côté
+      const year = passItems[i].querySelector(".ev-pass__year");
+      const yearStyle = year && getComputedStyle(year);
+      if (yearStyle?.position === "static") atRight = yearStyle.textAlign !== "right";
       return `<text class="ev-cable__when" x="${f(atRight ? b.x + b.w - 4 : b.x + 4)}" y="${f(b.y - 10)}" text-anchor="${atRight ? "end" : "start"}">${esc(text)}</text>`;
     }).join("");
     const H = end.y + 40;
+    // La fiche (jusqu'à ~45 px autour de son point d'arrivée) reste dans la section : marge ajoutée en bas
+    // seulement si besoin, sans déplacer les billets (le nouveau tracé retrouve la même valeur)
+    const need = landing ? 0 : Math.max(0, Math.ceil(end.y + 48 - (nightsWrap.offsetHeight - room)));
+    if (need !== room) {
+      room = need;
+      nightsWrap.style.paddingBottom = room ? `${basePad + room}px` : "";
+    }
+    // Fiche sous le dernier billet (ordinateur) : la place qu'elle réserve suffit, la section n'ajoute pas sa
+    // marge du bas en plus (sinon un grand vide avant « L'agenda »)
+    nightsSection.classList.toggle("is-plug-below", !landing);
     cable.setAttribute("viewBox", `0 0 ${W} ${H}`);
     cable.setAttribute("width", W);
     cable.setAttribute("height", H);
     cable.innerHTML =
       `<defs><linearGradient id="ev-cable-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#de5cc4"/><stop offset="1" stop-color="#956aff"/></linearGradient></defs>` +
-      `<path class="ev-cable__rim" d="${d}"/><path class="ev-cable__wire" d="${d}"/><path class="ev-cable__lit" d="${d}" stroke="url(#ev-cable-lit)"/>` +
+      `<path class="ev-cable__rim" d="${d}"/><path class="ev-cable__wire" d="${d}"/><path class="ev-cable__glow" d="${d}"/><path class="ev-cable__lit" d="${d}" stroke="url(#ev-cable-lit)"/>` +
       plug + labels + `<circle class="ev-cable__head" r="4" cx="${f(pts[0].x)}" cy="${f(pts[0].y)}"/>`;
     const lit = cable.querySelector(".ev-cable__lit");
+    const glow = cable.querySelector(".ev-cable__glow");
     const total = lit.getTotalLength();
     // table longueur → point, pour retrouver où en est le signal au niveau du centre de l'écran
     const samples = [];
     for (let l = 0; l <= total; l += 6) samples.push([l, lit.getPointAtLength(l)]);
     samples.push([total, lit.getPointAtLength(total)]);
-    lit.style.strokeDasharray = `${total} ${total}`;
-    // position des lueurs, dans la section (pleine largeur)
+    lit.style.strokeDasharray = glow.style.strokeDasharray = `${total} ${total}`;
+    // position des lueurs, dans la section (pleine largeur) : chaque lueur reste assez loin des bords pour
+    // s'éteindre avant eux (son dégradé est transparent à un tiers de sa hauteur de son centre), plus loin en
+    // bas, avant la section suivante
     const top = nightsWrap.offsetTop;
-    boxes.forEach((b, i) => { glows[i].style.top = `${(top + b.y + b.h / 2).toFixed(0)}px`; });
-    geometry = { lit, total, samples, boxes, end, head: cable.querySelector(".ev-cable__head"), plug: cable.querySelector(".ev-cable__plug") };
+    const height = nightsSection.offsetHeight;
+    boxes.forEach((b, i) => {
+      const reach = glows[i].offsetHeight * 0.34;
+      const y = Math.min(height - reach - 200, Math.max(reach + 20, top + b.y + b.h / 2));
+      glows[i].style.top = `${y.toFixed(0)}px`;
+    });
+    geometry = { lit, glow, total, samples, boxes, end, head: cable.querySelector(".ev-cable__head"), plug: cable.querySelector(".ev-cable__plug") };
     update();
   };
 
@@ -859,9 +912,9 @@ if (nightsWrap && passItems.length) {
   let active = -1;
   const update = () => {
     if (!geometry) return;
-    const { lit, total, samples, boxes, end, head, plug } = geometry;
+    const { lit, glow, total, samples, boxes, end, head, plug } = geometry;
     if (!motion) {
-      lit.style.strokeDashoffset = "0";
+      lit.style.strokeDashoffset = glow.style.strokeDashoffset = "0";
       head.style.display = "none";
       passItems.forEach((li) => li.classList.add("is-lit"));
       plug.classList.add("is-lit");
@@ -874,7 +927,7 @@ if (nightsWrap && passItems.length) {
     let k = samples.findIndex(([, p]) => p.y > target);
     if (k === -1) k = samples.length - 1;
     const [len, point] = samples[k];
-    lit.style.strokeDashoffset = String(total - len);
+    lit.style.strokeDashoffset = glow.style.strokeDashoffset = String(total - len);
     head.setAttribute("cx", point.x.toFixed(1));
     head.setAttribute("cy", point.y.toFixed(1));
     head.style.opacity = len > 2 && len < total - 2 ? "1" : "0";
@@ -895,10 +948,20 @@ if (nightsWrap && passItems.length) {
   let frame = 0;
   const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
   let visible = false;
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) schedule(); }).observe(nightsSection);
+  // le câble va jusque dans la section de l'agenda (la fiche) : suivi tant que l'une des deux est à l'écran
+  const shown = new Set();
+  const watch = new IntersectionObserver((entries) => {
+    entries.forEach((e) => shown[e.isIntersecting ? "add" : "delete"](e.target));
+    visible = shown.size > 0;
+    if (visible) schedule();
+  });
+  [nightsSection, document.getElementById("agenda")].filter(Boolean).forEach((el) => watch.observe(el));
   addEventListener("scroll", () => { if (visible) schedule(); }, { passive: true });
   let redraw = 0;
-  new ResizeObserver(() => { cancelAnimationFrame(redraw); redraw = requestAnimationFrame(draw); }).observe(nightsWrap);
+  const redrawSoon = () => { cancelAnimationFrame(redraw); redraw = requestAnimationFrame(draw); };
+  const resized = new ResizeObserver(redrawSoon);
+  [nightsWrap, agendaTitle].filter(Boolean).forEach((el) => resized.observe(el));
+  document.fonts?.ready.then(redrawSoon);
   draw();
 }
 
@@ -914,6 +977,25 @@ if (motion && finePointer) {
     el.style.setProperty("--mx", Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)).toFixed(3));
     el.style.setProperty("--my", Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)).toFixed(3));
   }, { passive: true });
+}
+
+/* ---------- Reflet holographique : un seul éclat pour tout le billet ----------
+   Chaque morceau du billet (papier, souche ; au toucher aussi le visuel) dessine l'éclat à l'échelle du billet
+   entier (css : --foil-x/-y, position du morceau dans le billet, --foil-w/-h, taille du billet), pour que la
+   feuille irisée traverse les pointillés sans décalage. Mesuré seulement quand un billet change de taille. Sans script : chaque morceau a son propre éclat. */
+{
+  const pieces = ".ev-pass__art, .ev-pass__paper, .ev-pass__stub, .ev-ticket__flyer, .ev-ticket__main, .ev-ticket__stub";
+  const fitFoil = (ticket) => {
+    const w = ticket.offsetWidth, h = ticket.offsetHeight;
+    ticket.querySelectorAll(pieces).forEach((el) => {
+      el.style.setProperty("--foil-x", `${el.offsetLeft}px`);
+      el.style.setProperty("--foil-y", `${el.offsetTop}px`);
+      el.style.setProperty("--foil-w", `${w}px`);
+      el.style.setProperty("--foil-h", `${h}px`);
+    });
+  };
+  const foilSize = new ResizeObserver((entries) => entries.forEach((e) => fitFoil(e.target)));
+  document.querySelectorAll(".ev-pass__ticket, .ev-ticket").forEach((el) => foilSize.observe(el));
 }
 
 /* ---------- Le son des nuits (facultatif : extraits saisis dans le CMS) ----------
@@ -1130,10 +1212,11 @@ if (motion && "IntersectionObserver" in window) {
   const rand = seeded("ev-credits");
   document.getElementById("ev-credits-names").innerHTML = placed.map((row) => `<span class="ev-credits__row">${row.map((word) => {
     const { artist, distance } = word;
+    // photo glissée devant le nom au survol : à la souris seulement (au toucher, elle serait téléchargée pour rien)
     const photo = artistPhoto(artist.name);
     const style = `--o:${Math.max(0.38, 1 - distance * 0.17).toFixed(2)};--dy:${Math.round((rand() - 0.5) * 10)}px;--i:${order.indexOf(word)}`;
     // le point qui suit reste collé au nom : jamais de « · » en début de ligne
-    return `<span class="ev-credits__name is-t${tier(artist.sets.length)}" style="${style}">${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" />` : ""}${esc(artist.name)}${word.last ? "" : `<i>·</i>`}</span>`;
+    return `<span class="ev-credits__name is-t${tier(artist.sets.length)}" style="${style}">${photo && finePointer ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" />` : ""}${esc(artist.name)}${word.last ? "" : `<i>·</i>`}</span>`;
   }).join(" ")}</span>`).join("");
   document.querySelector(".ev-credits__sub").textContent = t("{n} DJ passés chez TND", { n: artists.length });
 }

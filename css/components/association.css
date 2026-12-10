@@ -185,7 +185,7 @@
   .asso-chapter__text{grid-area:text;margin-top:14px}
   .asso-chapter__text p{max-width:46ch}
 }
-@media (max-width:420px){
+@media (max-width:440px){
   /* « L'association » tient sur une ligne jusqu'à 320 px */
   .asso-head h1{font-size:clamp(1.9rem,calc(10.6vw / var(--zoom-units, 1)),2.4rem)}
   .asso-figures li{padding-inline:4px}

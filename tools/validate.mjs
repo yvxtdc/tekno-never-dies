@@ -63,6 +63,25 @@ for (const file of files.filter((f) => f.endsWith(".css"))) {
   }
 }
 
+/* ---------- 1 ter. couleur des bords de page (Safari) ----------
+   Safari peint la barre d'état et la zone sous la fin de page avec la couleur de fond de body. Elle n'est posée
+   qu'une fois (background-color:var(--edge,var(--page)), css/style.css) : le raccourci « background » ou une autre
+   background-color sur body ou sur une classe de body la changerait (bande plus claire sous le pied de page). */
+const BODY_CLASSES = [...new Set(files.filter((f) => f.endsWith(".html") && !generated(f))
+  .flatMap((f) => [...read(f).matchAll(/<body\b[^>]*\bclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean))))];
+const BODY_SELECTOR = new RegExp(`(?:^|,)\\s*(?:body|html\\s+body|${BODY_CLASSES.map((c) => `\\.${c}`).join("|") || "(?!)"})\\s*$`);
+for (const file of files.filter((f) => f.endsWith(".css"))) {
+  const source = read(file).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  for (const m of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!m[1].split(",").some((s) => BODY_SELECTOR.test(s.trim()))) continue;
+    for (const d of m[2].matchAll(/(?:^|[;\s])(background(?:-color)?)\s*:([^;]*)/g)) {
+      if (d[1] === "background-color" && d[2].includes("var(--edge")) continue;
+      const line = source.slice(0, m.index + m[0].indexOf(m[2]) + d.index).split("\n").length + (d[0].match(/^\s*\n/) ? 1 : 0);
+      err(file, `ligne ${line} : « ${d[1]}: » sur ${m[1].trim()} change la couleur des bords de page (Safari) : écrire background-image, et la couleur dans --edge`);
+    }
+  }
+}
+
 /* ---------- 2. header / footer synchronisés ---------- */
 const sync = spawnSync(process.execPath, [path.join(root, "tools", "sync-partials.mjs"), "--check"], { encoding: "utf8" });
 if (sync.status !== 0) errors.push(...sync.stderr.trim().split("\n").filter(Boolean));

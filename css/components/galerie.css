@@ -62,7 +62,7 @@ main.ga ~ .site-footer{margin-top:0;background:#07051a;border-top-color:rgba(149
   position:relative;
   isolation:isolate;
   container-type:inline-size;
-  padding:clamp(104px,calc(15vh / var(--zoom-units, 1)),150px) 0 clamp(56px,calc(7vw / var(--zoom-units, 1)),104px);
+  padding:calc(clamp(104px,calc(15vh / var(--zoom-units, 1)),150px) + var(--safe-top)) 0 clamp(56px,calc(7vw / var(--zoom-units, 1)),104px);
   background:
     radial-gradient(ellipse 55% 45% at 80% 35%,rgba(182,38,154,.16),transparent 70%),
     radial-gradient(ellipse 45% 40% at 15% 85%,rgba(38,154,182,.12),transparent 70%),
@@ -539,6 +539,8 @@ main.ga ~ .site-footer{margin-top:0;background:#07051a;border-top-color:rgba(149
 
 /* ---------- Un album ---------- */
 .ga-album{scroll-margin-top:0}
+/* Page d'un album (couverture de la galerie masquée) : son en-tête est la première section, sous la barre d'état */
+.ga-home[hidden] ~ .ga-albums .ga-album__head{padding-top:calc(clamp(108px,calc(15vh / var(--zoom-units, 1)),160px) + var(--safe-top))}
 .ga-album__head{
   position:relative;
   isolation:isolate;
@@ -686,7 +688,7 @@ main.ga ~ .site-footer{margin-top:0;background:#07051a;border-top-color:rgba(149
   .ga-album__actions .btn{flex:1 1 auto;justify-content:center}
 }
 
-@media (max-width:420px){
+@media (max-width:440px){
   .ga-stats li{min-width:0}
   /* « FOTOGRAF·INNEN » tient sur un écran de 320 px ; en dernier recours, le mot se coupe */
   .ga-stats span{font-size:.6rem;letter-spacing:.08em;overflow-wrap:anywhere}

@@ -26,6 +26,7 @@ import * as teaser from "./teaser.mjs";
 import { TICKET_STATUSES } from "./tickets.mjs";
 import { frenchRange } from "./timeutil.mjs";
 import { layoutSummary } from "../../../js/components/team-layout.js";
+import { PASS_SCENES } from "../../../js/components/pass-scenes.js";
 
 const f = (label, options = {}) => ({ label, schedulable: true, ...options });
 const internal = (label) => ({ label, schedulable: false });
@@ -63,7 +64,8 @@ export const TARGETS = {
       title: f("Nom"), slug: internal("Adresse de la fiche"), date: f("Date"), datePrecision: f("Précision de la date"),
       startTime: f("Heure de début"), endTime: f("Heure de fin"), doorsTime: f("Ouverture des portes"), venueId: f("Lieu", { ref: "venue" }),
       price: f("Résumé du prix"), age: f("Âge minimum"), ticketUrl: f("Lien de billetterie"), tickets: f("Tarifs"), contest: f("DJ Contest"),
-      flyerMediaId: f("Affiche", { ref: "media" }), coverMediaId: f("Photo de fond", { ref: "media" }), audioId: f("Extrait audio", { ref: "audio" }), genres: f("Styles musicaux"),
+      flyerMediaId: f("Affiche", { ref: "media" }), coverMediaId: f("Photo de fond", { ref: "media" }),
+      passMediaId: f("Photo du billet", { ref: "media" }), passScene: f("Illustration du billet", { ref: "scene" }), audioId: f("Extrait audio", { ref: "audio" }), genres: f("Styles musicaux"),
       description: f("Résumé"), practical: f("Infos pratiques"), links: f("Liens complémentaires"), aboutKicker: f("Petite ligne"),
       aboutTitle: f("Accroche"), aboutText: f("Présentation"),
       photos: f("Photos « La soirée »", { pick: (x) => x.photos.map((p) => ({ mediaId: p.mediaId, caption: p.caption || "" })) }),
@@ -253,6 +255,7 @@ function refName(db, ref, id) {
   if (!id && ref !== "medias") return EMPTY;
   if (ref === "venue") return db.get("SELECT name FROM venues WHERE id = ?", id)?.name || `Lieu n° ${id} (supprimé)`;
   if (ref === "album") return db.get("SELECT title FROM gallery_albums WHERE id = ?", id)?.title || `Album n° ${id} (supprimé)`;
+  if (ref === "scene") return PASS_SCENES.find((s) => s.id === id)?.label || `Illustration « ${id} »`;
   if (ref === "audio") return db.get("SELECT original_name FROM audio_files WHERE id = ?", id)?.original_name || `Extrait audio n° ${id}`;
   if (ref === "medias") {
     const ids = id || [];

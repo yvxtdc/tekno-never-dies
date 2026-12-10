@@ -438,6 +438,16 @@ table.table { width: 100%; border-collapse: collapse; }
 .media-slot img, .media-slot .media-slot__empty { width: 96px; height: 120px; object-fit: cover; border-radius: 8px; background: var(--card-2); }
 .media-slot--wide img, .media-slot--wide .media-slot__empty { height: 64px; }
 .media-slot__empty { display: grid; place-items: center; color: var(--faint); font-size: 12px; text-align: center; padding: 6px; }
+/* Visuel du billet (fiche soirée → Visuels) : automatique, une illustration ou une photo */
+.pass-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-top: 6px; }
+.pass-choice { display: grid; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .15s, color .15s; }
+.pass-choice img, .pass-choice__auto { display: grid; place-items: center; width: 100%; aspect-ratio: 300 / 230; border-radius: 6px; object-fit: cover; background: var(--card-2); }
+.pass-choice__auto { padding: 8px; color: var(--faint); font-size: 11px; text-align: center; }
+.pass-choice:hover { border-color: var(--line-strong); color: var(--ink); }
+.pass-choice.is-selected { border-color: var(--lav); box-shadow: 0 0 0 1px var(--lav); color: var(--ink); }
+.pass-choice:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pass-picker__photo { margin-top: 10px; }
+.pass-picker__photo.is-selected .media-slot { border-style: solid; border-color: var(--lav); }
 /* Lieu choisi d'une soirée : infos à gauche, boutons à droite ; empilés sur téléphone */
 .venue-card { grid-template-columns: minmax(0, 1fr) auto; }
 @media (max-width: 600px) { .venue-card { grid-template-columns: minmax(0, 1fr); } }

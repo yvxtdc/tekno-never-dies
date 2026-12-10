@@ -24,10 +24,11 @@ import { importInfo } from "../services/site-info.mjs";
 import { importTimeline } from "../services/timeline.mjs";
 import { importTeaser } from "../services/teaser.mjs";
 import { registerRepoAudio } from "../services/audio.mjs";
+import { PASS_SCENE_IDS } from "../../../js/components/pass-scenes.js";
 import { MANAGED_MODULES, renderModules } from "./modules.mjs";
 
 const NOT_AN_ARTIST = /^(dj contest|guest|tba|surprise)/i;
-const KNOWN_EVENT_FIELDS = new Set(["slug", "title", "date", "datePrecision", "time", "place", "price", "age", "ticketUrl", "tickets", "contest", "flyer", "cover", "genres", "description", "practical", "lineup", "about", "venue", "gallerySlug", "status", "cancelled", "audio"]);
+const KNOWN_EVENT_FIELDS = new Set(["slug", "title", "date", "datePrecision", "time", "place", "price", "age", "ticketUrl", "tickets", "contest", "flyer", "cover", "genres", "description", "practical", "lineup", "about", "venue", "gallerySlug", "status", "cancelled", "audio", "passPhoto", "passScene"]);
 const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 
 async function load(siteDir, file) {
@@ -87,6 +88,7 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
   for (const ev of EVENTS) {
     await media(ev.flyer);
     await media(ev.cover);
+    await media(ev.passPhoto);
     for (const p of ev.about?.photos || []) await media(p.src);
   }
   for (const p of Object.values(ARTIST_PHOTOS)) await media(p);
@@ -205,6 +207,13 @@ export async function importFromRepo(db, config, { log = () => {} } = {}) {
         ev.about?.title || "", ev.about?.text || "", ev.gallerySlug ? albumIds.get(ev.gallerySlug) ?? null : null, notes.join("\n"), t, t, t
       );
       const eventId = Number(lastInsertRowid);
+      // Visuel du billet (page Événements) : photo de la médiathèque ou illustration (js/components/pass-scenes.js)
+      if (ev.passPhoto || ev.passScene) {
+        const passMid = ev.passPhoto ? mediaIds.get(ev.passPhoto) ?? null : null;
+        const scene = PASS_SCENE_IDS.includes(ev.passScene) ? ev.passScene : "";
+        if (ev.passScene && !scene) warnings.push(`Soirée « ${ev.slug} » : illustration de billet « ${ev.passScene} » inconnue, ignorée.`);
+        db.run("UPDATE events SET pass_media_id = ?, pass_scene = ? WHERE id = ?", passMid, scene || null, eventId);
+      }
       // Extrait audio déjà publié (assets/audio/cms/…) : enregistré avec son chemin actuel
       if (ev.audio) {
         const audioId = registerRepoAudio(config, db, ev.audio);

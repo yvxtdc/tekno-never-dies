@@ -14,11 +14,11 @@ export function formatTime(text = "") {
   return lang === "fr" ? text : String(text).replace(/(\d{1,2})h(\d{2})/g, "$1:$2");
 }
 
-/** Date et heure actuelles à Paris : "2026-11-29T00:30" (se compare comme du texte). */
-function parisNow() {
+/** Date et heure à Paris (maintenant, ou à l'instant at) : "2026-11-29T00:30" (se compare comme du texte). */
+function parisNow(at = Date.now()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-  }).formatToParts(new Date());
+  }).formatToParts(new Date(at));
   const p = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
@@ -28,9 +28,10 @@ function parisNow() {
  * visiteur) : plus besoin de changer le statut à la main. Une soirée reste « à venir » toute la
  * journée de sa date, et jusqu'à son heure de fin si elle finit après minuit ("21h00 – 4h00" : jusqu'à
  * 4 h le lendemain), pour garder itinéraire et agenda pendant la soirée.
+ * at : instant de référence (aperçu ?maintenant= de la fiche en local), maintenant par défaut.
  */
-export function eventStatus(ev) {
-  const now = parisNow();
+export function eventStatus(ev, at = Date.now()) {
+  const now = parisNow(at);
   const [start, end] = [...String(ev.time || "").matchAll(/(\d{1,2})h(\d{2})/g)].map((m) => `${m[1].padStart(2, "0")}:${m[2]}`);
   if (ev.datePrecision !== "month" && start && end && end < start) {
     const [y, m, d] = ev.date.split("-").map(Number);
@@ -132,6 +133,17 @@ export function albumSlug(album) {
  */
 export function albumPath(slug) {
   return `galerie-${slug}.html`;
+}
+
+/** Suite de nombres pseudo-aléatoires (0 à 1) tirée d'un texte : la même soirée a toujours le même dessin. */
+export function seeded(text) {
+  let h = 2166136261;
+  for (const c of String(text)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
 }
 
 /** Lit un paramètre de l'URL, ex : readParam("slug") pour ?slug=xyz */

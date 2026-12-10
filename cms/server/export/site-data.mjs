@@ -128,6 +128,9 @@ export function buildSiteData(db, { mode = "public", includeEventIds = [], inclu
       ev.audio = audioExportPath(audio, e.slug);
       if (audio.storage === "upload") audioFiles.set(ev.audio, audio);
     }
+    // Visuel du billet (page Événements) : photo ou illustration choisie, relu par export/import-repo.mjs
+    if (e.pass_media_id && ref(e.pass_media_id, "web")) ev.passPhoto = ref(e.pass_media_id, "web");
+    else if (e.pass_scene) ev.passScene = e.pass_scene;
     if (e.status === "cancelled") ev.cancelled = true;
     if (e.doors_time) ev.doors = frenchTime(e.doors_time);
     const links = fromJson(e.links, []);
