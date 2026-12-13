@@ -55,6 +55,9 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
     radial-gradient(60% 55% at 92% 45%,color-mix(in srgb,var(--fx-b) 30%,transparent),transparent 72%),
     radial-gradient(50% 45% at 20% 85%,color-mix(in srgb,var(--fx-a) 18%,transparent),transparent 70%);
 }
+/* Sous le ciel, le fond de la page reste uni (sans les lueurs posées sur body dans style.css) : Safari (iOS 26)
+   le montre sous sa barre flottante, plus bas que le ciel fixe, où ces lueurs faisaient une bande violette */
+body:has(> main.event-page){background-image:none}
 /* L'aube : une lueur bleu lavande qui monte de l'horizon */
 .fs-sky i:nth-child(3){
   opacity:var(--dawn);
@@ -99,10 +102,9 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
    pour un téléphone */
 @media (hover:hover) and (pointer:fine){.fs-anim .fs-room__fog{animation:fs-drift 18s ease-in-out infinite alternate}}
 @keyframes fs-drift{to{transform:scale(1.05,1.09) skewX(-1.5deg)}}
-/* Écrans tactiles : la brume est une image déjà colorée (evenement.js, setupRoom), sans masque ; elle dérive
-   aussi, mais seulement quand elle est à l'écran */
+/* Écrans tactiles : la brume est une image déjà colorée (evenement.js, setupRoom), sans masque et immobile
+   (animée, même seulement à l'écran, elle restait un calque de plusieurs écrans de haut : trop pour un iPhone) */
 .fs-room__fog.is-baked{background-position:0 0;background-size:100% 100%;background-repeat:no-repeat}
-.fs-anim .fs-room__fog.is-baked:not(.is-offscreen){animation:fs-drift 18s ease-in-out infinite alternate}
 .fs-room__lasers{position:absolute;inset:0;width:100%;height:100%}
 /* Fusion « écran » des lasers sur grand écran seulement : sur téléphone, elle impose une image de toute la
    nappe en mémoire, pour un rendu presque identique sur la nuit */
@@ -139,6 +141,7 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 .fs-fogger__foot{fill:#2a2843}
 .fs-fogger__handle{fill:none;stroke:#8a8ca8;stroke-width:2;stroke-linejoin:round}
 .fs-fogger__glow{fill:var(--fx-a);opacity:.22;filter:blur(10px)}
+.fs-fogger__glow--soft{fill:url(#fs-fogglow);opacity:1;filter:none} /* téléphone : dégradé (evenement.js, drawFogger) */
 .fs-rig__yoke{fill:none;stroke:#8a8ca8;stroke-width:2.5}
 .fs-rig__head{fill:#1d1b34;stroke:rgba(255,255,255,.3)}
 .fs-rig__box{fill:#141229;stroke:rgba(255,255,255,.24);stroke-width:1}
@@ -162,6 +165,19 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 }
 /* La photo et son voile sont dans .fs-hero__stage (animés), pas dans les pseudo-éléments de .event-hero */
 .fs-hero::before,.fs-hero::after{content:none}
+
+/* Le libellé du retour (seul, au téléphone à écran court) garde le style du texte, pas celui de la flèche */
+.event-back .fs-back__label{color:inherit;font-size:inherit;line-height:inherit}
+/* Premier écran (téléphone seulement, plus bas) : ailleurs, ce bloc n'existe pas pour la mise en page */
+.fs-hero__first{display:contents}
+.fs-hero__scroll{display:none}
+.fs-hero__probe{display:none}
+/* iPhone (Safari 26) : la page se voit sous la barre d'adresse flottante, plus bas que ce qu'annonce 100svh ;
+   « scroll » peut y descendre un peu (il reste à l'écran, sous la barre) ; le premier écran, lui, descend
+   jusque sous le bas réel de l'écran (--ios-fold, même marge que la page Événements) : le rig n'y pointe pas */
+@supports (-webkit-touch-callout:none){
+  .fs-hero{--ios-guard:40px;--ios-fold:120px}
+}
 
 /* La scène : la photo, les faisceaux, la brume */
 .fs-hero__stage{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
@@ -324,6 +340,8 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
 .fs-genres,.detail .fs-genres{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
 .fs-genres li{padding:.45em .95em;border:1px solid rgba(255,255,255,.26);border-radius:999px;color:#fff;font-size:.62rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 .fs-actions{display:flex;flex-wrap:wrap;gap:10px}
+/* Icônes et libellé court des boutons secondaires : téléphone seulement (voir max-width:760px) */
+.fs-actions__icon,.fs-actions__short{display:none}
 
 /* La forme d'onde de la nuit : une barre par tranche de temps, chaque set à sa couleur, son numéro et son nom
    dessous ; elle respire doucement, comme un son qui joue. */
@@ -784,6 +802,8 @@ button.btn{font-family:var(--text);cursor:pointer;background-color:transparent}
   color:#fff;font:inherit;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
 }
 .fs-access__copy:hover,.fs-access__copy:focus-visible{border-color:var(--lav);color:var(--lav)}
+/* Adresse copiée : le bouton s'allume 2 s (le texte devient « Adresse copiée ✓ ») */
+.fs-access__copy.is-done{border-style:solid;border-color:#7dffb2;background:rgba(125,255,178,.12);color:#7dffb2}
 .event-maps__credit{margin:6px 0 0;color:rgba(255,255,255,.42);font-size:.68rem}
 .event-maps__credit a{color:inherit}
 
@@ -944,6 +964,21 @@ a.fs-skip__btn:focus-visible{outline:2px solid var(--lav);outline-offset:6px;bor
 .fs-buybar__text span{color:var(--muted);font-size:.74rem}
 .fs-buybar .btn{flex:none;padding:.8em 1.3em;font-size:.84rem;white-space:nowrap}
 
+/* ---------- Fin de la fiche : le pied de page ----------
+   Téléphone, tablette, fenêtre étroite : le pied de page a la couleur de la page (celle des bords, que Safari
+   peint aussi sous la barre d'adresse), comme sur la page Événements ; la fin de la fiche s'y fond. Posé sur le
+   ciel fixe, il prenait la lueur de l'aube du bas de l'écran (et Safari sur iPhone, qui ne peint pas ce ciel
+   sous sa barre flottante, laissait une bande d'une autre couleur). Sa marge passe dans la fiche, après le fondu. */
+@media (max-width:1023px),(hover:none) and (pointer:coarse){
+  .event-page__container{padding-bottom:clamp(32px,calc(5vw / var(--zoom-units, 1)),64px)}
+  /* dans le conteneur (isolé), où sont aussi le ciel et la salle : par-dessus eux, sous le contenu */
+  .event-page__container::after{
+    content:"";position:absolute;left:calc(50% - calc(50vw / var(--zoom-units, 1)));width:calc(100vw / var(--zoom-units, 1));bottom:0;z-index:-1;height:320px;pointer-events:none;
+    background:linear-gradient(180deg,transparent,var(--edge,var(--page)))
+  }
+  main.event-page ~ .site-footer{margin-top:0;background:var(--edge,var(--page))}
+}
+
 /* ---------- Apparitions au défilement ---------- */
 .fs-anim .fs-reveal{opacity:0;translate:0 26px;transition:opacity .7s ease,translate .7s cubic-bezier(.2,.8,.2,1)}
 .fs-anim .fs-reveal.is-in{opacity:1;translate:0 0}
@@ -1073,6 +1108,8 @@ a.fs-skip__btn:focus-visible{outline:2px solid var(--lav);outline-offset:6px;bor
     margin-left:calc(50% - calc(50vw / var(--zoom-units, 1)));margin-right:calc(50% - calc(50vw / var(--zoom-units, 1)));
   }
   .fs-haze__photo--1{width:94%;height:80%}
+  /* Le crédit contre les photos qu'il signe (plus en face du texte) : au bord droit, en bas de leur zone */
+  .fs-about__credit{top:auto;bottom:4px;text-shadow:0 1px 8px rgba(7,5,26,.9)}
   .fs-haze__photo--2{width:60%;height:56%}
   .fs-haze.is-empty{height:auto;padding:20px 0}
   /* Le plan sous le texte, toujours fondu dans la page */
@@ -1088,7 +1125,35 @@ a.fs-skip__btn:focus-visible{outline:2px solid var(--lav);outline-offset:6px;bor
    les noms du line-up avec leur photo au-dessus */
 @media (max-width:760px){
   .fs-hero{min-height:0;padding-top:calc(92px + var(--safe-top))}
+  /* Le premier écran, aéré comme au grand écran, et composé de la même façon sur tous les téléphones : le retour
+     et le statut en haut, le nom et ses infos, la forme d'onde de la nuit, puis « scroll » et son trait, toujours
+     en dernier au bas de la partie visible de l'écran (.fs-hero__probe ; sur iPhone, un peu plus bas, sous la
+     barre flottante de Safari). Tout ce premier écran est composé une fois, puis mis à l'échelle d'un bloc
+     (--hs, transform) : la plus grande échelle pour laquelle « scroll » tombe à cette place (evenement.js,
+     fitTitle). Il est posé sur une largeur de 100 % / --hs, réduite ensuite à celle de l'écran : le même rendu
+     sur tous les téléphones ; la marge de côté reste celle de la page. S'il reste de la place, elle va au-dessus
+     du nom (.fs-hero__title, margin-top:auto) ; la hauteur gagnée ou perdue est rendue en bas (marge, js). */
+  .fs-hero{--cue-gap:14px;--hs:1;overflow-x:clip}
+  /* Le premier écran couvre toute la hauteur de l'écran (et, sur iPhone, la bande sous la barre de Safari) :
+     la suite, à commencer par le rig, n'apparaît qu'au défilement ; son contenu reste en haut */
+  .fs-hero{justify-content:flex-start;min-height:calc(calc(100svh / var(--zoom-units, 1)) + var(--ios-fold, 0px))}
+  .fs-hero__inner{
+    container-type:inline-size;--usable:100cqw;
+    align-self:flex-start;width:calc(100% / var(--hs));max-width:none;margin-inline:0;padding-inline:calc(var(--pad) / var(--hs));
+    transform:scale(var(--hs));transform-origin:0 0;
+  }
+  .fs-hero__first{display:flex;flex-direction:column}
+  .fs-hero__probe{display:block;position:absolute;top:0;left:0;width:1px;height:calc(calc(100svh / var(--zoom-units, 1)) - var(--cue-gap) + var(--ios-guard, 0px));visibility:hidden;pointer-events:none}
+  .fs-hero__scroll{position:static;display:flex;margin:18px 0 calc(var(--cue-gap) / var(--hs));transform:none}
+  .fs-anim .fs-hero__scroll{animation:fs-fade .8s 1.4s both}
   .fs-hero__top{margin-bottom:28px}
+  .fs-when{margin-top:22px}
+  .fs-clock,.fs-hero__foot{margin-top:24px}
+  .fs-night{margin-top:24px}
+  .fs-night__cue i{display:none}
+  /* La forme d'onde seule, avec son début et sa fin : les heures de chaque set sont au line-up, juste après */
+  .fs-night__sets{display:none}
+  .fs-night__ends{margin-top:8px}
   .fs-hero h1{font-size:calc(min(calc(var(--usable) / (max(var(--chars-m, 8), 5) * .8)),6.2rem) * var(--fit, 1));line-height:.86}
   .fs-br--d:not(.fs-br--m){display:none}
   .fs-br--m:not(.fs-br--d){display:inline}
@@ -1110,7 +1175,6 @@ a.fs-skip__btn:focus-visible{outline:2px solid var(--lav);outline-offset:6px;bor
   .fs-act::before{left:calc(4.4rem + 12px + 9px)}
   .fs-act__when{padding-top:2px}
   .fs-act__when b{font-size:1.15rem}
-  .fs-act__when small{font-size:.64rem}
   .fs-act__dot{margin-top:6px}
   .fs-act__name{font-size:clamp(1.5rem,calc(7.4vw / var(--zoom-units, 1)),2.4rem)}
   /* Quand et où : une information par ligne (les losanges, en bout ou en début de ligne, ne séparaient plus rien) */
@@ -1126,9 +1190,9 @@ a.fs-skip__btn:focus-visible{outline:2px solid var(--lav);outline-offset:6px;bor
   .fs-access__links{width:100%}
   .fs-access__links a{flex:1 1 auto;justify-content:center}
   .event-mapstage{aspect-ratio:1.45 / 1;border-radius:16px}
-  .fs-access__scene > .event-mapstage{aspect-ratio:1.1 / 1}
-  .event-mapstage__label{font-size:.5rem;letter-spacing:.1em;padding:2px 6px}
-  .event-mapstage__town{left:10px;top:10px;font-size:.58rem}
+  .fs-access__scene > .event-mapstage{aspect-ratio:1.3 / 1}
+  .event-mapstage__label{letter-spacing:.1em;padding:2px 6px}
+  .event-mapstage__town{left:10px;top:10px}
   .fs-next__up{grid-template-columns:auto minmax(0,1fr)}
   .fs-next__go{display:none}
   .fs-next__up.is-waiting .btn{grid-column:1 / -1;text-align:center}
@@ -1141,6 +1205,99 @@ a.fs-skip__btn:focus-visible{outline:2px solid var(--lav);outline-offset:6px;bor
   .fs-skip__btn.is-empty{display:none}
   .fs-skip:has(.fs-skip__btn.is-empty) .fs-skip__btn{grid-column:1 / -1}
   .fs-about__text{font-size:.98rem;line-height:1.7}
+
+  /* Boutons secondaires du haut (agenda, itinéraire, partage) : sur une seule ligne, icône et libellé court */
+  .fs-actions .btn-hero-line{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:.45em;min-width:0;padding-inline:.5em;white-space:nowrap}
+  .fs-actions__icon{display:block;flex:none;width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .fs-actions__short{display:inline}
+  .fs-actions__long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+  /* Line-up : les noms écrits pleins, en couleur de texte (le contour était peu lisible à cette taille ; le
+     dégradé découpé sur le texte ne s'affiche pas partout sur le lien du nom). Allumé : blanc, avec un halo. */
+  .fs-act__name{color:#ddd3fb;-webkit-text-stroke:0;background:none;transition:color .5s ease,text-shadow .5s ease}
+  .fs-act.is-lit .fs-act__name,.fs-act:focus-within .fs-act__name{color:#fff;text-shadow:0 0 18px color-mix(in srgb,var(--fx-a) 70%,transparent)}
+  .fs-act.is-live .fs-act__name,.fs-act--contest .fs-act__name{color:var(--pink-text)}
+
+  /* Petits textes : 11 px au moins (statut, styles, chiffres, horaires, pastilles, plans, crédits, navigation) */
+  .fs-status,.fs-genres li,.fs-tally span,.fs-fig__num,.fs-act__when small,.fs-act__meta,.fs-tk__badge,.event-maps__credit,
+  .fs-next__text small,.fs-skip__text small,.fs-skip__all,.fs-about__credit,.event-mapstage__town{font-size:.7rem}
+  .event-mapstage__label{font-size:.7rem;letter-spacing:.06em}
+  .fs-genres li{padding-inline:.8em;letter-spacing:.12em}
+
+  /* La foule : moins de vide autour (sa marge haute se fond dans celle des infos pratiques) */
+  .fs-crowd{margin-top:-24px}
+  .fs-crowd + .fs-next{margin-top:16px}
+
+  /* Les chiffres de « La soirée », centrés sous le texte */
+  .fs-tally{justify-content:center}
+
+  /* La soirée : comme sur ordinateur, les photos sont dans la brume derrière les mots (et non plus en dessous) :
+     la première en haut à droite, sous le titre ; la seconde sous la fin du texte, au-dessus des chiffres. La
+     section tient sur un écran ; les légendes restent lues par les lecteurs d'écran. */
+  .fs-haze:not(.is-empty){position:absolute;inset:-12px 0 -8px;height:auto;margin:0 calc(50% - calc(50vw / var(--zoom-units, 1)))}
+  .fs-haze:not(.is-empty) .fs-haze__photo{opacity:.55}
+  .fs-haze .fs-haze__photo--1{top:0;right:0;width:78%;height:46%}
+  .fs-haze .fs-haze__photo--2{top:44%;bottom:auto;left:0;width:84%;height:38%}
+  .fs-haze[data-photos="1"] .fs-haze__photo--1{width:86%;height:58%}
+  .fs-haze__photo .fs-fig{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* (pas d'ombre sur le titre ni sur les nombres : leur dégradé découpé sur le texte la laisserait voir) */
+  .fs-about__text,.fs-tally span{text-shadow:0 1px 14px rgba(7,5,26,.85)}
+  /* Le crédit, à la verticale contre le bord droit de l'écran, en petit : dans la marge, hors de la colonne du
+     texte (qui commence à 20 px du bord) */
+  .fs-about__credit{right:calc(50% - calc(50vw / var(--zoom-units, 1)) + 4px);bottom:0;font-size:.56rem;letter-spacing:.1em}
+
+  /* Sous la carte : le nom de la salle et l'adresse remontent dans le fondu du bas du plan, serrés ; le crédit des
+     plans passe à la verticale contre le bord droit, en petit, comme celui des photos */
+  .fs-access__scene > .event-mapstage{margin-bottom:-40px}
+  .fs-access__info{gap:4px}
+  .fs-access__address{text-shadow:0 1px 14px rgba(7,5,26,.9)}
+  .fs-access__info .event-maps__credit{
+    position:absolute;right:calc(50% - calc(50vw / var(--zoom-units, 1)) + 4px);bottom:0;margin:0;
+    writing-mode:vertical-rl;font-size:.56rem;letter-spacing:.1em;white-space:nowrap;
+  }
+  .fs-access__info .event-maps__credit a::after{inset:-4px -14px}
+}
+/* Écrans tactiles : une zone de 44 px au moins autour des petits liens, sans changer leur dessin */
+@media (pointer:coarse){
+  .fs-act__name a,.fs-skip__all,.event-gallery-link,.fs-hero__top .event-back,.event-maps__credit a{position:relative}
+  .fs-act__name a::after,.fs-skip__all::after,.event-gallery-link::after,.fs-hero__top .event-back::after,.event-maps__credit a::after{content:"";position:absolute;inset:-8px -4px}
+  .fs-skip__all::after{inset:-10px -6px}
+  .fs-hero__top .event-back::after{inset:-5px 0}
+  .event-maps__credit a::after{inset:-15px -4px}
+  .fs-skip__track a::before{inset:-16px}
+}
+/* Écrans tactiles : Safari sur iPhone fermait encore l'onglet de la fiche (« Un problème récurrent est survenu » :
+   mémoire graphique). Chacun de ces effets lui demandait une image hors écran de sa surface (×9 sur un écran ×3),
+   souvent refaite à chaque image : faisceaux floutés, fusionnés et en balayage continu ; photo floutée qui suit le
+   défilement (son flou reste, elle ne bouge plus) et dont l'entrée animait ce flou ; grain fusionné sur toute la
+   scène ; flou sous la barre d'achat, toujours à l'écran. Le décor reste le même, immobile une fois posé (brume :
+   plus haut ; lasers : evenement.js, drawLasers, sans masque). */
+@media not ((hover:hover) and (pointer:fine)){
+  .fs-beam{filter:none;mix-blend-mode:normal}
+  .fs-anim .fs-beam,.fs-anim .fs-beam:nth-child(odd){animation:fs-beam-on 1.2s .5s ease both}
+  /* Immobiles, les faisceaux ne se croisent pas (le croisement de leurs angles de repos n'existait que le temps
+     d'un balayage) : ils s'ouvrent en éventail depuis le plafond */
+  .fs-beam:nth-child(2){--r:18deg}
+  .fs-beam:nth-child(3){--r:6deg}
+  .fs-beam:nth-child(4){--r:-6deg}
+  .fs-beam:nth-child(5){--r:-18deg}
+  .fs-hero__photo{transform:scale(1.06)}
+  .fs-anim .fs-hero__photo{animation-name:fs-focus-touch}
+  .fs-hero__haze{display:none}
+  .fs-buybar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(14,9,44,.97)}
+  /* Le bas du ciel se fond dans la couleur de la page (celle de body) : Safari (iOS 26) laisse voir la page
+     sous sa barre flottante, plus bas que le ciel fixe (aucune unité css ne mesure cette bande) ; la lueur de
+     l'aube, allumée dans la seconde moitié de la fiche, s'y arrêtait net en un bandeau lumineux */
+  .fs-sky::before{content:"";position:absolute;left:0;right:0;bottom:0;z-index:1;height:min(34%,260px);background:linear-gradient(180deg,transparent,var(--edge,var(--page)))}
+}
+@keyframes fs-focus-touch{from{opacity:0;scale:1.14}}
+/* Téléphone : le retour n'est qu'une flèche (son libellé reste lu par les lecteurs d'écran), sur la ligne du
+   statut, pour laisser au nom la place du premier écran */
+@media (max-width:760px){
+  .fs-hero__top{flex-wrap:nowrap}
+  .fs-hero__top .event-back{flex:none;justify-content:center;width:44px;height:44px;padding:0;font-size:.9rem}
+  .fs-back__label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .fs-hero__top .event-back::after{inset:0}
 }
 /* Téléphone : billets en rangées (nom à gauche, prix à droite), talon en bas */
 @media (max-width:640px){
@@ -1171,7 +1328,7 @@ a.fs-skip__btn:focus-visible{outline:2px solid var(--lav);outline-offset:6px;bor
 }
 @media (max-width:440px){
   .fs-clock__cell b{font-size:1.6rem}
-  .fs-buybar__text span{display:none}
+  .fs-buybar__text span{overflow:hidden;font-size:.7rem;text-overflow:ellipsis;white-space:nowrap}
   /* La pastille tient sur une ligne : l'année est déjà dans la date, juste en dessous */
   .fs-status{gap:8px;padding-inline:.85em;letter-spacing:.14em}
   .fs-status__year{display:none}

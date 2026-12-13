@@ -343,12 +343,15 @@ function renderEvent(ev) {
     ? `<a class="btn btn-solid event-main-action" href="${escapeHTML(openTicketUrl)}" target="_blank" rel="noopener">Prendre ma place ↗</a>`
     : live && lineup.length ? `<a class="btn btn-solid event-main-action" href="#lineup-title">Voir le line-up en direct</a>`
     : ev.gallerySlug ? `<a class="btn btn-solid event-main-action" href="${escapeHTML(albumPath(ev.gallerySlug))}">Voir les photos ↗</a>` : "";
+  // Téléphone : les boutons secondaires tiennent sur une ligne, chacun avec son icône ; « Ajouter à l'agenda »
+  // s'y affiche « Agenda » (le libellé complet reste celui lu par les lecteurs d'écran).
+  const icon = (paths) => `<svg class="fs-actions__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
   const heroActions = `
       <div class="fs-actions">
         ${mainAction}
-        ${upcoming && !live ? `<button type="button" class="btn btn-hero-line" id="add-to-calendar">Ajouter à l'agenda</button>` : ""}
-        ${ev.venue ? `<a class="btn btn-hero-line" href="#access-title">${upcoming ? "Y aller" : "Le lieu"}</a>` : ""}
-        <button type="button" class="btn btn-hero-line js-share"><span>Partager</span></button>
+        ${upcoming && !live ? `<button type="button" class="btn btn-hero-line" id="add-to-calendar">${icon('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')}<span class="fs-actions__long">Ajouter à l'agenda</span><span class="fs-actions__short" aria-hidden="true">Agenda</span></button>` : ""}
+        ${ev.venue ? `<a class="btn btn-hero-line" href="#access-title">${icon('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>')}<span>${upcoming ? "Y aller" : "Le lieu"}</span></a>` : ""}
+        <button type="button" class="btn btn-hero-line js-share">${icon('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6.5h14V13"/>')}<span>Partager</span></button>
       </div>`;
 
   /* La forme d'onde de la nuit : de l'ouverture à la fermeture, une barre par tranche de temps ; chaque set
@@ -400,22 +403,26 @@ function renderEvent(ev) {
         <span class="fs-hero__haze"></span>
       </div>
       <p class="fs-hero__side" aria-hidden="true" translate="no">${escapeHTML(sideText.toUpperCase())}</p>
+      <span class="fs-hero__probe" aria-hidden="true"></span>
       <div class="fs-hero__inner">
-        <div class="fs-hero__top">
-          <a class="event-back" href="evenements.html"><span aria-hidden="true">←</span> Retour aux événements</a>
-          ${statusLine}
+        <div class="fs-hero__first">
+          <div class="fs-hero__top">
+            <a class="event-back" href="evenements.html"><span aria-hidden="true">←</span> <span class="fs-back__label">Retour aux événements</span></a>
+            ${statusLine}
+          </div>
+          <div class="fs-hero__title" style="--chars:${longest};--chars-m:${longestNarrow}">
+            ${about.kicker ? `<p class="fs-kicker"><span class="fs-kicker__parts">${tr(about.kicker).split(" · ").map((part) => `<span>${escapeHTML(part)}</span>`).join("")}</span></p>` : ""}
+            <h1 id="event-title" translate="no">${titleHTML}</h1>
+          </div>
+          ${whenLine}
+          ${clockContent}
+          <div class="fs-hero__foot">
+            ${genres}
+            ${heroActions}
+          </div>
+          ${nightWave}
         </div>
-        <div class="fs-hero__title" style="--chars:${longest};--chars-m:${longestNarrow}">
-          ${about.kicker ? `<p class="fs-kicker"><span class="fs-kicker__parts">${tr(about.kicker).split(" · ").map((part) => `<span>${escapeHTML(part)}</span>`).join("")}</span></p>` : ""}
-          <h1 id="event-title" translate="no">${titleHTML}</h1>
-        </div>
-        ${whenLine}
-        ${clockContent}
-        <div class="fs-hero__foot">
-          ${genres}
-          ${heroActions}
-        </div>
-        ${nightWave}
+        <p class="hero-scroll fs-hero__scroll" aria-hidden="true">scroll<i></i></p>
       </div>
     </section>`;
 
@@ -656,7 +663,7 @@ function renderEvent(ev) {
               ${street || venueName ? `<p class="fs-access__address" translate="no">${escapeHTML([street, town].filter(Boolean).join(", "))}</p>` : ""}
               ${upcoming && ev.doors ? `<p class="fs-access__doors">${escapeHTML(t("Ouverture des portes : {time}", { time: formatTime(ev.doors) }))}</p>` : ""}
               ${routes.length ? `<div class="fs-access__links">${routes.map(([label, url]) => `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">${label} <span aria-hidden="true">↗</span></a>`).join("")}</div>` : ""}
-              ${upcoming && precise ? `<button type="button" class="fs-access__copy" data-address="${escapeHTML(fullAddress)}"><span>Copier l'adresse</span></button>` : ""}
+              ${upcoming && precise ? `<button type="button" class="fs-access__copy" data-address="${escapeHTML(fullAddress)}"><span>Copier l'adresse</span></button><span class="sr-only fs-access__status" role="status"></span>` : ""}
               <p class="event-maps__credit">Plans : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d'OpenStreetMap</a></p>
             </div>
           </div>
@@ -883,14 +890,24 @@ function renderEvent(ev) {
     });
   });
   // Copier l'adresse de la salle (pour un GPS ou un message)
-  root.querySelector(".fs-access__copy")?.addEventListener("click", async (event) => {
-    const button = event.currentTarget;
-    const label = button.querySelector("span");
+  // Confirmation bien visible (le bouton s'allume 2 s) et annoncée aux lecteurs d'écran (zone role="status")
+  const copyButton = root.querySelector(".fs-access__copy");
+  const copyStatus = copyButton?.parentElement.querySelector(".fs-access__status");
+  copyButton?.addEventListener("click", async () => {
+    const label = copyButton.querySelector("span");
+    let text;
     try {
-      await navigator.clipboard.writeText(button.dataset.address);
-      flash(label, tr("Adresse copiée ✓"));
+      await navigator.clipboard.writeText(copyButton.dataset.address);
+      text = tr("Adresse copiée ✓");
+      copyButton.classList.add("is-done");
+      setTimeout(() => copyButton.classList.remove("is-done"), 2200);
     } catch {
-      flash(label, tr("Copie impossible"));
+      text = tr("Copie impossible");
+    }
+    flash(label, text);
+    if (copyStatus) {
+      copyStatus.textContent = text;
+      setTimeout(() => { copyStatus.textContent = ""; }, 2200);
     }
   });
 
@@ -984,25 +1001,74 @@ function setupHero(root) {
 /* ---------- Le nom tient sur ses lignes ----------
    Sa taille est calculée en css d'après le nombre de signes ; des lettres larges (W, M) peuvent faire passer
    un mot à la ligne. On vérifie : s'il y a plus de lignes que de retours à la ligne affichés, la taille baisse
-   par petits pas (--fit). Revérifié quand la largeur change et quand la police est chargée. */
+   par petits pas (--fit). Téléphone : le premier écran (du retour aux boutons, .fs-hero__first) doit aussi
+   tenir au-dessus de « scroll », quelle que soit la hauteur de l'écran ; sinon le nom rapetisse encore.
+   Revérifié quand la taille change et quand la police est chargée. */
 function fitTitle(h1) {
   if (!h1) return;
-  const fit = () => {
+  const hero = h1.closest(".fs-hero");
+  const first = h1.closest(".fs-hero__first");
+  const probe = hero?.querySelector(".fs-hero__probe");
+  const cue = hero?.querySelector(".fs-hero__scroll");
+  // Le nom tient sur ses lignes prévues (un mot par ligne au téléphone) : il rapetisse s'il le faut
+  const fitWidth = () => {
     h1.style.removeProperty("--fit");
     const expected = [...h1.querySelectorAll("br")].filter((br) => getComputedStyle(br).display !== "none").length + 1;
     const lines = () => new Set([...h1.querySelectorAll(".fs-w")].map((word) => word.offsetTop)).size;
     for (let k = 0.97; lines() > expected && k > 0.5; k -= 0.03) h1.style.setProperty("--fit", k.toFixed(2));
   };
+  // Téléphone : le premier écran est mis à l'échelle d'un bloc (--hs, css), la plus grande échelle pour laquelle
+  // « scroll » finit au bas de la partie visible de l'écran (.fs-hero__probe) ; ce qui reste de place passe
+  // au-dessus du nom, la hauteur gagnée ou perdue par l'échelle est rendue en bas (marge négative).
+  // Ailleurs (.fs-hero__first en display:contents), rien de tout cela.
+  const inner = first?.parentElement;
+  const fit = () => {
+    if (!first || !probe || !cue || getComputedStyle(first).display === "contents") {
+      hero?.style.removeProperty("--hs");
+      first?.style.removeProperty("min-height");
+      inner?.style.removeProperty("margin-bottom");
+      fitWidth();
+      return;
+    }
+    first.style.minHeight = "";
+    const target = probe.getBoundingClientRect().height;
+    const bottom = (hs) => {
+      hero.style.setProperty("--hs", hs.toFixed(3));
+      fitWidth();
+      return cue.getBoundingClientRect().bottom - hero.getBoundingClientRect().top;
+    };
+    let lo = 0.6, hi = 1.15;
+    if (bottom(hi) <= target) lo = hi;
+    else if (bottom(lo) < target) {
+      for (let i = 0; i < 9; i++) {
+        const mid = (lo + hi) / 2;
+        if (bottom(mid) <= target) lo = mid; else hi = mid;
+      }
+    }
+    const left = target - bottom(lo);
+    if (left > 1) {
+      // (getBoundingClientRect compte l'échelle et le zoom du site, pas la hauteur css : on convertit)
+      const box = first.getBoundingClientRect().height;
+      if (box) first.style.minHeight = `${first.offsetHeight + left * (first.offsetHeight / box)}px`;
+    }
+    inner.style.marginBottom = `${-(1 - lo) * inner.offsetHeight}px`;
+  };
   // Ajusté à l'image suivante (pas dans le rappel de ResizeObserver : changer la taille du nom pendant
   // l'observation déclenche une boucle signalée par Safari)
-  let width = 0, frame = 0;
+  let width = 0, height = innerHeight, frame = 0;
+  const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
   new ResizeObserver(([entry]) => {
     if (Math.abs(entry.contentRect.width - width) < 1) return;
     width = entry.contentRect.width;
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(fit);
-  }).observe(h1.parentElement);
-  document.fonts?.ready.then(fit);
+    later();
+  }).observe(hero || h1.parentElement); // (largeur de l'écran : pas celle du bloc mis à l'échelle)
+  // Hauteur de l'écran (téléphone tourné, fenêtre redimensionnée) ; pas la barre d'adresse qui se replie
+  addEventListener("resize", () => {
+    if (Math.abs(innerHeight - height) < 120) return;
+    height = innerHeight;
+    later();
+  }, { passive: true });
+  document.fonts?.ready.then(later);
 }
 
 /* ---------- Projecteur : la ligne du line-up qui passe au milieu de l'écran s'allume ----------
@@ -1097,7 +1163,9 @@ function setupRoom(root, ev) {
     const ctx = canvas.getContext("2d");
     const img = ctx.createImageData(cols, rows);
     const narrow = W < 760;
-    const reach = W * (narrow ? 0.7 : 0.42); // portée du jet
+    // Portée du jet. Téléphone : la colonne reste au milieu de l'écran, sur tout le line-up (comme au grand
+    // écran, où elle couvre sa partie droite) ; seul le jet s'adapte, de la buse jusqu'à elle
+    const reach = W * (narrow ? 0.4 : 0.42);
     const climb = Math.max(1, plume.y - top);
     for (let y = 0; y < rows; y++) {
       const py = top + y * CELL;
@@ -1105,13 +1173,15 @@ function setupRoom(root, ev) {
         const px = x * CELL;
         const n = big(x, y) * 0.55 + mid(x, y) * 0.3 + small(x, y) * 0.15;
         const wob = (big(x, y) - 0.5);
-        // Le jet : sort de la buse, se gonfle et commence à monter
-        const d = plume.x - px;
+        // Le jet : sort de la buse, se gonfle et commence à monter (vers la gauche ; vers la droite quand la
+        // machine est à gauche, au téléphone : plume.dir)
+        const d = (plume.x - px) * (plume.dir || 1);
         let jet = 0;
         if (d > -8) {
           const u = Math.min(1.6, Math.max(0, d / reach));
-          const cy = plume.y - 150 * u * u + wob * (4 + 66 * u);
-          const thick = 5 + (narrow ? 70 : 95) * Math.pow(u, 1.05); // resserré à la sortie de la buse
+          // (téléphone : le jet monte moins et s'épaissit plus tôt, la fumée se répand dès la sortie de la machine)
+          const cy = plume.y - (narrow ? 80 : 150) * u * u + wob * (4 + 66 * u);
+          const thick = narrow ? 8 + 120 * Math.pow(u, 0.8) : 5 + 95 * Math.pow(u, 1.05); // resserré à la sortie de la buse
           const k = (py - cy) / thick;
           jet = Math.exp(-k * k * 1.3) * Math.max(0, 1 - 0.5 * u) * Math.min(1, 0.55 + d / 30) * 1.15;
         }
@@ -1120,13 +1190,13 @@ function setupRoom(root, ev) {
         let column = 0;
         if (py < plume.y + 120) {
           const vc = Math.max(0, v);
-          const xc = plume.x - reach * (0.75 + 0.35 * vc) + wob * W * 0.12;
-          const hw = W * ((narrow ? 0.32 : 0.2) + (narrow ? 0.4 : 0.34) * vc);
+          const xc = narrow ? W * (0.55 + 0.05 * vc) + wob * W * 0.1 : plume.x - reach * (0.75 + 0.35 * vc) + wob * W * 0.12;
+          const hw = W * (narrow ? 0.4 + 0.3 * vc : 0.2 + 0.34 * vc);
           const g = (px - xc) / hw;
           // Pied de la colonne : fondu sur quelques centaines de pixels au-dessus du jet (pas de bord net), le
           // jet reste le plus dense près de la machine
           const rise = plume.y - py;
-          const foot = Math.min(1, Math.max(0, (rise + 60) / 380));
+          const foot = Math.min(1, Math.max(0, narrow ? (rise + 140) / 220 : (rise + 60) / 380));
           column = Math.exp(-g * g) * (0.14 + 0.8 * Math.pow(1 - vc, 1.15)) * foot * foot;
         }
         // La nappe lourde qui retombe juste sous la buse
@@ -1150,7 +1220,7 @@ function setupRoom(root, ev) {
 
   // Écrans tactiles : pas de masque. Un masque sur un calque animé haut de plusieurs écrans faisait fermer
   // l'onglet par Safari sur iPhone ; la forme du panache est donc « cuite » avec ses couleurs dans une petite
-  // image (une cellule = 9 px, lissée à l'affichage), que la dérive déplace comme une simple image.
+  // image (une cellule = 9 px, lissée à l'affichage), immobile (event-page.css).
   const baked = !matchMedia("(hover:hover) and (pointer:fine)").matches;
   let fogShape = null;
   const rgbOf = (value) => {
@@ -1183,15 +1253,14 @@ function setupRoom(root, ev) {
     fog.classList.add("is-baked");
     // Les couleurs du flyer arrivent après coup (ambientFrom) : la brume est recolorée
     root.closest(".event-page")?.addEventListener("fs:ambient", paintFog);
-    // La dérive ne tourne qu'à l'écran
-    new IntersectionObserver(([entry]) => fog.classList.toggle("is-offscreen", !entry.isIntersecting)).observe(fog);
   }
 
   // La machine à fumée : posée sur un bras de structure qui sort du bord droit de l'écran (contrefiche, platine
   // de fixation, embout du treillis), sa buse vers la page. Dessinée côté gauche puis retournée. Renvoie la
   // sortie de la buse (repère du panache).
   const drawFogger = (W, y) => {
-    const s = W < 760 ? 0.7 : 1;
+    const narrow = W < 760;
+    const s = narrow ? 0.7 : 1;
     const f = (n) => n.toFixed(1);
     const arm = 132 * s, a0 = y + 16 * s, a1 = y + 32 * s;
     let lace = "";
@@ -1203,7 +1272,9 @@ function setupRoom(root, ev) {
     let grille = "";
     for (let x = bx + 9 * s; x < bx + bw * 0.55; x += 5 * s) grille += `<line class="fs-rig__grille" x1="${f(x)}" y1="${f(by + 7 * s)}" x2="${f(x)}" y2="${f(by + bh - 7 * s)}"/>`;
     const ny = by + bh * 0.5, nx = bx + bw + 18 * s;
-    const brace = { x1: 0, y1: a1 + 54 * s, x2: arm * 0.68, y2: a1 + 2 };
+    // Téléphone (machine à gauche, au-dessus d'un titre aligné à gauche) : contrefiche plus courte, la machine
+    // tient dans l'écart entre les deux sections
+    const brace = { x1: 0, y1: a1 + (narrow ? 30 : 54) * s, x2: arm * (narrow ? 0.5 : 0.68), y2: a1 + 2 };
     const local = `
         <rect class="fs-fogger__plate" x="-6" y="${f(a0 - 10 * s)}" width="${f(10 * s)}" height="${f(a1 - a0 + 20 * s)}" rx="2"/>
         <rect class="fs-fogger__plate" x="-6" y="${f(brace.y1 - 9 * s)}" width="${f(10 * s)}" height="${f(18 * s)}" rx="2"/>
@@ -1217,8 +1288,16 @@ function setupRoom(root, ev) {
         <rect class="fs-rig__box" x="${f(bx)}" y="${f(by)}" width="${f(bw)}" height="${f(bh)}" rx="3"/>${grille}
         <polygon class="fs-rig__head" points="${f(bx + bw)},${f(ny - 5 * s)} ${f(nx)},${f(ny - 7 * s)} ${f(nx)},${f(ny + 7 * s)} ${f(bx + bw)},${f(ny + 5 * s)}"/>
         <circle class="fs-rig__led" style="--c:var(--fx-b)" cx="${f(bx + bw - 10 * s)}" cy="${f(by + 9 * s)}" r="${f(2.4 * s)}"/>
-        <circle class="fs-fogger__glow" cx="${f(nx + 4)}" cy="${f(ny)}" r="${f(26 * s)}"/>`;
-    return { x: W - nx, y: ny, svg: `<g class="fs-fogger" transform="translate(${W} 0) scale(-1 1)">${local}</g>` };
+        ${narrow
+          ? `<circle class="fs-fogger__glow fs-fogger__glow--soft" cx="${f(nx + 4)}" cy="${f(ny)}" r="${f(36 * s)}"/>`
+          : `<circle class="fs-fogger__glow" cx="${f(nx + 4)}" cy="${f(ny)}" r="${f(26 * s)}"/>`}`;
+    // Téléphone : la machine reste à gauche (le jet traverse l'écran vers la brume, au milieu du line-up) ;
+    // sa lueur est un dégradé (Safari n'applique pas le flou css à un élément svg : il y dessinait un disque net)
+    if (narrow) {
+      const glow = `<defs><radialGradient id="fs-fogglow"><stop offset="0" style="stop-color:var(--fx-a);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--fx-a);stop-opacity:0"/></radialGradient></defs>`;
+      return { x: nx, y: ny, dir: -1, svg: `<g class="fs-fogger">${glow}${local}</g>` };
+    }
+    return { x: W - nx, y: ny, dir: 1, svg: `<g class="fs-fogger" transform="translate(${W} 0) scale(-1 1)">${local}</g>` };
   };
 
   // Le rig : une poutre de structure (treillis) sur toute la largeur, ses moteurs à chaîne, deux line arrays
@@ -1307,26 +1386,37 @@ function setupRoom(root, ev) {
     let defs = `<radialGradient id="fs-flare"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" style="stop-color:var(--fx-b);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--fx-b);stop-opacity:0"/></radialGradient>`;
     let body = "";
     let gid = 0;
-    const beam = (x1, y1, x2, y2, color, fade = [0.95, 0.4, 0]) => {
+    // Le fondu vertical de chaque groupe (vfade) est compté dans le dégradé du rayon lui-même, échantillonné
+    // le long du rayon : pas de masque (voir vfade)
+    const beam = (x1, y1, x2, y2, color, fade = [0.95, 0.4, 0], vf = () => 1) => {
       const id = `fs-b${gid++}`;
-      defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"><stop offset="0" style="stop-color:${color};stop-opacity:${fade[0]}"/><stop offset=".55" style="stop-color:${color};stop-opacity:${fade[1]}"/><stop offset="1" style="stop-color:${color};stop-opacity:${fade[2]}"/></linearGradient>`;
+      const along = (t) => (t < 0.55 ? fade[0] + (fade[1] - fade[0]) * (t / 0.55) : fade[1] + (fade[2] - fade[1]) * ((t - 0.55) / 0.45));
+      const stops = Array.from({ length: 11 }, (_, s) => s / 10)
+        .map((t) => `<stop offset="${t}" style="stop-color:${color};stop-opacity:${(along(t) * vf(y1 + (y2 - y1) * t)).toFixed(3)}"/>`).join("");
+      defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}">${stops}</linearGradient>`;
       const line = `x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="url(#${id})"`;
       return `<line class="fs-laser__glow" ${line}/><line class="fs-laser__beam" ${line}/>`;
     };
-    const dustAlong = (ox, oy, ends, n) => {
+    const dustAlong = (ox, oy, ends, n, vf = () => 1) => {
       let dust = "";
       for (let d = 0; d < n; d++) {
         const [ex, ey] = ends[Math.floor(rand() * ends.length)];
         const p = 0.04 + rand() * 0.4;
-        dust += `<circle cx="${f(ox + (ex - ox) * p + (rand() - 0.5) * 8)}" cy="${f(oy + (ey - oy) * p + (rand() - 0.5) * 8)}" r="${(0.5 + rand() * 1.3).toFixed(2)}" opacity="${(0.25 + rand() * 0.6).toFixed(2)}"/>`;
+        const cx = ox + (ex - ox) * p + (rand() - 0.5) * 8, cy = oy + (ey - oy) * p + (rand() - 0.5) * 8;
+        dust += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${(0.5 + rand() * 1.3).toFixed(2)}" opacity="${((0.25 + rand() * 0.6) * vf(cy)).toFixed(2)}"/>`;
       }
       return `<g class="fs-laser__dust">${dust}</g>`;
     };
-    // Masque limité à la bande de ses repères (au-delà, rien n'est visible) : un masque grand comme toute la
-    // fiche coûte une image de cette taille à l'affichage, de quoi faire fermer l'onglet par Safari sur iPhone
-    const vfade = (id, stops) => {
-      const y0 = Math.max(0, stops[0][0]), y1 = Math.min(H, stops.at(-1)[0]), h = Math.max(1, y1 - y0);
-      return `<linearGradient id="${id}-g" gradientUnits="userSpaceOnUse" x1="0" y1="${f(stops[0][0])}" x2="0" y2="${f(stops.at(-1)[0])}">${stops.map(([y, o]) => `<stop offset="${((y - stops[0][0]) / Math.max(1, stops.at(-1)[0] - stops[0][0])).toFixed(3)}" stop-color="#fff" stop-opacity="${o}"/>`).join("")}</linearGradient><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="${f(y0)}" width="${W}" height="${f(h)}"><rect y="${f(y0)}" width="${W}" height="${f(h)}" fill="url(#${id}-g)"/></mask>`;
+    // Fondu vertical d'un groupe de rayons : opacité selon la hauteur, entre des repères [y, opacité]. Pas de
+    // masque SVG : Safari garde une image de chaque masque, haute de plusieurs écrans sur un téléphone (×3),
+    // de quoi faire fermer l'onglet sur iPhone ; le fondu est donc reporté dans les dégradés des rayons
+    const vfade = (stops) => (y) => {
+      if (y <= stops[0][0]) return stops[0][1];
+      for (let i = 1; i < stops.length; i++) {
+        const [ya, oa] = stops[i - 1], [yb, ob] = stops[i];
+        if (y <= yb) return oa + (ob - oa) * ((y - ya) / Math.max(1, yb - ya));
+      }
+      return stops.at(-1)[1];
     };
 
     // 1. Le rig → La soirée
@@ -1336,7 +1426,7 @@ function setupRoom(root, ev) {
       const lineup = rectOf(".fs-lineup");
       const end = lineup ? lineup.top + 40 : (about ? about.bottom + 240 : rigBox.bottom + 900);
       const fadeFrom = about ? Math.max(rigBox.bottom + 200, about.bottom - about.height * 0.3) : end - 400;
-      defs += vfade("fs-rigfade", [[rigBox.top, 1], [fadeFrom, 1], [end, 0]]);
+      const rigFade = vfade([[rigBox.top, 1], [fadeFrom, 1], [end, 0]]);
       const fans = [
         // à gauche : une large nappe lavande et blanche, presque rasante en haut
         { at: emitters[0], dir: 1, angles: narrow ? [12, 24, 40, 62] : [9, 15, 22, 31, 42, 55, 74], colors: ["var(--fx-a)", "color-mix(in srgb,var(--lav) 45%,#fff)"] },
@@ -1352,13 +1442,14 @@ function setupRoom(root, ev) {
           const len = Math.min(W * 2.4, (end - ey) / Math.sin(a));
           const x2 = ex + dir * Math.cos(a) * len, y2 = ey + Math.sin(a) * len;
           ends.push([x2, y2]);
-          beams += beam(ex, ey, x2, y2, colors[k % colors.length], [0.95, 0.5, 0.15]);
+          beams += beam(ex, ey, x2, y2, colors[k % colors.length], [0.95, 0.5, 0.15], rigFade);
         });
         const first = ends[0], last = ends[angles.length > 4 ? angles.length - 1 : angles.length - 2] || ends.at(-1);
         defs += `<radialGradient id="fs-sheet${n}" gradientUnits="userSpaceOnUse" cx="${f(ex)}" cy="${f(ey)}" r="${f(W * 0.8)}"><stop offset="0" style="stop-color:${colors[0]};stop-opacity:.2"/><stop offset="1" style="stop-color:${colors[0]};stop-opacity:0"/></radialGradient>`;
-        body += `<g class="fs-laser" mask="url(#fs-rigfade)">
+        // La nappe (dégradé radial) s'est déjà éteinte avant le début du fondu : elle n'en a pas besoin
+        body += `<g class="fs-laser">
           <polygon class="fs-laser__sheet" points="${f(ex)},${f(ey)} ${first.map(f).join(",")} ${last.map(f).join(",")}" fill="url(#fs-sheet${n})"/>
-          ${beams}${dustAlong(ex, ey, ends, narrow ? 10 : 22)}
+          ${beams}${dustAlong(ex, ey, ends, narrow ? 10 : 22, rigFade)}
           <circle class="fs-laser__flare" cx="${f(ex)}" cy="${f(ey)}" r="${narrow ? 22 : 34}"/>
         </g>`;
       });
@@ -1369,7 +1460,7 @@ function setupRoom(root, ev) {
     const roll = rectOf(".fs-roll");
     if (tickets && roll) {
       const vx = W / 2 + (rand() - 0.5) * W * 0.08, vy = (roll.top + roll.bottom) / 2;
-      defs += vfade("fs-tkfade", [[tickets.top - 120, 0], [tickets.top + tickets.height * 0.15, 1], [tickets.bottom - tickets.height * 0.1, 1], [tickets.bottom + 160, 0]]);
+      const tkFade = vfade([[tickets.top - 120, 0], [tickets.top + tickets.height * 0.15, 1], [tickets.bottom - tickets.height * 0.1, 1], [tickets.bottom + 160, 0]]);
       let beams = "";
       const walls = [[-10, narrow ? 3 : 5, ["var(--fx-a)", "color-mix(in srgb,var(--lav) 45%,#fff)"]], [W + 10, narrow ? 2 : 3, ["var(--fx-b)"]]];
       walls.forEach(([wx, count, colors], side) => {
@@ -1378,10 +1469,10 @@ function setupRoom(root, ev) {
           // Le rayon vise le centre des billets mais s'arrête à leur bord
           const stopX = side ? roll.right + 24 : roll.left - 24;
           const p = Math.min(1, Math.max(0.2, (stopX - wx) / (vx - wx)));
-          beams += beam(wx, wy, wx + (vx - wx) * p, wy + (vy - wy) * p, colors[k % colors.length], [0.95, 0.65, 0.3]);
+          beams += beam(wx, wy, wx + (vx - wx) * p, wy + (vy - wy) * p, colors[k % colors.length], [0.95, 0.65, 0.3], tkFade);
         }
       });
-      body += `<g class="fs-laser" mask="url(#fs-tkfade)">${beams}</g>`;
+      body += `<g class="fs-laser">${beams}</g>`;
     }
     lasers.setAttribute("viewBox", `0 0 ${W} ${H}`);
     lasers.innerHTML = `<defs>${defs}</defs>${extra}${body}`;
@@ -1413,9 +1504,9 @@ function setupRoom(root, ev) {
       if (above && after) {
         const gapTop = (above.getBoundingClientRect().bottom - base) / k;
         const gapBottom = (after.getBoundingClientRect().top - base) / k;
-        fogger = drawFogger(W, (gapTop + gapBottom) / 2 - 16);
+        fogger = drawFogger(W, (gapTop + gapBottom) / 2 - (W < 760 ? 30 : 16));
         const top = rig ? (rig.getBoundingClientRect().bottom - base) / k - 40 : fogger.y - 900;
-        drawFog(W, { x: fogger.x, y: fogger.y, top });
+        drawFog(W, { x: fogger.x, y: fogger.y, dir: fogger.dir, top });
       }
       fog.hidden = !fogger;
       drawLasers(W, H, emitters, fogger?.svg);
@@ -1489,14 +1580,15 @@ function setupAudio(root, ev, src) {
   document.addEventListener("visibilitychange", () => { if (document.hidden) player.pause(); });
 }
 
-/* ---------- Barre d'achat : visible quand ni les boutons du haut ni ceux des billets ne sont à l'écran ----------
+/* ---------- Barre d'achat : visible quand ni les boutons du haut, ni les billets, ni les boutons d'itinéraire ne sont à l'écran ----------
    Seulement après avoir dépassé les boutons du haut, et jamais par-dessus le pied de page. Vérifié au
    défilement (une image sur deux au plus) et au redimensionnement. */
 function setupBuyBar(root) {
   const bar = root.querySelector(".fs-buybar");
   const actions = root.querySelector(".fs-actions");
   if (!bar || !actions) return;
-  const watched = [actions, root.querySelector(".fs-tickets__foot"), document.querySelector(".site-footer")].filter(Boolean);
+  // Ni par-dessus les billets, ni par-dessus les boutons d'itinéraire (Waze, Google Maps…) et « Copier l'adresse »
+  const watched = [actions, root.querySelector(".fs-tickets"), root.querySelector(".fs-access__links"), root.querySelector(".fs-access__copy"), document.querySelector(".site-footer")].filter(Boolean);
   const onScreen = (el) => {
     const r = el.getBoundingClientRect();
     return r.bottom > 0 && r.top < innerHeight;
@@ -1593,7 +1685,8 @@ function layoutMap(stage) {
     const zoomW = Math.min(imgW * (0.6 / Number(stage.dataset.span || 2.5)), wide ? W * 0.2 : Infinity), zoomH = zoomW / IMG_AR;
     const z = { l: vx - zoomW / 2, t: vy - zoomH / 2, r: vx + zoomW / 2, b: vy + zoomH / 2 };
     const insetW = wide ? Math.min(W * 0.26, 440) : W * 0.42, insetH = insetW / IMG_AR;
-    const i = { l: wide ? Math.min(W - insetW - W * 0.1, z.r + W * 0.05) : W - insetW - W * 0.04, t: (H - insetH) / 2 };
+    // (plan étroit : le zoom laisse au bord droit la place du crédit des plans, écrit à la verticale au téléphone)
+    const i = { l: wide ? Math.min(W - insetW - W * 0.1, z.r + W * 0.05) : W - insetW - W * 0.07, t: (H - insetH) / 2 };
     Object.assign(stage.querySelector(".event-mapstage__zoom").style, { left: `${z.l}px`, top: `${z.t}px`, width: `${zoomW}px`, height: `${zoomH}px` });
     Object.assign(stage.querySelector(".event-mapstage__pin").style, { left: `${vx}px`, top: `${vy}px` });
     // Le nom du village, posé sur le coin du cadre de zoom (jamais sous l'encart)

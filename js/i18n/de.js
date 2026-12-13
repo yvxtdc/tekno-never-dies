@@ -806,6 +806,7 @@ const PAGES = {
   "@tnd6tem": "@tnd6tem",
   "Billetterie ↗": "Tickets ↗",
   "Ajouter à l'agenda": "Zum Kalender hinzufügen",
+  "Agenda": "Kalender",
   "Itinéraire": "Anfahrt",
   "Partager": "Teilen",
   "Une question ?": "Eine Frage?",

@@ -214,12 +214,7 @@ body:has(> main.ev),body:has(> main.ga),body:has(> main.ar){--edge:#07051a}
     content:"";position:absolute;top:0;left:0;right:0;z-index:990;height:90px;pointer-events:none;
     background:linear-gradient(180deg,var(--edge,var(--page)),transparent)
   }
-  /* Fiches soirées : le pied de page est posé sur le ciel de l'aube ; il rejoint la couleur des bords tout en bas */
-  main.event-page ~ .site-footer{isolation:isolate} /* sinon le fondu (z-index -1) passe derrière le ciel */
-  main.event-page ~ .site-footer::after{
-    content:"";position:absolute;left:0;right:0;bottom:0;z-index:-1;height:calc(90px + var(--safe-bottom));pointer-events:none;
-    background:linear-gradient(180deg,transparent,var(--edge,var(--page)))
-  }
+  /* Fiches soirées : pied de page à la couleur des bords (css/components/event-page.css, « Fin de la fiche ») */
 }
 @media print{body::before{content:none}}
 
@@ -2140,7 +2135,8 @@ main{min-height:calc(100svh / var(--zoom-units, 1))}
 
 /* =====================================================================
    Footer compact (partials/footer.html)
-   Une ligne : marque · liens utiles · e-mail, Instagram, haut de page ; puis une fine ligne légale.
+   Grand écran : une ligne (marque · liens utiles · e-mail, Instagram, haut de page), puis une fine ligne légale
+   (crédit · mentions). Fenêtre plus étroite : deux étages rangés, comme au téléphone (voir plus bas).
    Discret (peu de hauteur, textes atténués) mais complet : tout reste à un clic.
    ===================================================================== */
 /* Fond transparent : le fond de la page continue sous le pied de page, sans bande plus sombre ;
@@ -2155,8 +2151,12 @@ main{min-height:calc(100svh / var(--zoom-units, 1))}
 /* Pages qui finissent par le grand lien « Écris-nous » / « Tous les événements » (déjà aéré) : pas de marge en plus */
 main:has(> .cta-row:last-child) ~ .site-footer,
 main:has(.event-page__container > .cta-row:last-child) ~ .site-footer{margin-top:0}
-.site-footer__inner{display:grid;gap:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),26px)}
-.site-footer__main{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px clamp(24px,calc(4vw / var(--zoom-units, 1)),56px)}
+/* La mise en page suit la largeur du pied de page (requête de conteneur, plus bas), pas des retours à la ligne
+   au hasard : laissés libres, les blocs passaient à la ligne un par un selon la fenêtre (icônes seules sur une
+   ligne, crédit au-dessus des mentions). Par défaut, deux étages : la marque et les icônes, les liens dessous ;
+   sous le filet, les mentions puis le crédit centré, tout en bas. */
+.site-footer__inner{display:grid;gap:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),26px);container-type:inline-size}
+.site-footer__main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px clamp(24px,calc(4vw / var(--zoom-units, 1)),56px)}
 
 .site-footer__brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
 .site-footer__brand .badge{width:44px;flex:none;background-image:var(--badge-white);transition:transform .3s}
@@ -2165,7 +2165,7 @@ main:has(.event-page__container > .cta-row:last-child) ~ .site-footer{margin-top
 .site-footer__brand-text b{font-family:var(--display);font-weight:400;font-size:1.1rem;line-height:1;letter-spacing:.02em}
 .site-footer__brand-text span{color:rgba(255,255,255,.55);font-size:.78rem}
 
-.site-footer__nav{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.84rem}
+.site-footer__nav{grid-column:1 / -1;grid-row:2;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.84rem}
 .site-footer__nav a,
 .site-footer__legal a{color:rgba(255,255,255,.78);font-weight:600;text-decoration:none;transition:color .2s}
 .site-footer__nav a:hover,
@@ -2183,12 +2183,21 @@ main:has(.event-page__container > .cta-row:last-child) ~ .site-footer{margin-top
 .site-footer__top:hover{background:var(--gradient-tnd);border-color:transparent;color:#fff}
 
 .site-footer__legal{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
   padding-top:clamp(14px,calc(1.6vw / var(--zoom-units, 1)),18px);border-top:1px solid rgba(255,255,255,.08);
 }
-.site-footer__legal nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.site-footer__legal nav{order:-1;display:flex;flex-wrap:wrap;gap:4px 18px}
 .site-footer__legal a{color:rgba(255,255,255,.5);font-size:.72rem}
-.footer-copy{color:rgba(255,255,255,.4);font-size:.72rem;letter-spacing:.02em}
+.footer-copy{color:rgba(255,255,255,.4);font-size:.72rem;letter-spacing:.02em;text-align:center;text-wrap:balance}
+/* Assez de place (fenêtre large) : tout sur une ligne, puis le crédit à gauche et les mentions à droite */
+@container (min-width:1140px){
+  .site-footer__main{display:flex;justify-content:space-between;column-gap:32px}
+  /* le crédit dans la place qui reste (sur deux lignes équilibrées si une langue l'allonge trop), les mentions
+     d'un bloc à droite */
+  .site-footer__legal{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px}
+  .site-footer__legal nav{order:0;flex-wrap:nowrap}
+  .footer-copy{text-align:left;letter-spacing:0}
+}
 
 /* la ligne de crédit en deux morceaux : sur une ligne ici, sur deux lignes centrées au téléphone */
 .footer-copy__sep{white-space:pre}
