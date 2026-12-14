@@ -1445,8 +1445,14 @@ function setupRoom(root, ev) {
           beams += beam(ex, ey, x2, y2, colors[k % colors.length], [0.95, 0.5, 0.15], rigFade);
         });
         const first = ends[0], last = ends[angles.length > 4 ? angles.length - 1 : angles.length - 2] || ends.at(-1);
-        defs += `<radialGradient id="fs-sheet${n}" gradientUnits="userSpaceOnUse" cx="${f(ex)}" cy="${f(ey)}" r="${f(W * 0.8)}"><stop offset="0" style="stop-color:${colors[0]};stop-opacity:.2"/><stop offset="1" style="stop-color:${colors[0]};stop-opacity:0"/></radialGradient>`;
-        // La nappe (dégradé radial) s'est déjà éteinte avant le début du fondu : elle n'en a pas besoin
+        // La nappe : un dégradé radial depuis l'émetteur, éteint avant le bas des rayons (end), où elle s'arrête :
+        // sur un grand écran, son rayon (80 % de la largeur) dépasse ce bas, qui restait marqué d'un trait ; le
+        // rayon est alors ramené à ce bas et le dégradé s'y éteint en douceur (mêmes valeurs près de l'émetteur)
+        const reachSheet = end - ey;
+        const sheetStops = W * 0.8 <= reachSheet
+          ? [[0, 0.2], [1, 0]]
+          : [[0, 0.2], [0.3, 0.155], [0.55, 0.1], [0.75, 0.05], [0.9, 0.015], [1, 0]];
+        defs += `<radialGradient id="fs-sheet${n}" gradientUnits="userSpaceOnUse" cx="${f(ex)}" cy="${f(ey)}" r="${f(Math.min(W * 0.8, reachSheet))}">${sheetStops.map(([o, a]) => `<stop offset="${o}" style="stop-color:${colors[0]};stop-opacity:${a}"/>`).join("")}</radialGradient>`;
         body += `<g class="fs-laser">
           <polygon class="fs-laser__sheet" points="${f(ex)},${f(ey)} ${first.map(f).join(",")} ${last.map(f).join(",")}" fill="url(#fs-sheet${n})"/>
           ${beams}${dustAlong(ex, ey, ends, narrow ? 10 : 22, rigFade)}
