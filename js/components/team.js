@@ -1,31 +1,27 @@
 /**
- * Équipe de la page Association (association.html, qui charge ce module directement) : cartes des
- * membres construites depuis js/data/equipe.js, carrousel infini (défilement automatique, glisser à la
- * souris ou au doigt) et fiche détaillée en fenêtre (#team-modal). Rendu d'une carte : team-card.js
- * (partagé avec le CMS) ; mise en page : team-composition.js et team-layout.js ; objets chromés :
- * chrome.js ; styles : css/components/team.css.
+ * Équipe de la page Association (association.html, qui charge ce module directement), « Le mur du local » :
+ * les membres de js/data/equipe.js en affiches collées sur le mur, en grappe, chacune un peu penchée et
+ * déchirée à sa façon (plus large pour une fiche qui présente deux personnes), le nom tagué au marqueur.
+ * Un clic ouvre la fiche (#team-modal) : la carte du membre, dessinée dans l'éditeur de mise en page du CMS,
+ * puis sa bio et ses missions.
+ * Rendu d'une carte : team-card.js (partagé avec le CMS) ; mise en page : team-composition.js et
+ * team-layout.js ; styles : css/components/association.css (affiches) et css/components/team.css (carte, fiche).
  * Contrairement aux autres modules de js/components/, celui-ci agit dès son chargement (DOM requis) :
  * il n'est importé ni par les outils Node ni par le CMS.
  */
 import { TEAM } from '../data/equipe.js';
 import { t } from '../i18n/i18n.js';
-import { track as trackClick, layoutZoom } from '../pages/helpers.js';
+import { track as trackClick } from '../pages/helpers.js';
 import { cardComposition } from './team-composition.js';
-import { teamSlide, missionBadge, chromeObject } from './team-card.js';
+import { teamSlide, missionBadge } from './team-card.js';
 
-const carousel = document.querySelector('.team-carousel');
-const track = document.querySelector('.team-track');
+const list = document.querySelector('#team-posters');
 
-if (!carousel || !track) {
+if (!list) {
   throw new Error('Composant équipe introuvable.');
 }
 
-
-/* =========================================================
-   CRÉATION DES CARTES
-   Rendu partagé avec l'éditeur de mise en page du CMS :
-   team-card.js (photo, pastilles, objets chromés).
-========================================================= */
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -34,283 +30,71 @@ function el(tag, className, text) {
   return node;
 }
 
-// clone : copie du carrousel infini, masquée aux lecteurs d'écran et sans identifiants
-const slide = (member, clone = false) => teamSlide(member, {
-  label: t('Voir la fiche de {name}', { name: member.name }),
-  clone
-});
 
+/* =========================================================
+   LES AFFICHES DE L'ÉQUIPE
+   Inclinaison, décalage vertical et bord déchiré tournent d'une affiche à l'autre (motifs fixes : le
+   rendu reste le même d'une visite à l'autre). Affiche large pour une fiche à deux noms (« Céleste & Yelena »).
+========================================================= */
 
-const cards = TEAM.map(member => slide(member));
+const isDuo = (member) => /\s(?:&|et)\s/.test(member.name);
+const TILTS = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -4, 2];
+const SHIFTS = [0, 18, -10, 8, -16, 12, -4, 20];
 
-track.replaceChildren(...cards);
+list.replaceChildren(...TEAM.map((member, index) => {
+  const li = el('li', `wall-poster${isDuo(member) ? ' wall-poster--duo' : ''} tear-${index % 4 + 1}`);
+  li.style.setProperty('--i', index);
+  li.style.setProperty('--r', `${TILTS[index % TILTS.length]}deg`);
+  li.style.setProperty('--dy', `${SHIFTS[index % SHIFTS.length]}px`);
+
+  const button = el('button', 'wall-poster__btn');
+  button.type = 'button';
+  button.dataset.index = index;
+  button.setAttribute('aria-label', t('Voir la fiche de {name}', { name: member.name }));
+
+  const paper = el('span', 'paste wall-poster__paper');
+  const img = el('img');
+  img.src = member.photo;
+  img.alt = '';
+  img.width = 360;
+  img.height = 450;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.draggable = false;
+  img.style.objectPosition = cardComposition(member).photo.position;
+  paper.append(img);
+
+  // Le nom tagué au marqueur ; le rôle dessous, plus petit
+  const tag = el('span', 'wall-poster__tag');
+  tag.setAttribute('aria-hidden', 'true');
+  const name = el('b', null, member.name);
+  name.translate = false;
+  tag.append(name);
+  if (member.role) tag.append(el('span', null, member.role));
+
+  button.append(paper, tag);
+  button.addEventListener('click', () => openModal(index, button));
+  li.append(button);
+  return li;
+}));
 
 
 /* =========================================================
-   DUPLICATION POUR LE CARROUSEL INFINI
-   Copies reconstruites (et non clonées) : chaque objet SVG
-   garde des identifiants de dégradés uniques.
+   FICHE D'UN MEMBRE (MODALE)
+   La carte du membre telle que dessinée dans le CMS (team-card.js), puis son texte.
 ========================================================= */
 
-track.append(...TEAM.map(member => slide(member, true)));
-
-
-/* =========================================================
-   VARIABLES CARROUSEL
-========================================================= */
-
-let offset = 0;
-let lastTime = performance.now();
-
-let paused = false;
-let dragging = false;
-
-let startX = 0;
-let startOffset = 0;
-let dragged = false; // vrai si le doigt / la souris a vraiment bougé (ce n'est plus un clic)
-
-
-/* =========================================================
-   LARGEUR D'UN CYCLE
-========================================================= */
-
-// Distance entre une carte et sa copie : toutes les cartes et tous les espaces d'un cycle,
-// y compris celui qui sépare la dernière carte de la première copie (sinon saut au bouclage).
-function cycleWidth() {
-  const first = track.children[0];
-  const copy = track.children[track.children.length / 2];
-
-  if (!first || !copy) return 0;
-
-  return copy.offsetLeft - first.offsetLeft;
-}
-
-
-/* =========================================================
-   NORMALISATION DU DÉFILEMENT
-========================================================= */
-
-// La piste contient chaque carte deux fois : le décalage est ramené dans ]-cycle, 0]. Revenir d'un
-// cycle entier ne se voit pas, la copie affichée étant identique à l'original.
-function normalize() {
-  const width = cycleWidth();
-
-  if (!width) return;
-
-  while (offset <= -width) {
-    offset += width;
-  }
-
-  while (offset > 0) {
-    offset -= width;
-  }
-}
-
-
-/* =========================================================
-   AFFICHAGE DU CARROUSEL
-========================================================= */
-
-function render() {
-  track.style.transform =
-    `translate3d(${offset}px, 0, 0)`;
-}
-
-
-/* =========================================================
-   ANIMATION AUTOMATIQUE
-========================================================= */
-
-function animate(now) {
-  const dt =
-    Math.min(50, now - lastTime);
-
-  lastTime = now;
-
-  const reducedMotion =
-    window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-  if (
-    !paused &&
-    !dragging &&
-    !reducedMotion
-  ) {
-    // Vitesse : 0,035 px par milliseconde (35 px/s), indépendante de la fréquence d'affichage.
-    offset -= dt * 0.035;
-
-    normalize();
-    render();
-  }
-
-  requestAnimationFrame(animate);
-}
-
-
-/* =========================================================
-   SOURIS
-========================================================= */
-
-carousel.addEventListener(
-  'mouseenter',
-  () => {
-    paused = true;
-  }
-);
-
-carousel.addEventListener(
-  'mouseleave',
-  () => {
-    if (!dragging) {
-      paused = false;
-    }
-  }
-);
-
-
-/* =========================================================
-   SOURIS / DOIGT : DÉBUT DU DÉPLACEMENT
-========================================================= */
-
-let captureTarget = null;
-
-carousel.addEventListener(
-  'pointerdown',
-  (event) => {
-
-    // Clic droit / molette : pas de défilement.
-    if (event.button !== 0) return;
-
-    dragging = true;
-    paused = true;
-
-    carousel.classList.add(
-      'is-dragging'
-    );
-
-    const card =
-      event.target.closest('button[data-member]');
-
-    captureTarget = card || carousel;
-
-    captureTarget.setPointerCapture(
-      event.pointerId
-    );
-
-    startX = event.clientX;
-    startOffset = offset;
-    dragged = false;
-  }
-);
-
-
-/* =========================================================
-   SOURIS / DOIGT : DÉPLACEMENT
-========================================================= */
-
-carousel.addEventListener(
-  'pointermove',
-  (event) => {
-
-    if (!dragging) return;
-
-    if (Math.abs(event.clientX - startX) > 6) dragged = true;
-
-    // Déplacement du pointeur (pixels d'écran) ramené en pixels de mise en page : la bande suit
-    // exactement la souris, même avec le zoom des grands écrans.
-    offset =
-      startOffset +
-      (event.clientX - startX) / layoutZoom();
-
-    normalize();
-    render();
-  }
-);
-
-
-/* =========================================================
-   FIN DU DÉPLACEMENT
-========================================================= */
-
-function endDrag(event) {
-
-  if (!dragging) return;
-
-  dragging = false;
-
-  carousel.classList.remove(
-    'is-dragging'
-  );
-
-  paused =
-    carousel.matches(':hover');
-
-  try {
-    if (
-      captureTarget &&
-      captureTarget.hasPointerCapture(event.pointerId)
-    ) {
-      captureTarget.releasePointerCapture(
-        event.pointerId
-      );
-    }
-  } catch (_) {}
-
-  captureTarget = null;
-}
-
-
-carousel.addEventListener(
-  'pointerup',
-  endDrag
-);
-
-carousel.addEventListener(
-  'pointercancel',
-  endDrag
-);
-
-
-/* =========================================================
-   MODALE
-========================================================= */
-
-const modal =
-  document.querySelector('#team-modal');
-
-const modalImg =
-  document.querySelector('#team-modal-img');
-
-const modalName =
-  document.querySelector('#team-modal-name');
-
-const modalRole =
-  document.querySelector('#team-modal-role');
-
-const modalTags =
-  document.querySelector('#team-modal-tags');
-
-const modalExtra =
-  document.querySelector('#team-modal-extra');
-
-const modalBio =
-  document.querySelector('#team-modal-bio');
-
-const modalPole =
-  document.querySelector('#team-modal-pole');
-
-const modalMood =
-  document.querySelector('#team-modal-mood');
-
-const modalDecor =
-  document.querySelector('#team-modal-decor');
-
-const modalCount =
-  document.querySelector('#team-modal-count');
-
-const modalTagsLabel =
-  document.querySelector('#team-modal-tags-label');
+const modal = document.querySelector('#team-modal');
+const modalMedia = document.querySelector('#team-modal-media');
+const modalName = document.querySelector('#team-modal-name');
+const modalRole = document.querySelector('#team-modal-role');
+const modalTags = document.querySelector('#team-modal-tags');
+const modalExtra = document.querySelector('#team-modal-extra');
+const modalBio = document.querySelector('#team-modal-bio');
+const modalPole = document.querySelector('#team-modal-pole');
+const modalMood = document.querySelector('#team-modal-mood');
+const modalCount = document.querySelector('#team-modal-count');
+const modalTagsLabel = document.querySelector('#team-modal-tags-label');
 
 let lastFocused = null;
 let current = -1;
@@ -325,38 +109,26 @@ const focusableSelector = [
   '[tabindex]:not([tabindex="-1"])'
 ].join(',');
 
-const reducedMotion = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-
-if (
-  !modal ||
-  !modalImg ||
-  !modalName ||
-  !modalRole ||
-  !modalTags ||
-  !modalExtra
-) {
-  throw new Error(
-    'La fenêtre modale de l’équipe est incomplète.'
-  );
+if (!modal || !modalMedia || !modalName || !modalRole || !modalTags || !modalExtra) {
+  throw new Error('La fenêtre modale de l’équipe est incomplète.');
 }
 
-
-/* =========================================================
-   CONTENU DE LA FICHE
-   Mêmes informations qu'avant (photo, nom, rôle, bio,
-   missions, détails), mises en scène avec la composition
-   de la carte : couleurs des missions, objet chromé.
-========================================================= */
+/** Carte non interactive (div au lieu du bouton), comme l'aperçu de l'éditeur du CMS. */
+function staticCard(member) {
+  const li = teamSlide(member, { clone: true });
+  const button = li.querySelector('.team-card');
+  const card = el('div', button.className);
+  card.append(...button.childNodes);
+  button.replaceWith(card);
+  const wrap = el('div', 'team-modal-slide');
+  wrap.append(...li.childNodes);
+  return wrap;
+}
 
 function fillModal(member) {
+  const { colors } = cardComposition(member);
 
-  const { photo, colors, objects } = cardComposition(member);
-
-  modalImg.src = member.photo;
-  modalImg.alt = member.name;
-  modalImg.style.objectPosition = photo.position;
+  modalMedia.replaceChildren(staticCard(member));
 
   // Ambiance : la photo elle-même, très floutée, derrière la fiche
   if (modalMood) {
@@ -377,11 +149,6 @@ function fillModal(member) {
     modalPole.hidden = !modalPole.textContent;
   }
 
-
-  /* -------------------------
-     MISSIONS
-  ------------------------- */
-
   // Chaque médaillon de la carte, avec le texte de sa mission
   modalTags.replaceChildren(
     ...(member.tags || []).map(tag => {
@@ -390,69 +157,26 @@ function fillModal(member) {
       return item;
     })
   );
-
   modalTags.hidden = !modalTags.children.length;
   if (modalTagsLabel) modalTagsLabel.hidden = modalTags.hidden;
 
-
-  /* -------------------------
-     INFORMATIONS
-     Pôle (dans le surtitre) et rôle (sous le nom) sont déjà
-     affichés : seules les autres informations du CMS restent.
-  ------------------------- */
-
+  // Pôle (dans le surtitre) et rôle (sous le nom) sont déjà affichés : seules les autres informations du CMS restent
   const shown = ['Pôle', 'Rôle'];
-
   modalExtra.replaceChildren(
-    ...Object.entries(
-      member.extra || {}
-    ).filter(([key]) => !shown.includes(key)).map(([key, value]) => {
-
-      const wrap =
-        document.createElement('div');
-
-      const dt =
-        document.createElement('dt');
-
-      const dd =
-        document.createElement('dd');
-
-      dt.textContent = key;
-      dd.textContent = value;
-
-      wrap.append(dt, dd);
-
+    ...Object.entries(member.extra || {}).filter(([key]) => !shown.includes(key)).map(([key, value]) => {
+      const wrap = el('div');
+      wrap.append(el('dt', null, key), el('dd', null, value));
       return wrap;
     })
   );
-
   modalExtra.hidden = !modalExtra.children.length;
-
-
-  /* -------------------------
-     OBJET CHROMÉ
-     Celui de la carte, sinon une étincelle violette.
-  ------------------------- */
-
-  if (modalDecor) {
-    const object = objects[0] || { type: 'sparkle', options: { points: 4, tint: 'violet' } };
-    const shape = chromeObject(object.type, object.options);
-    modalDecor.dataset.type = object.type;
-    modalDecor.replaceChildren(...(shape ? [shape] : []));
-  }
 
   if (modalCount) {
     modalCount.textContent = `${current + 1} / ${TEAM.length}`;
   }
 }
 
-
-/* =========================================================
-   OUVERTURE DE LA FICHE
-========================================================= */
-
 function openModal(index, trigger) {
-
   const member = TEAM[index];
   if (!member) return;
 
@@ -465,31 +189,19 @@ function openModal(index, trigger) {
 
   fillModal(member);
 
-
-  /* -------------------------
-     AFFICHER LA MODALE
-  ------------------------- */
-
   modal.hidden = false;
-
-  document.body.style.overflow =
-    'hidden';
-
+  document.body.style.overflow = 'hidden';
   modal.querySelector('.team-modal-close')?.focus();
 }
 
-
-/* =========================================================
-   MEMBRE PRÉCÉDENT / SUIVANT
-========================================================= */
-
+// Membre précédent / suivant ; à la fermeture, le focus revient sur l'affiche du membre affiché
 function step(delta) {
-
   if (TEAM.length < 2) return;
 
   current = (current + delta + TEAM.length) % TEAM.length;
   trackClick(`Équipe · ${TEAM[current].name}`);
   fillModal(TEAM[current]);
+  lastFocused = list.querySelector(`[data-index="${current}"]`) || lastFocused;
 
   // Courte transition de contenu (relancée à chaque changement)
   const card = modal.querySelector('.team-modal-card');
@@ -503,15 +215,8 @@ modal.querySelectorAll('[data-step]').forEach(button => {
   button.addEventListener('click', () => step(Number(button.dataset.step)));
 });
 
-
-/* =========================================================
-   FERMETURE DE LA FICHE
-   Courte sortie animée, sauf si le système limite les
-   animations.
-========================================================= */
-
+// Fermeture : courte sortie animée, sauf si le système limite les animations.
 function closeModal() {
-
   if (modal.hidden || modal.classList.contains('is-closing')) return;
 
   const done = () => {
@@ -530,99 +235,36 @@ function closeModal() {
   closeTimer = setTimeout(done, 180);
 }
 
+document.querySelectorAll('[data-close]').forEach(element => {
+  element.addEventListener('click', closeModal);
+});
 
-/* =========================================================
-   CLIC SUR UNE CARTE
-========================================================= */
+// Clavier : Échap, flèches, tabulation gardée dans la fiche
+document.addEventListener('keydown', event => {
+  if (modal.hidden) return;
 
-track.addEventListener(
-  'click',
-  (event) => {
-
-    const button =
-      event.target.closest(
-        'button[data-member]'
-      );
-
-    if (!button) return;
-
-    // Fin d'un glisser sur une carte : on ne l'ouvre pas.
-    if (dragged && event.detail !== 0) {
-      dragged = false;
-      return;
-    }
-
-    const index =
-      TEAM.findIndex(
-        item =>
-          item.slug ===
-          button.dataset.member
-      );
-
-
-    if (index >= 0) {
-      openModal(index, button);
-    }
+  if (event.key === 'Escape') {
+    closeModal();
+    return;
   }
-);
 
-
-/* =========================================================
-   FERMETURE PAR LE FOND / BOUTON
-========================================================= */
-
-document
-  .querySelectorAll('[data-close]')
-  .forEach(element => {
-
-    element.addEventListener(
-      'click',
-      closeModal
-    );
-  });
-
-
-/* =========================================================
-   CLAVIER : ESC, FLÈCHES, TABULATION
-========================================================= */
-
-document.addEventListener(
-  'keydown',
-  event => {
-
-    if (modal.hidden) return;
-
-    if (event.key === 'Escape') {
-      closeModal();
-      return;
-    }
-
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      step(event.key === 'ArrowLeft' ? -1 : 1);
-      return;
-    }
-
-    if (event.key !== 'Tab') return;
-
-    const focusable = [...modal.querySelectorAll(focusableSelector)]
-      .filter(node => !node.hidden);
-    if (!focusable.length) return;
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    step(event.key === 'ArrowLeft' ? -1 : 1);
+    return;
   }
-);
 
+  if (event.key !== 'Tab') return;
 
-/* =========================================================
-   LANCEMENT
-========================================================= */
+  const focusable = [...modal.querySelectorAll(focusableSelector)].filter(node => !node.hidden);
+  if (!focusable.length) return;
 
-requestAnimationFrame(animate);
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});

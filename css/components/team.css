@@ -1,62 +1,7 @@
-/* Équipe TND — structure inspirée du bandeau de la version de Yannis */
-.team-section{
-  width: 100%;
-  /* Proche de « Notre histoire » : le bas du bandeau garde déjà une marge pour les objets chromés */
-  margin: 0 0 clamp(16px, calc(2vw / var(--zoom-units, 1)), 28px);
-  overflow: hidden;
-}
-
-.team-section__intro{
-  width: 100%;
-  max-width: 1280px;
-  margin-inline: auto;
-  padding-inline: var(--pad);
-}
-
-.team-section__intro h2{
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: clamp(1.8rem, calc(4vw / var(--zoom-units, 1)), 3rem);
-  line-height: 1;
-  text-transform: uppercase;
-  margin: 0 0 .35em;
-}
-
-.team-section__intro p{
-  color: var(--muted);
-  margin: 0 0 1.5rem;
-}
-
-/* Marges haute et basse : place pour les objets chromés qui dépassent des cartes */
-.team-carousel{
-  position: relative;
-  width: calc(100vw / var(--zoom-units, 1));
-  margin-left: 50%;
-  transform: translateX(-50%);
-  overflow: hidden;
-  padding: clamp(28px, calc(3vw / var(--zoom-units, 1)), 40px) 0 clamp(30px, calc(3.4vw / var(--zoom-units, 1)), 48px);
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.team-carousel.is-dragging{ cursor: grabbing; }
-
-/* Couches du bandeau (contexte d'empilement unique : la piste, transformée pour défiler) :
-     0 objets « back »  <  1 cartes et objets « between » (ordre du DOM)  <  3 objets « front ».
-   Aucune de ces valeurs ne change au survol : un objet garde sa couche quoi qu'il arrive. */
-.team-track{
-  --team-gap: clamp(14px, calc(1.6vw / var(--zoom-units, 1)), 24px);
-  display: flex;
-  width: max-content;
-  align-items: stretch;
-  gap: var(--team-gap);
-  margin: 0;
-  padding: 0 var(--pad);
-  list-style: none;
-  will-change: transform;
-}
+/* Équipe TND : la carte d'un membre (rendue par js/components/team-card.js, mise en page saisie dans le CMS)
+   et la fiche qui l'affiche (page Association). Feuille servie telle quelle à l'éditeur de mise en page du
+   CMS (/admin/shared/team.css) : la carte y est rendue exactement comme sur le site.
+   Les affiches de l'équipe collées sur le mur (page Association) sont dans css/components/association.css. */
 
 /* Une diapositive = la carte + ses objets chromés (positionnés par rapport à elle).
    Jamais de transform ni de z-index ici : la diapositive ne crée pas de couche à part. */
@@ -65,9 +10,8 @@
   flex: 0 0 auto;
 }
 
-/* ---------- Plaque de métal brossé (cartes du bandeau et photo de la fiche) ---------- */
-.team-card,
-.team-modal-photo{
+/* ---------- Plaque de métal brossé ---------- */
+.team-card{
   background:
     linear-gradient(90deg, rgba(20,18,34,.34), rgba(20,18,34,0) 9%, rgba(20,18,34,0) 91%, rgba(20,18,34,.34)),
     linear-gradient(180deg, #f7f7fb 0%, #cfced8 13%, #8f8d9d 33%, #e8e7ef 49%, #a6a4b3 67%, #d8d7e0 86%, #fbfbfd 100%);
@@ -387,42 +331,20 @@ button.team-card{
   .team-modal-step:hover{ box-shadow: var(--glow-lav); color: var(--lav); }
 }
 
-/* Photo sur plaque de métal, objet chromé posé sur le coin */
+/* La carte du membre (CMS) : sa largeur est celle de la colonne ; ses objets chromés peuvent en dépasser */
 .team-modal-media{
   position: relative;
+  container-type: inline-size;
   margin: 6px 0 0;
 }
 
-.team-modal-photo{
-  aspect-ratio: 4 / 5;
-  padding: 4.4%;
-  border-radius: 24px;
+.team-modal-slide{
+  --team-gap: 6cqi;
+  position: relative;
+  isolation: isolate;
 }
 
-.team-modal-photo img{
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 16px;
-  box-shadow: 0 0 0 1px rgba(13,11,23,.5), 0 1px 0 1px rgba(255,255,255,.55);
-}
-
-.team-modal-decor{
-  position: absolute;
-  top: -7%;
-  right: -9%;
-  width: 34%;
-  pointer-events: none;
-  transform: rotate(-8deg);
-  filter: drop-shadow(0 6px 12px rgba(5,3,20,.5));
-}
-
-.team-modal-decor[data-type="cocktails"]{ width: 44%; top: auto; bottom: -6%; right: -12%; }
-.team-modal-decor[data-type="thorn"],
-.team-modal-decor[data-type="star-pair"]{ width: 42%; }
-
-.team-modal-decor > *{ display: block; width: 100%; height: auto; }
+.team-modal-slide .team-card{ --card-w: 100cqi; }
 
 /* Texte */
 .team-modal-body{
@@ -656,23 +578,16 @@ button.team-card{
 }
 
 @media (max-width: 700px){
-  .team-track{ padding-inline: 20px; }
-
-  .team-card{ --card-w: min(calc(68vw / var(--zoom-units, 1)), 250px); }
-
   .team-decor--desktop-only{ display: none; }
 
   .team-modal-card{ border-radius: 22px; }
 
   .team-modal-scroll{ grid-template-columns: 1fr; gap: 14px; padding: 14px 18px 76px; }
 
-  /* Photo plus étroite : le bouton Fermer garde son coin ; l'objet chromé passe en bas à gauche */
+  /* Carte plus étroite : le bouton Fermer garde son coin */
   .team-modal-media{ width: min(56%, 240px); justify-self: center; margin-top: 8px; }
 
   .team-modal-close{ top: 10px; right: 10px; }
-
-  .team-modal-decor,
-  .team-modal-decor[data-type]{ top: auto; right: auto; bottom: -8%; left: -16%; transform: rotate(6deg); }
 
   /* Barre du bas plus fine (boutons de 44 px) */
   .team-modal-card::before{ height: 64px; }
@@ -708,9 +623,9 @@ button.team-card{
 
   .team-modal-extra div + div{ box-shadow: 0 -1px 0 var(--line); }
 
-  /* Grande photo au centre, surtitre (TND6TEM — pôle) à la verticale dans la colonne libre à sa gauche,
-     objet chromé en bas à droite. La photo prend la hauteur que le texte laisse libre, entre
-     --photo-min et --photo-max (format 4:5) ; une fiche plus longue défile en entier. */
+  /* Grande carte au centre, surtitre (TND6TEM — pôle) à la verticale dans la colonne libre à sa gauche.
+     La carte prend la hauteur que le texte laisse libre, entre --photo-min et --photo-max (format 4:5) ;
+     une fiche plus longue défile en entier. */
   @supports (width: 1cqh){
     .team-modal-scroll{
       --photo-min: 210px;
@@ -729,24 +644,13 @@ button.team-card{
       margin-top: 0;
     }
 
-    /* Plaque dimensionnée par sa largeur (les % se rapporteraient à toute la colonne) */
-    .team-modal-photo{
+    /* Carte dimensionnée par sa largeur (les % se rapporteraient à toute la colonne) */
+    .team-modal-slide{
       width: var(--photo-w);
-      height: calc(var(--photo-w) * 1.25);
-      padding: calc(var(--photo-w) * .044);
       margin-inline: auto;
     }
 
-    .team-modal-decor,
-    .team-modal-decor[data-type]{
-      left: auto;
-      right: calc(50% - var(--photo-w) * .66);
-      width: calc(var(--photo-w) * .34);
-      transform: rotate(-6deg);
-    }
-    .team-modal-decor[data-type="cocktails"]{ width: calc(var(--photo-w) * .44); }
-    .team-modal-decor[data-type="thorn"],
-    .team-modal-decor[data-type="star-pair"]{ width: calc(var(--photo-w) * .42); }
+    .team-modal-slide .team-card{ --card-w: var(--photo-w); }
 
     /* Les éléments du texte rejoignent la grille de la fiche */
     .team-modal-body{ display: contents; }

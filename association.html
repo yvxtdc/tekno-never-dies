@@ -113,62 +113,121 @@
 </nav>
 <!-- /partial:header -->
 
-  <main id="main">
-    <!-- Qui sommes-nous : le texte et les chiffres à gauche, la photo de l'équipe à droite avec le public de chaque
-         soirée en vumètres. Chiffres et vumètres viennent de js/data (js/pages/association.js). -->
-    <section class="page-head container asso-head" aria-labelledby="story-title">
-      <h1><span class="l2">L'association</span></h1>
-      <img class="decor decor-r decor--float" src="assets/img/decor/thorn.webp" alt="" aria-hidden="true" />
-      <div class="asso-intro">
-        <div class="asso-intro__text">
-          <p class="asso-kicker">Qui sommes-nous ?</p>
-          <h2 id="story-title">Un sound system né à Lauterbourg, devenu une association qui fait danser le Nord Alsace<span>.</span></h2>
-          <p>Tout part d'une envie commune : faire vivre la musique électronique près de chez nous. Une bande de passionné·es s'est équipée, s'est constituée en association, puis a lancé ses propres soirées.</p>
-          <ul class="asso-figures" id="asso-figures" aria-label="En chiffres" hidden></ul>
+  <main id="main" class="wall">
+    <!-- « Le mur du local » : toute la page est un seul mur de béton, éclairé par une baladeuse. Affiches collées,
+         titre à la bombe, l'équipe en affiches, l'histoire en pochoirs et en affiches, un coin de mur encore vierge.
+         Un trait de bombe (#wall-line, tracé par js/pages/association.js) relie le titre, l'équipe, chaque date et
+         l'appel final. Styles : css/components/association.css. -->
+    <svg class="wall-line" id="wall-line" aria-hidden="true" focusable="false"></svg>
+
+    <section class="wall-hero" aria-labelledby="asso-title">
+      <!-- La baladeuse se balance ; sa lumière (sur le mur et les affiches) bouge avec elle -->
+      <div class="wall-lamp" aria-hidden="true">
+        <span class="wall-lamp__light"></span>
+        <svg class="wall-lamp__lamp" viewBox="0 0 80 260">
+          <defs>
+            <radialGradient id="lamp-bulb" cx="50%" cy="58%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f1ecff"/><stop offset="1" stop-color="#b9a6ff"/></radialGradient>
+            <linearGradient id="lamp-metal" x1="0" x2="1"><stop offset="0" stop-color="#5e5a74"/><stop offset=".35" stop-color="#e9e7f2"/><stop offset=".6" stop-color="#9a97ad"/><stop offset="1" stop-color="#4a475e"/></linearGradient>
+            <linearGradient id="lamp-grip" x1="0" x2="1"><stop offset="0" stop-color="#0c0a18"/><stop offset=".4" stop-color="#2f2a45"/><stop offset="1" stop-color="#0c0a18"/></linearGradient>
+          </defs>
+          <path d="M40 0v128" stroke="#0a0818" stroke-width="3"/>
+          <path d="M40 0v128" stroke="#4b4566" stroke-width="1" transform="translate(-.6 0)"/>
+          <rect x="31" y="126" width="18" height="40" rx="5" fill="url(#lamp-grip)"/>
+          <path d="M33 134h14M33 142h14M33 150h14M33 158h14" stroke="#000" stroke-opacity=".5"/>
+          <rect x="27" y="164" width="26" height="12" rx="3" fill="url(#lamp-metal)"/>
+          <ellipse class="wall-lamp__bulb" cx="40" cy="212" rx="21" ry="30" fill="url(#lamp-bulb)"/>
+          <g fill="none" stroke="url(#lamp-metal)" stroke-width="2.2" stroke-linecap="round">
+            <path d="M27 176c-10 14-12 46 0 70M53 176c10 14 12 46 0 70M40 176v76M33 177c-5 20-5 48 1 73M47 177c5 20 5 48-1 73"/>
+            <path d="M18 206h44M20 228h40" stroke-width="1.8"/>
+            <ellipse cx="40" cy="248" rx="13" ry="4"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="container wall-hero__inner">
+        <!-- Affiches collées sur le mur (décor) ; #hero-photo : une photo du dernier album, avec son crédit -->
+        <div class="wall-collage" aria-hidden="true">
+          <figure class="paste paste--h1 paste--duo tear-1"><img src="assets/img/events/soiree1.webp" width="1182" height="665" alt="" fetchpriority="high" /></figure>
+          <figure class="paste paste--h2 tear-2"><img src="assets/img/sound-system/nuit-720.webp" width="720" height="960" alt="" /></figure>
+          <figure class="paste paste--h3 tear-3"><img src="assets/img/img1.webp" width="360" height="372" alt="" /></figure>
+          <figure class="paste paste--h4 tear-4" id="hero-photo" hidden><img alt="" decoding="async" /><figcaption></figcaption></figure>
+          <figure class="paste paste--h5 paste--duo tear-2"><img src="assets/img/sound-system/regie-720.webp" width="720" height="553" alt="" loading="lazy" /></figure>
+          <img class="wall-sticker wall-sticker--badge" src="assets/img/badge-white.webp" width="400" height="400" alt="" decoding="async" />
         </div>
-        <div class="asso-intro__media">
-          <img class="asso-photo" src="assets/img/events/soiree2.webp" width="1086" height="724" alt="L'équipe installe le son et les lumières avant une soirée" decoding="async" />
-          <figure class="asso-crowd" id="asso-crowd" hidden>
-            <figcaption><span class="asso-kicker">Le public</span><span id="crowd-sentence">Personnes présentes à chaque soirée (environ)</span></figcaption>
-            <ol class="asso-crowd__bars" id="crowd-bars"></ol>
-          </figure>
+
+        <div class="wall-hero__text">
+          <p class="wall-kicker">Qui sommes-nous ?</p>
+          <!-- Le titre à la bombe ; ses coulures (la dernière devient le trait de bombe) -->
+          <div class="wall-tag">
+            <h1 class="wall-title" id="asso-title">L'association</h1>
+            <span class="wall-drips" aria-hidden="true"><i style="--x:9%;--h:34px"></i><i style="--x:37%;--h:18px"></i><i style="--x:63%;--h:46px"></i><i data-line="start" style="--x:88%;--h:26px"></i></span>
+          </div>
+          <ul class="wall-figures" id="asso-figures" aria-label="En chiffres" data-line="lane" hidden></ul>
         </div>
       </div>
     </section>
 
-    <section class="team-section" id="equipe" aria-labelledby="equipe-title">
-      <div class="team-section__intro">
-        <div class="agenda-head">
-          <h2 id="equipe-title">L'équipe TND6TEM</h2>
-          <div class="squiggle" aria-hidden="true"></div>
-        </div>
-        <p>Les membres et bénévoles font vivre les pôles technique, événementiel, communication et création.</p>
+    <section class="container wall-intro" aria-labelledby="story-title">
+      <div class="wall-intro__text" data-line="lane">
+        <h2 id="story-title">Un sound system né à Lauterbourg, devenu une association qui fait danser le Nord Alsace<span>.</span></h2>
+        <p>Tout part d'une envie commune : faire vivre la musique électronique près de chez nous. Une bande de passionné·es s'est équipée, s'est constituée en association, puis a lancé ses propres soirées.</p>
       </div>
-      <div class="team-carousel" aria-label="Bandeau de présentation de l'équipe">
-        <ul class="team-track" role="list"></ul>
-      </div>
+      <figure class="paste paste--intro tear-3" data-line="pass" aria-hidden="true"><img src="assets/img/sound-system/banniere-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async" /></figure>
     </section>
 
-    <!-- Notre histoire : un chapitre par année, chacun avec son image (les soirées : leurs affiches).
-         Les années des soirées viennent de js/data/events.js (js/pages/association.js). -->
-    <section class="container asso-history" aria-labelledby="history-title">
-      <div class="asso-history__head">
-        <p class="asso-kicker">Notre histoire</p>
-        <h2 id="history-title">De l'idée au dancefloor<span>.</span></h2>
+    <section class="container wall-team" id="equipe" aria-labelledby="equipe-title">
+      <div class="wall-head">
+        <h2 id="equipe-title" data-line="circle">L'équipe TND6TEM</h2>
+        <p data-line="lane">Les membres et bénévoles font vivre les pôles technique, événementiel, communication et création.</p>
       </div>
-      <!-- Rempli par js/pages/association.js : étapes clés (CMS, « Notre histoire ») et un chapitre par année de soirées -->
-      <ol class="asso-chapters" id="asso-chapters"></ol>
+      <!-- Une affiche par membre (js/components/team.js) ; un clic ouvre sa fiche -->
+      <ul class="wall-crew" id="team-posters" aria-label="Membres de l'équipe" data-line="pass"></ul>
     </section>
 
-    <a class="cta-row" href="rejoindre.html">
-      <span class="cta-row__inner">
-        <span class="cta-row__kicker">Envie de participer ? Tu veux donner un coup de main, proposer un projet ou rejoindre l'équipe ?</span>
-        <span class="cta-row__title"><span>Nous rejoindre</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7"/></svg></span>
+    <section class="container wall-history" aria-labelledby="history-title">
+      <div class="wall-head">
+        <p class="wall-kicker">Notre histoire</p>
+        <h2 id="history-title" data-line="under">De l'idée au dancefloor<span>.</span></h2>
+      </div>
+      <!-- Rempli par js/pages/association.js : étapes clés (CMS, « Notre histoire ») et soirées, dans l'ordre des dates -->
+      <ol class="wall-story" id="asso-chapters"></ol>
+      <p class="wall-note" id="crowd-note" data-line="under" hidden>Chaque soirée a réuni plus de monde que la précédente.</p>
+    </section>
+
+    <a class="container wall-join" href="rejoindre.html">
+      <!-- Un coin de mur repeint, encore vierge : l'autocollant attend un nom -->
+      <span class="wall-join__spot" aria-hidden="true">
+        <span class="wall-hello" data-line="end">
+          <span class="wall-hello__head">Bonjour, je m'appelle</span>
+          <span class="wall-hello__blank"><i></i></span>
+        </span>
+        <svg class="wall-can" viewBox="0 0 90 240">
+          <defs>
+            <linearGradient id="can-body" x1="0" x2="1"><stop offset="0" stop-color="#2a1a6e"/><stop offset=".22" stop-color="#6b4fe0"/><stop offset=".42" stop-color="#c9b8ff"/><stop offset=".56" stop-color="#7a5cf0"/><stop offset="1" stop-color="#1c1150"/></linearGradient>
+            <linearGradient id="can-metal" x1="0" x2="1"><stop offset="0" stop-color="#55526a"/><stop offset=".38" stop-color="#f2f1f7"/><stop offset=".62" stop-color="#a3a1b4"/><stop offset="1" stop-color="#46435a"/></linearGradient>
+            <linearGradient id="can-cap" x1="0" x2="1"><stop offset="0" stop-color="#6d1457"/><stop offset=".4" stop-color="#e45fca"/><stop offset=".62" stop-color="#b6269a"/><stop offset="1" stop-color="#4f0e3f"/></linearGradient>
+          </defs>
+          <ellipse cx="45" cy="232" rx="40" ry="6" fill="#000" opacity=".45"/>
+          <path d="M8 72h74v150c0 6-16 10-37 10S8 228 8 222z" fill="url(#can-body)"/>
+          <path d="M8 196h74v26c0 6-16 10-37 10S8 228 8 222z" fill="url(#can-metal)"/>
+          <path d="M8 72c0-18 16-28 37-28s37 10 37 28z" fill="url(#can-metal)"/>
+          <rect x="30" y="26" width="30" height="22" rx="4" fill="url(#can-cap)"/>
+          <rect x="40" y="18" width="10" height="10" rx="2" fill="#efeaff"/>
+          <circle cx="51" cy="23" r="1.6" fill="#1b1340"/>
+          <path d="M8 104h74M8 188h74" stroke="#fff" stroke-opacity=".25"/>
+          <text x="45" y="154" text-anchor="middle" font-family="Archivo Black, Arial Black, sans-serif" font-size="17" fill="#fff" transform="rotate(-90 45 146)" translate="no">TND6TEM</text>
+          <path d="M20 80c-3 40-3 100 0 140" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="wall-join__text">
+        <span class="wall-join__kicker">Envie de participer ? Tu veux donner un coup de main, proposer un projet ou rejoindre l'équipe ?</span>
+        <span class="wall-join__title">Il reste de la place sur le mur<span>.</span></span>
+        <span class="btn btn-solid wall-join__go">Nous rejoindre <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7"/></svg></span>
       </span>
     </a>
   </main>
 
-  <!-- Fiche d'un membre (js/components/team.js, css/components/team.css) : photo sur plaque chromée,
+  <!-- Fiche d'un membre (js/components/team.js, css/components/team.css) : sa carte dessinée dans le CMS,
        ambiance tirée de la photo, missions illustrées aux couleurs de sa carte. Les flèches précédent /
        suivant restent à la même place à l'écran, quelle que soit la hauteur de la fiche. -->
   <div class="team-modal" id="team-modal" hidden>
@@ -179,10 +238,8 @@
         <button class="team-modal-close" type="button" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 
         <div class="team-modal-scroll">
-          <div class="team-modal-media">
-            <div class="team-modal-photo"><img id="team-modal-img" alt=""></div>
-            <span class="team-modal-decor" id="team-modal-decor" aria-hidden="true"></span>
-          </div>
+          <!-- La carte du membre, telle que dessinée dans le CMS (team-card.js) -->
+          <div class="team-modal-media" id="team-modal-media" aria-hidden="true"></div>
 
           <div class="team-modal-body">
             <p class="team-modal-kicker"><span translate="no">TND6TEM</span><span id="team-modal-pole"></span></p>
