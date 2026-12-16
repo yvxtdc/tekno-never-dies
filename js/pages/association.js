@@ -158,10 +158,11 @@ if (crew) reveal(crew);
 /* ---------- La lumière ----------
    Trois sources pour toute la page (css/components/association.css, « La lumière ») : la baladeuse, le tube néon
    au-dessus des affiches de l'équipe et la lumière rose du dancefloor, sous l'appel final. Elles sont placées dans
-   le repère de la page, sur un seul calque d'ombre ; la baladeuse a une place fixe, les deux autres suivent la
-   mise en page : --tube-at (le bas de la réglette du tube), --crew-w et --crew-end (la largeur et le bas de la
-   grappe d'affiches, que la nappe du tube couvre exactement) et --join-end (le bas du mur), relus à chaque
-   changement de taille. Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
+   le repère de la page, sur un seul calque d'ombre. La flaque de la baladeuse a une place fixe ; le reste suit la
+   mise en page, relu à chaque changement de taille : --intro-top et --intro-end (la scène de présentation, où
+   coule la lumière de la baladeuse), --tube-at (le bas de la réglette du tube), --crew-w et --crew-end (la
+   largeur et le bas de la grappe d'affiches, que la nappe du tube couvre exactement), --story-top (le haut de la
+   frise, où commence la lumière rose) et --join-end (le bas du mur). Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
 
 function light() {
   if (!page) return;
@@ -171,7 +172,14 @@ function light() {
   const tube = page.querySelector(".wall-tube");
   const join = page.querySelector(".wall-join");
   const crew = page.querySelector(".wall-crew");
+  const intro = page.querySelector(".wall-intro");
+  const story = page.querySelector(".wall-history");
   const writes = [];
+  if (intro) {
+    const box = intro.getBoundingClientRect();
+    writes.push(["--intro-top", at(box.top)], ["--intro-end", at(box.bottom)]);
+  }
+  if (story) writes.push(["--story-top", at(story.getBoundingClientRect().top)]);
   if (tube?.getClientRects().length) writes.push(["--tube-at", at(tube.getBoundingClientRect().bottom)]);
   if (crew?.getClientRects().length) {
     const box = crew.getBoundingClientRect();

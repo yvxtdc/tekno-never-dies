@@ -50,16 +50,21 @@
 /* ---------- La lumière ----------
    Les trois sources, dans le repère de la page (x en % de la largeur, y en px depuis le haut de la page) :
    la baladeuse sous le plafond du haut (une flaque presque ronde qui part de l'ampoule, serrée sur le collage et
-   le logo : un plateau, puis sa propre chute, progressive, jusqu'au vrai noir) ; le tube au-dessus de la grappe
+   le logo : un plateau, puis sa propre chute, progressive, jusqu'au vrai noir), qui coule plus bas, moins forte,
+   sur la scène de présentation (--intro-top, --intro-end : le texte et la banderole) ; le tube au-dessus de la grappe
    d'affiches (--tube-at : le bas de sa réglette ; sa nappe suit la boîte de la grappe, --crew-w et --crew-end,
-   et retombe au noir juste à côté) ; la lumière rose, sous le texte de l'appel final (--join-end :
-   bas du mur). Rayons : x en % de la largeur, y en px (une lumière qui déborde sur la section voisine s'y
+   et retombe au noir juste à côté) ; la lumière rose, qui monte du dancefloor : pleine sur l'appel final, en bas
+   du mur (--join-end), elle faiblit en remontant jusqu'au haut de la frise (--story-top). Rayons : x en % de la largeur, y en px (une lumière qui déborde sur la section voisine s'y
    raccorde exactement). */
 .wall{
-  --tube-at:0px;--crew-w:0px;--crew-end:0px;--join-end:0px;
+  --intro-top:0px;--intro-end:0px;--tube-at:0px;--crew-w:0px;--crew-end:0px;--story-top:0px;--join-end:0px;
   --lamp-x:46%;--lamp-y:220px;--lamp-rx:min(calc(42vw / var(--zoom-units, 1)),600px);--lamp-ry:520px;
   /* La flaque de l'ampoule : pleine autour d'elle, puis une chute continue, sans bord */
   --lamp-fall:#000,#000 10%,rgb(0 0 0 / .9) 20%,rgb(0 0 0 / .74) 31%,rgb(0 0 0 / .54) 43%,rgb(0 0 0 / .34) 55%,rgb(0 0 0 / .18) 67%,rgb(0 0 0 / .08) 79%,rgb(0 0 0 / .025) 90%,transparent;
+  /* La coulée de la baladeuse sur la présentation : moins forte que la flaque, sur le texte et la banderole */
+  --spill-x:50%;--spill-y:calc((var(--intro-top) + var(--intro-end)) / 2);
+  --spill-r:min(calc(48vw / var(--zoom-units, 1)),700px) calc((var(--intro-end) - var(--intro-top)) / 2 + 90px);
+  --spill-fall:rgb(0 0 0 / .86),rgb(0 0 0 / .86) 40%,rgb(0 0 0 / .62) 58%,rgb(0 0 0 / .3) 74%,rgb(0 0 0 / .08) 88%,transparent;
   /* Le tube : une nappe serrée sur la grappe d'affiches, pleine sur toute la grappe (coins compris) et un peu moins
      forte en bas, qui retombe au noir en quelques centimètres à gauche et à droite et sous la dernière rangée. C'est le produit
      d'un fondu horizontal et d'un fondu vertical (le masque de l'ombre les croise). */
@@ -72,22 +77,25 @@
     transparent calc(var(--tube-at) - 110px),rgb(0 0 0 / .5) calc(var(--tube-at) - 40px),#000 calc(var(--tube-at) + 10px),
     #000 calc(var(--tube-at) + (var(--crew-end) - var(--tube-at)) * .55),rgb(0 0 0 / .84) var(--crew-end),
     rgb(0 0 0 / .3) calc(var(--crew-end) + 70px),transparent calc(var(--crew-end) + 150px));
-  --pink-x:70%;--pink-y:calc(var(--join-end) - 110px);--pink-r:44% 720px;
-  /* Chute de la lumière rose : un plateau plein, une chute franche, presque rien au-delà */
-  --fall:#000,#000 16%,rgb(0 0 0 / .66) 30%,rgb(0 0 0 / .24) 46%,rgb(0 0 0 / .08) 58%,rgb(0 0 0 / .02) 70%,transparent 80%;
-  /* Les trois flaques de lumière (elles creusent l'ombre) */
+  /* La lumière rose : son cœur sous l'appel, au bas du mur ; le haut de l'ellipse atteint le haut de la frise */
+  --pink-x:50%;--pink-y:calc(var(--join-end) - 60px);
+  --pink-r:min(calc(44vw / var(--zoom-units, 1)),640px) calc(var(--join-end) - var(--story-top) + 60px);
+  --fall:#000,#000 22%,rgb(0 0 0 / .86) 38%,rgb(0 0 0 / .64) 56%,rgb(0 0 0 / .42) 72%,rgb(0 0 0 / .2) 86%,transparent;
+  /* Les flaques de lumière (elles creusent l'ombre) */
   --lamp:radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) var(--lamp-y),var(--lamp-fall));
+  --spill:radial-gradient(var(--spill-r) at var(--spill-x) var(--spill-y),var(--spill-fall));
   --pink:radial-gradient(var(--pink-r) at var(--pink-x) var(--pink-y),var(--fall));
   /* La couleur de chaque lumière sur le béton (en produit : la matière éclairée prend la teinte) */
   --tint:
     radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) var(--lamp-y),#f7f3ee 30%,transparent 80%),
+    radial-gradient(var(--spill-r) at var(--spill-x) var(--spill-y),#efe9e1 40%,transparent 90%),
     radial-gradient(calc(var(--tube-half) * 1.45 + 120px) calc((var(--crew-end) - var(--tube-at)) * .72 + 160px) at var(--tube-x) var(--tube-y),#675c8f 62%,transparent),
-    radial-gradient(var(--pink-r) at var(--pink-x) var(--pink-y),#ff5fcf 34%,transparent 80%);
+    radial-gradient(var(--pink-r) at var(--pink-x) var(--pink-y),#ff5fcf 30%,#c84aa8 70%,transparent);
   /* Le halo, par-dessus le béton et le papier : léger, pour ne pas ternir les affiches */
   --glow:
     radial-gradient(calc(var(--lamp-rx) * .45) calc(var(--lamp-ry) * .45) at var(--lamp-x) var(--lamp-y),rgb(255 248 238 / .14),transparent 75%),
-    radial-gradient(min(26%,360px) 200px at var(--tube-x) calc(var(--tube-at) + 40px),rgb(150 112 255 / .12),transparent 75%),
-    radial-gradient(36% 460px at var(--pink-x) var(--pink-y),rgb(255 70 200 / .26),rgb(255 70 200 / .07) 55%,transparent 78%);
+    radial-gradient(min(calc(26vw / var(--zoom-units, 1)),360px) 200px at var(--tube-x) calc(var(--tube-at) + 40px),rgb(150 112 255 / .12),transparent 75%),
+    radial-gradient(min(calc(30vw / var(--zoom-units, 1)),460px) 420px at var(--pink-x) var(--pink-y),rgb(255 70 200 / .24),rgb(255 70 200 / .06) 55%,transparent 78%);
 }
 /* Le béton : banché, neutre (un calque retire toute teinte, puis la lumière lui donne la sienne). Deux couches de
    béton à sa taille réelle (grain net), décalées d'un demi-panneau, se fondent en « éclaircir » : chaque joint,
@@ -107,9 +115,9 @@
     url(../../assets/img/decor/mur/beton.webp) 170px 90px / 1010px 673px,
     url(../../assets/img/decor/mur/beton.webp) 0 0 / 720px 480px,
     url(../../assets/img/decor/mur/beton.webp) 180px 120px / 720px 480px;
-  /* Les trois teintes (--tint : une par source), puis le gris qui retire toute teinte, l'assombrissement, les
+  /* Les quatre teintes (--tint : la flaque et la coulée de la baladeuse, le tube, la lumière rose), puis le gris qui retire toute teinte, l'assombrissement, les
      traces, le relief, les deux bétons */
-  background-blend-mode:multiply,multiply,multiply,saturation,multiply,normal,soft-light,lighten,normal;
+  background-blend-mode:multiply,multiply,multiply,multiply,saturation,multiply,normal,soft-light,lighten,normal;
   opacity:.34;
 }
 /* Le halo des lumières */
@@ -124,10 +132,10 @@
   display:block;
   background:rgb(var(--night) / calc(1 - var(--ambient)));
   /* Lu de bas en haut : le fondu vertical du tube croisé avec son fondu horizontal, plus la lumière rose, plus la
-     baladeuse ; le tout retiré de l'aplat */
-  -webkit-mask-image:linear-gradient(#000 0 0),var(--lamp),var(--pink),var(--tube-h),var(--tube-v);mask-image:linear-gradient(#000 0 0),var(--lamp),var(--pink),var(--tube-h),var(--tube-v);
+     coulée et la flaque de la baladeuse ; le tout retiré de l'aplat */
+  -webkit-mask-image:linear-gradient(#000 0 0),var(--lamp),var(--spill),var(--pink),var(--tube-h),var(--tube-v);mask-image:linear-gradient(#000 0 0),var(--lamp),var(--spill),var(--pink),var(--tube-h),var(--tube-v);
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
-  -webkit-mask-composite:source-out,source-over,source-over,source-in,source-over;mask-composite:subtract,add,add,intersect,add;
+  -webkit-mask-composite:source-out,source-over,source-over,source-over,source-in,source-over;mask-composite:subtract,add,add,add,intersect,add;
 }
 /* Le tube néon : un luminaire au-dessus de la grappe d'affiches (réglette, pattes vissées, clips, gaine qui monte
    vers le plafond : association.html) ; seul le tube s'allume */
@@ -296,17 +304,16 @@
 .wall-lamp__off{opacity:0}
 .wall-lamp__halo{opacity:.85}
 
-/* ---------- 2. Qui sommes-nous ---------- */
-.wall-intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(36px,calc(6vw / var(--zoom-units, 1)),96px);align-items:center;padding-block:clamp(56px,calc(7vw / var(--zoom-units, 1)),110px)}
-.wall-intro p{max-width:56ch;margin:22px 0 0;color:rgba(255,255,255,.82);font-size:1.02rem;line-height:1.75;text-shadow:0 1px 10px rgba(10,7,22,.7)}
-.wall-intro__art{position:relative;justify-self:end;width:min(100%,500px)}
-.poster--intro{width:100%;rotate:1.6deg;--wear:60px 260px}
+/* ---------- 2. Qui sommes-nous ----------
+   Une seule scène, dans la coulée de la baladeuse (--spill) : la banderole du sound system collée sur le mur, le
+   texte posé contre elle, en bas à gauche (jamais sur la toile blanche : contraste) */
+.wall-intro{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:end;padding-block:clamp(40px,calc(5vw / var(--zoom-units, 1)),80px)}
+.wall-intro h2{font-size:clamp(1.55rem,calc(2.7vw / var(--zoom-units, 1)),2.45rem);line-height:.96}
+.wall-intro p{max-width:46ch;margin:18px 0 0;color:rgba(255,255,255,.84);font-size:1rem;line-height:1.7;text-shadow:0 1px 10px rgba(10,7,22,.8)}
+.wall-intro__text{grid-row:1;grid-column:1;padding-bottom:clamp(10px,calc(2vw / var(--zoom-units, 1)),30px)}
+.wall-intro__art{position:relative;z-index:auto;grid-row:1;grid-column:2;justify-self:start;width:min(100%,640px);margin-left:clamp(20px,calc(3vw / var(--zoom-units, 1)),44px)}
+.poster--intro{width:100%;rotate:-1.4deg;--wear:60px 260px}
 .poster--intro .poster__sheet{aspect-ratio:4 / 3}
-.wall-intro__art{z-index:auto}
-/* Sur grand écran, l'affiche remonte sous le logo, dans le débord de la baladeuse */
-@media (min-width:1024px){
-  .wall-intro__art{align-self:start;margin-top:calc(-1 * clamp(200px,calc(17vw / var(--zoom-units, 1)),260px));margin-right:max(0px,calc((calc(100vw / var(--zoom-units, 1)) - 1024px) * .32))}
-}
 
 /* ---------- 3. L'équipe en affiches ---------- */
 .wall-team{padding-bottom:clamp(40px,calc(5vw / var(--zoom-units, 1)),80px)}
@@ -405,7 +412,10 @@
   .wall-poster__btn:hover .poster__sheet{filter:brightness(1.1)}
 }
 
-/* ---------- 4. L'histoire : une frise compacte ---------- */
+/* ---------- 4. L'histoire : une frise en strates ----------
+   Dans le haut de la lumière rose. Chaque affiche est collée par-dessus la précédente (elle la recouvre en partie
+   et y porte son ombre) : le temps se lit en couches, de la plus ancienne à la plus récente. Les années sont peintes
+   au pochoir, comme le nom du crew. */
 .wall-history{padding-bottom:clamp(20px,calc(2vw / var(--zoom-units, 1)),40px)}
 .wall-history .wall-head{margin-bottom:clamp(64px,calc(6vw / var(--zoom-units, 1)),90px)}
 .wall-story{
@@ -415,16 +425,19 @@
 .wall-step{position:relative;display:flex;flex-direction:column;min-width:0}
 /* Les textes de l'étape passent devant l'ombre ; son affiche ou son autocollant reste dessous et reçoit la lumière */
 .wall-step > :not(.wall-step__art){position:relative;z-index:5}
-/* L'année au pochoir, au-dessus de la première étape de l'année : lettres pleines coupées par le pont du pochoir */
+/* L'année au pochoir, au-dessus de la première étape de l'année, usée comme le nom du crew */
 .wall-step[data-year]::before{
-  content:attr(data-year);position:absolute;left:-.04em;bottom:100%;z-index:5;margin-bottom:.06em;
-  font-family:var(--display);font-size:clamp(1.9rem,calc(2.6vw / var(--zoom-units, 1)),2.6rem);line-height:1;letter-spacing:.04em;
-  color:rgb(226 220 240 / .34);
-  -webkit-mask:linear-gradient(180deg,#000 44%,transparent 44% 54%,#000 54%);mask:linear-gradient(180deg,#000 44%,transparent 44% 54%,#000 54%);
+  content:attr(data-year);position:absolute;left:-.02em;bottom:100%;z-index:5;margin-bottom:.02em;
+  font-family:"Big Shoulders Stencil",var(--display);font-weight:800;font-size:clamp(2.4rem,calc(3.6vw / var(--zoom-units, 1)),3.5rem);line-height:1;letter-spacing:.04em;
+  color:rgb(232 222 240 / .62);
+  -webkit-mask:url(../../assets/img/decor/mur/usure.webp) 120px 40px / 360px 360px;mask:url(../../assets/img/decor/mur/usure.webp) 120px 40px / 360px 360px;
   pointer-events:none;
 }
-.wall-step__art{position:relative;display:flex;align-items:flex-end;justify-content:center;aspect-ratio:1 / 1.08;margin-bottom:30px;rotate:var(--r,0deg);color:inherit;text-decoration:none}
-.wall-step__art .poster{width:82%}
+/* Les strates : l'affiche déborde sur celle d'avant (toujours la suivante par-dessus) et y porte son ombre */
+.wall-step__art{position:relative;display:flex;align-items:flex-end;justify-content:center;aspect-ratio:1 / 1.08;margin-bottom:30px;rotate:var(--r,0deg);color:inherit;text-decoration:none;filter:drop-shadow(-5px 4px 5px rgb(0 0 0 / .5))}
+.wall-step:not(:first-child) .wall-step__art{left:-30%}
+.wall-step__art .poster,
+.wall-step__art .wall-step__blank{width:96%}
 .wall-step__art .poster__sheet{aspect-ratio:4 / 5}
 .wall-step:nth-child(3n) .poster{--wear:180px 60px}
 .wall-step:nth-child(3n+1) .poster{--wear:350px 400px}
@@ -452,19 +465,39 @@
 .wall-note{position:relative;z-index:5;width:fit-content;margin:clamp(48px,calc(5vw / var(--zoom-units, 1)),76px) auto 0;color:#f08ad9;font-family:var(--display);font-size:clamp(1rem,calc(1.5vw / var(--zoom-units, 1)),1.3rem);text-transform:uppercase;text-align:center;rotate:-2deg;text-shadow:0 1px 10px rgba(10,7,22,.7)}
 .wall-note[hidden]{display:none}
 
-/* ---------- 5. Le coin de mur repeint ---------- */
+/* ---------- 5. Le coin de mur repeint ----------
+   Au cœur de la lumière rose : un carré de peinture fraîche (mat, passé au rouleau, bords irréguliers), qui prend
+   la couleur de la lumière ; l'appel bombé dessus, à l'encre noire, encore un peu flou de bombe. La peinture est
+   sous l'ombre (elle reçoit la lumière) ; les textes passent devant. */
 .wall-join{
-  display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(32px,calc(5vw / var(--zoom-units, 1)),80px);align-items:center;
-  padding-block:clamp(90px,calc(9vw / var(--zoom-units, 1)),140px) clamp(70px,calc(8vw / var(--zoom-units, 1)),120px);color:inherit;text-decoration:none;
+  display:grid;justify-items:center;
+  padding-block:clamp(40px,calc(4vw / var(--zoom-units, 1)),64px) clamp(80px,calc(8vw / var(--zoom-units, 1)),120px);color:inherit;text-decoration:none;
 }
-.wall-join__spot{position:relative;display:grid;place-items:center;min-height:clamp(300px,calc(28vw / var(--zoom-units, 1)),380px)}
-.wall-join__text{position:relative;z-index:5;display:grid;justify-items:start;gap:20px}
-.wall-join__kicker{max-width:46ch;color:rgba(255,255,255,.82);font-style:italic;line-height:1.6;text-shadow:0 1px 10px rgba(10,7,22,.7)}
+.wall-join__text{position:relative;display:grid;justify-items:center;gap:22px;max-width:780px;text-align:center}
+.wall-join__kicker,
+.wall-join__title,
+.wall-join__go{position:relative;z-index:5}
+.wall-join__kicker{max-width:46ch;color:rgba(255,255,255,.86);font-style:italic;line-height:1.6;text-shadow:0 1px 10px rgba(10,7,22,.8)}
+.wall-join__patch{position:relative;display:block;padding:clamp(26px,calc(3vw / var(--zoom-units, 1)),40px) clamp(26px,calc(3.6vw / var(--zoom-units, 1)),52px)}
+.wall-join__patch::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  /* Peinture blanche mate sous la lumière rose : le rouleau laisse des passes à peine visibles et des bords secs */
+  background:
+    repeating-linear-gradient(90deg,rgb(0 0 0 / .025) 0 2px,transparent 2px 34px,rgb(255 255 255 / .04) 34px 36px,transparent 36px 61px),
+    linear-gradient(90deg,rgb(80 20 60 / .14),transparent 6% 94%,rgb(80 20 60 / .14)),
+    linear-gradient(176deg,rgb(255 255 255 / .05),transparent 40%,rgb(60 10 50 / .07)),
+    #ecc9e2;
+  /* Les bords du rouleau : la peinture s'éclaircit sur les derniers centimètres, sans arête */
+  -webkit-mask:linear-gradient(90deg,transparent,#000 2.5% 97.5%,transparent),linear-gradient(transparent,#000 6% 94%,transparent);
+  -webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 2.5% 97.5%,transparent),linear-gradient(transparent,#000 6% 94%,transparent);mask-composite:intersect;
+  rotate:-1deg;
+}
 .wall-join__title{
-  font-family:var(--display);font-size:clamp(2rem,calc(4.6vw / var(--zoom-units, 1)),4rem);line-height:.92;text-transform:uppercase;text-wrap:balance;
-  color:transparent;background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;
+  display:block;font-family:var(--display);font-size:clamp(2rem,calc(4.4vw / var(--zoom-units, 1)),3.8rem);line-height:.94;text-transform:uppercase;text-wrap:balance;
+  color:#1a1024;rotate:-2.5deg;
+  text-shadow:0 0 1px rgb(26 16 36 / .9),0 0 7px rgb(26 16 36 / .32),.02em .03em 12px rgb(26 16 36 / .18);
 }
-.wall-join__title span{color:var(--spray);-webkit-text-fill-color:var(--spray)}
+.wall-join__title span{color:#c2309a;text-shadow:0 0 1px rgb(194 48 154 / .9),0 0 8px rgb(194 48 154 / .4)}
 .wall-join__go{display:inline-flex;align-items:center;gap:.6em}
 .wall-join__go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .wall-join:focus-visible{outline:none}
@@ -472,6 +505,18 @@
 @media (hover:hover) and (pointer:fine){
   .wall-join:hover .wall-join__go{transform:translateY(-3px);box-shadow:var(--glow-lav)}
 }
+
+/* ---------- Le pied du mur ----------
+   La plinthe (son arête prend la lumière rose), puis le sol en béton lissé, où la lumière finit sa course en reflet
+   et se fond dans le noir, jusqu'au pied de page. Surface éclairée dessinée d'un bloc, devant l'ombre. */
+.wall-floor{
+  position:relative;z-index:5;display:block;left:50%;width:calc(100vw / var(--zoom-units, 1));translate:-50% 0;height:clamp(70px,calc(8vw / var(--zoom-units, 1)),120px);pointer-events:none;
+  background:
+    linear-gradient(rgb(255 150 225 / .5) 0 1px,#1c1326 1px 10px,#08050f 10px 12px,transparent 12px),
+    radial-gradient(40% 90% at 50% 12px,rgb(255 80 200 / .3),rgb(255 80 200 / .08) 55%,transparent 80%),
+    linear-gradient(#21132a 12px,#120a1b 45%,rgb(var(--night)));
+}
+body[data-page="association"] .site-footer{margin-top:0}
 
 /* ---------- Mouvements ---------- */
 @keyframes wall-rise{from{opacity:0;translate:0 .25em}}
@@ -513,6 +558,10 @@
   .wall-shot--photo{left:17%;top:52%;width:24%}
   .wall-shot--flyer{left:24.5%;top:2%;width:18%}
   .wall-team{--w:clamp(150px,calc(21vw / var(--zoom-units, 1)),190px);--cols:4}
+  /* La présentation sur une colonne : la banderole, puis le texte juste dessous */
+  .wall-intro{grid-template-columns:minmax(0,1fr);gap:0}
+  .wall-intro__art{grid-row:1;grid-column:1;justify-self:end;width:min(84%,620px);margin-left:0}
+  .wall-intro__text{grid-row:2;max-width:620px;margin-top:22px;padding-bottom:0}
 }
 
 /* ---------- Téléphone ----------
@@ -523,7 +572,7 @@
      sous l'appel final */
   /* La baladeuse pend entre le collage et le logo, qui commencent sous sa cage ; sa flaque les couvre, le reste
      de l'écran garde son noir */
-  .wall{--lamp-x:50%;--lamp-y:190px;--lamp-rx:280px;--lamp-ry:360px;--pink-x:50%;--pink-r:90% 600px}
+  .wall{--lamp-x:50%;--lamp-y:190px;--lamp-rx:280px;--lamp-ry:360px;--spill-r:80% calc((var(--intro-end) - var(--intro-top)) / 2 + 70px)}
   .wall-hero{padding-top:calc(78px + var(--safe-top));padding-bottom:28px}
   .wall-hero__inner{
     --sw:min(calc(100vw / var(--zoom-units, 1)),560px);
@@ -544,13 +593,13 @@
   .wall-figures b{font-size:clamp(1.7rem,calc(8vw / var(--zoom-units, 1)),2.2rem)}
   .wall-figures li > span{font-size:.54rem;letter-spacing:.07em}
 
-  .wall-intro{grid-template-columns:minmax(0,1fr);gap:30px;padding-block:44px 64px}
+  .wall-intro{gap:26px;padding-block:44px 56px}
   .wall-intro__text,
   .wall-team .wall-head > *,
   .wall-team .wall-head p,
   .wall-history .wall-head > :not(.wall-paint){max-width:80%}
   .wall-intro p{font-size:.98rem}
-  .wall-intro__art{justify-self:start;width:84%}
+  .wall-intro__art{justify-self:start;width:92%}
 
   .wall-team .wall-head h2{margin-bottom:24px}
   .wall-tube{width:62%;margin-top:40px}
@@ -562,12 +611,12 @@
 
   .wall-history .wall-head{margin-bottom:62px}
   .wall-story{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 18px}
-  .wall-step[data-year]::before{font-size:1.8rem}
+  .wall-step[data-year]::before{font-size:2.3rem}
+  .wall-step:nth-child(2n+1) .wall-step__art{left:0}
   .wall-step h3{margin-top:12px;font-size:.98rem}
   .wall-step p{font-size:.82rem}
 
-  .wall-join{grid-template-columns:minmax(0,1fr);padding-block:70px 64px}
-  .wall-join__spot{min-height:260px}
+  .wall-join{padding-block:64px 72px}
 }
 @media (max-width:440px){
   .wall-hero .wall-kicker{font-size:.66rem}
