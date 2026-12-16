@@ -34,13 +34,15 @@ function el(tag, className, text) {
 
 /* =========================================================
    LES AFFICHES DE L'ÉQUIPE
-   Inclinaison, décalage vertical et coupe du papier tournent d'une affiche à l'autre (motifs fixes : le
-   rendu reste le même d'une visite à l'autre). Affiche large pour une fiche à deux noms (« Céleste & Yelena »).
+   Collées en collage de rue : inclinaison, décalage vertical, taille, coupe du papier et usure tournent
+   d'une affiche à l'autre (motifs fixes : le rendu reste le même d'une visite à l'autre). Affiche large pour
+   une fiche à deux noms (« Céleste & Yelena »). Au survol ou au focus, l'affiche passe devant ses voisines.
 ========================================================= */
 
 const isDuo = (member) => /\s(?:&|et)\s/.test(member.name);
-const TILTS = [-1.6, 1.2, -.8, 1.8, -1.2, .8, -2, 1];
-const SHIFTS = [0, 16, -8, 8, -14, 12, -4, 18];
+const TILTS = [-3, 2.4, -1.2, 3.2, -2.2, 1.6, -3.6, 2];
+const SHIFTS = [0, 26, -10, 14, -18, 22, -6, 30];
+const SCALES = [1.06, .92, 1, .96, 1.1, .9, 1, .94];
 const CUTS = ['cut-1', 'cut-flap', 'cut-3', 'cut-2', 'cut-flap', 'cut-1', 'cut-2', 'cut-3'];
 
 list.replaceChildren(...TEAM.map((member, index) => {
@@ -48,6 +50,9 @@ list.replaceChildren(...TEAM.map((member, index) => {
   li.style.setProperty('--i', index);
   li.style.setProperty('--r', `${TILTS[index % TILTS.length]}deg`);
   li.style.setProperty('--dy', `${SHIFTS[index % SHIFTS.length]}px`);
+  li.style.setProperty('--s', SCALES[index % SCALES.length]);
+  // Usure du papier : chaque affiche montre un autre morceau de la texture
+  li.style.setProperty('--wear', `${(index * 173) % 512}px ${(index * 97) % 512}px`);
 
   const button = el('button', 'wall-poster__btn');
   button.type = 'button';
