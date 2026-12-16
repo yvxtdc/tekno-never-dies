@@ -1,8 +1,8 @@
 // Page association, « Le mur du local » : toute la page est le mur du local de l'asso. Tout ce qui dépend des
 // données vient de js/data, pour rester juste quand une soirée, une étape ou un membre est ajouté dans le CMS.
-//   - Le haut du mur : les chiffres (équipe, DJ, soirées) et une photo du dernier album parmi les affiches.
-//     Le logo peint, le pochoir, le tag, les luminaires et l'autocollant sont du décor (association.html, images
-//     assets/img/decor/mur/, css/components/association.css).
+//   - Le haut du mur : les chiffres (équipe, DJ, soirées), le flyer de la prochaine (ou dernière) soirée et une
+//     photo du dernier album parmi les affiches. Le logo peint, le pochoir, le tag et les luminaires sont du décor
+//     (association.html, images assets/img/decor/mur/, css/components/association.css).
 //   - Les affiches de l'équipe : js/components/team.js.
 //   - L'histoire : les étapes clés (CMS, « Notre histoire ») et les soirées, dans l'ordre des dates, en une
 //     frise compacte ; l'année au pochoir au-dessus de la première étape de chaque année.
@@ -51,7 +51,15 @@ if (figuresList) {
   countUp(figuresList.querySelectorAll("[data-count]"));
 }
 
-// Une affiche du haut du mur : la première photo du dernier album (galerie du CMS), avec son crédit
+// Le flyer frais du haut du mur : celui de la prochaine soirée, sinon de la dernière (une soirée sans flyer est sautée)
+const heroFlyer = document.getElementById("hero-flyer");
+const fresh = events.find((ev) => isNext(ev) && ev.flyer) || past.filter((ev) => ev.flyer).at(-1);
+if (heroFlyer && fresh) {
+  heroFlyer.querySelector("img").src = fresh.flyer;
+  heroFlyer.hidden = false;
+}
+
+// Une affiche du haut du mur : la première photo du dernier album (galerie du CMS), avec son crédit dessous
 const heroPhoto = document.getElementById("hero-photo");
 const photo = [...GALLERY].sort((a, b) => b.year - a.year)[0]?.events?.[0]?.photos?.[0];
 if (heroPhoto && photo) {
@@ -148,7 +156,7 @@ if (crew) reveal(crew);
    d'éclairage de la page (--mw, --ph) décalée de sa propre position (--ox, --oy) : elle est éclairée, ou dans l'ombre, exactement comme
    le béton derrière elle. Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
 
-const LIT = ".wall-paint, .wall-mark, .wall-sticker, .poster, .wall-step__sticker, .wall-step__blank";
+const LIT = ".wall-paint, .poster, .wall-step__sticker, .wall-step__blank";
 const sections = page ? [...page.children].filter((node) => node.matches("section, .wall-join")) : [];
 
 function light() {

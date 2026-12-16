@@ -122,12 +122,14 @@
          Styles : css/components/association.css. -->
 
     <section class="wall-hero" aria-labelledby="asso-title">
-      <!-- La baladeuse, accrochée au plafond : la première source de lumière du mur -->
-      <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span>
+      <!-- La baladeuse, accrochée au plafond : la première source de lumière du mur. À l'arrivée, elle s'allume : la
+           nuit (.wall-night) se retire, l'ampoule éteinte (.wall-lamp__off) s'efface (opacités seules). -->
+      <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span><span class="wall-night" aria-hidden="true"></span>
       <div class="wall-lamp" aria-hidden="true">
         <svg class="wall-lamp__lamp" viewBox="0 0 80 260">
           <defs>
-            <radialGradient id="lamp-bulb" cx="50%" cy="58%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f1ecff"/><stop offset="1" stop-color="#b9a6ff"/></radialGradient>
+            <radialGradient id="lamp-bulb" cx="50%" cy="58%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff9f0"/><stop offset="1" stop-color="#e6d9c6"/></radialGradient>
+            <filter id="lamp-halo" x="-200%" y="-150%" width="500%" height="400%"><feGaussianBlur stdDeviation="10"/></filter>
             <linearGradient id="lamp-metal" x1="0" x2="1"><stop offset="0" stop-color="#5e5a74"/><stop offset=".35" stop-color="#e9e7f2"/><stop offset=".6" stop-color="#9a97ad"/><stop offset="1" stop-color="#4a475e"/></linearGradient>
             <linearGradient id="lamp-grip" x1="0" x2="1"><stop offset="0" stop-color="#0c0a18"/><stop offset=".4" stop-color="#2f2a45"/><stop offset="1" stop-color="#0c0a18"/></linearGradient>
           </defs>
@@ -136,7 +138,9 @@
           <rect x="31" y="126" width="18" height="40" rx="5" fill="url(#lamp-grip)"/>
           <path d="M33 134h14M33 142h14M33 150h14M33 158h14" stroke="#000" stroke-opacity=".5"/>
           <rect x="27" y="164" width="26" height="12" rx="3" fill="url(#lamp-metal)"/>
-          <ellipse class="wall-lamp__bulb" cx="40" cy="212" rx="21" ry="30" fill="url(#lamp-bulb)"/>
+          <ellipse class="wall-lamp__halo" cx="40" cy="212" rx="30" ry="38" fill="#fff3e2" filter="url(#lamp-halo)"/>
+          <ellipse cx="40" cy="212" rx="21" ry="30" fill="url(#lamp-bulb)"/>
+          <ellipse class="wall-lamp__off" cx="40" cy="212" rx="21" ry="30" fill="#3a3550"/>
           <g fill="none" stroke="url(#lamp-metal)" stroke-width="2.2" stroke-linecap="round">
             <path d="M27 176c-10 14-12 46 0 70M53 176c10 14 12 46 0 70M40 176v76M33 177c-5 20-5 48 1 73M47 177c5 20 5 48-1 73"/>
             <path d="M18 206h44M20 228h40" stroke-width="1.8"/>
@@ -151,15 +155,13 @@
           <img class="wall-paint wall-paint--logo" src="assets/img/decor/mur/logo-bombe.webp" width="640" height="758" alt="" decoding="async" />
         </div>
 
-        <!-- Collage de rue : des restes arrachés dessous, une affiche dominante, d'autres collées par-dessus,
-             un autocollant sur le tout. #hero-photo : une photo du dernier album, avec son crédit. -->
+        <!-- Le collage, à gauche de la baladeuse : la photo de la première soirée (bichromie), une photo du dernier
+             album avec son crédit dessous (#hero-photo), et par-dessus, encore frais, le flyer de la prochaine soirée
+             ou de la dernière (#hero-flyer) : js/pages/association.js. -->
         <div class="wall-collage" aria-hidden="true">
-          <span class="poster poster--old poster--o1"><span class="poster__sheet cut-old-1"><img src="assets/img/events/flyer-center-drop-2026.webp" alt="" loading="lazy" decoding="async" /></span></span>
-          <span class="poster poster--old poster--o2"><span class="poster__sheet cut-old-2"><img src="assets/img/events/flyer-ice-boiler-v1-2025.webp" alt="" loading="lazy" decoding="async" /></span></span>
-          <figure class="poster poster--h1 poster--duo"><span class="poster__sheet cut-1"><img src="assets/img/events/soiree1.webp" width="1182" height="665" alt="" fetchpriority="high" /></span></figure>
-          <figure class="poster poster--h2"><span class="poster__sheet cut-flap"><img src="assets/img/sound-system/nuit-720.webp" width="720" height="960" alt="" /></span><span class="poster__flap"><i></i></span></figure>
-          <figure class="poster poster--h3" id="hero-photo" hidden><span class="poster__sheet cut-3"><img alt="" decoding="async" /></span><figcaption></figcaption></figure>
-          <img class="wall-sticker wall-sticker--badge" src="assets/img/badge-white.webp" width="499" height="499" alt="" decoding="async" />
+          <figure class="wall-shot wall-shot--duo"><span class="poster poster--duo"><span class="poster__sheet cut-1"><img src="assets/img/events/soiree1.webp" width="1182" height="665" alt="" fetchpriority="high" /></span></span></figure>
+          <figure class="wall-shot wall-shot--photo" id="hero-photo" hidden><span class="poster"><span class="poster__sheet cut-3"><img alt="" decoding="async" /></span></span><figcaption></figcaption></figure>
+          <figure class="wall-shot wall-shot--flyer" id="hero-flyer" hidden><span class="poster"><span class="poster__sheet cut-2"><img alt="" decoding="async" /></span></span></figure>
         </div>
 
         <div class="wall-hero__text">
