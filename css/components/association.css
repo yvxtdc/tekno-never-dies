@@ -43,15 +43,15 @@
 
 /* ---------- La lumière ----------
    Les trois sources, dans le repère de la page (x en % de la largeur, y en px depuis le haut de la page) :
-   la baladeuse sous le plafond du haut (une flaque ronde qui part de l'ampoule, --lamp-y, et couvre le collage
-   et le logo, avec sa propre chute, progressive) ; le tube au-dessus de la grappe
+   la baladeuse sous le plafond du haut (une flaque presque ronde qui part de l'ampoule, serrée sur le collage et
+   le logo : un plateau, puis sa propre chute, progressive, jusqu'au vrai noir) ; le tube au-dessus de la grappe
    d'affiches (--tube-at : le bas de sa réglette) ; la lumière rose, sous le texte de l'appel final (--join-end :
    bas du mur). Rayons : x en % de la largeur, y en px (une lumière qui déborde sur la section voisine s'y
    raccorde exactement). */
 .wall{
-  --lamp-x:46%;--lamp-y:160px;--lamp-rad:min(calc(54vw / var(--zoom-units, 1)),780px);
-  /* La flaque de l'ampoule : forte près d'elle, puis une chute continue de plus en plus lente (pas de bord) */
-  --lamp-fall:#000,rgb(0 0 0 / .92) 6%,rgb(0 0 0 / .76) 14%,rgb(0 0 0 / .57) 24%,rgb(0 0 0 / .39) 35%,rgb(0 0 0 / .24) 47%,rgb(0 0 0 / .13) 60%,rgb(0 0 0 / .06) 73%,rgb(0 0 0 / .02) 86%,transparent;
+  --lamp-x:46%;--lamp-y:220px;--lamp-rx:min(calc(42vw / var(--zoom-units, 1)),600px);--lamp-ry:520px;
+  /* La flaque de l'ampoule : pleine autour d'elle, puis une chute continue, sans bord */
+  --lamp-fall:#000,#000 10%,rgb(0 0 0 / .9) 20%,rgb(0 0 0 / .74) 31%,rgb(0 0 0 / .54) 43%,rgb(0 0 0 / .34) 55%,rgb(0 0 0 / .18) 67%,rgb(0 0 0 / .08) 79%,rgb(0 0 0 / .025) 90%,transparent;
   --tube-x:50%;--tube-y:calc(var(--tube-at) + 230px);--tube-r:58% 580px;
   --pink-x:70%;--pink-y:calc(var(--join-end) - 110px);--pink-r:44% 720px;
   /* Chute de la lumière : un plateau plein, une chute franche, presque rien au-delà */
@@ -62,17 +62,17 @@
 .wall > :is(section,.wall-join),
 .wall.is-lit :is(.wall-paint,.poster,.wall-step__sticker,.wall-step__blank){
   --map:
-    radial-gradient(circle var(--lamp-rad) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),var(--lamp-fall)),
+    radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),var(--lamp-fall)),
     radial-gradient(var(--tube-r) at var(--tube-x) calc(var(--tube-y) - var(--top)),var(--fall)),
     radial-gradient(var(--pink-r) at var(--pink-x) calc(var(--pink-y) - var(--top)),var(--fall));
   /* La couleur de chaque lumière sur le béton (en produit : la matière éclairée prend la teinte) */
   --tint:
-    radial-gradient(circle var(--lamp-rad) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),#f7f3ee 30%,transparent 80%),
+    radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),#f7f3ee 30%,transparent 80%),
     radial-gradient(var(--tube-r) at var(--tube-x) calc(var(--tube-y) - var(--top)),#b9a4ff 30%,transparent 80%),
     radial-gradient(var(--pink-r) at var(--pink-x) calc(var(--pink-y) - var(--top)),#ff5fcf 34%,transparent 80%);
   /* Le halo, par-dessus le béton et le papier : léger, pour ne pas ternir les affiches */
   --glow:
-    radial-gradient(circle calc(var(--lamp-rad) * .42) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),rgb(255 248 238 / .14),transparent 75%),
+    radial-gradient(calc(var(--lamp-rx) * .45) calc(var(--lamp-ry) * .45) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),rgb(255 248 238 / .14),transparent 75%),
     radial-gradient(26% 300px at var(--tube-x) calc(var(--tube-y) - var(--top)),rgb(150 112 255 / .16),transparent 75%),
     radial-gradient(36% 460px at var(--pink-x) calc(var(--pink-y) - var(--top)),rgb(255 70 200 / .26),rgb(255 70 200 / .07) 55%,transparent 78%);
 }
@@ -209,6 +209,8 @@
 .cut-1{--cut:polygon(.3% .6%,38% 0,71% .5%,99.6% 0,100% 46%,99.4% 99.6%,21% 100%,17% 97.6%,13.5% 98.2%,10% 94.8%,6.5% 95.4%,3.5% 91%,0 89.6%,.5% 44%)}
 .cut-2{--cut:polygon(0 .4%,74% 0,77.5% 2.6%,81% 2%,85.5% 5.8%,89% 5.1%,93% 9.6%,96.5% 10.4%,100% 15.5%,99.5% 58%,100% 99.5%,46% 100%,.5% 99.3%,0 51%)}
 .cut-3{--cut:polygon(.4% 0,51% .5%,100% 0,99.5% 81%,93% 82.5%,84% 81.6%,76% 85%,63% 84.2%,55% 88.6%,43% 88%,33% 91.6%,22% 90.8%,12% 95%,0 94.2%)}
+.cut-torn-1{--cut:polygon(0 3%,38% 0,52% 4%,61% 1%,64% 14%,58% 27%,67% 39%,59% 52%,64% 66%,52% 76%,57% 88%,45% 100%,0 100%)}
+.cut-torn-2{--cut:polygon(8% 24%,22% 13%,34% 19%,47% 7%,62% 12%,77% 2%,100% 6%,100% 71%,91% 77%,84% 74%,73% 86%,61% 82%,52% 93%,38% 89%,27% 100%,0 100%,0 38%)}
 .cut-flap{--cut:polygon(0 .5%,52% 0,99.6% .4%,100% calc(100% - var(--f)),calc(100% - var(--f)) 100%,48% 99.6%,.4% 100%,0 48%)}
 /* Le coin décollé : le dos du papier (fibres, colle sèche), replié, qui projette son ombre sur le mur */
 .poster__flap{position:absolute;right:0;bottom:0;z-index:3;width:var(--f);height:var(--f);pointer-events:none;filter:drop-shadow(-2px -1px 1.5px rgba(0,0,0,.35)) drop-shadow(-5px -4px 6px rgba(0,0,0,.3))}
@@ -230,30 +232,49 @@
 
 /* ---------- 1. Le haut du mur ---------- */
 .wall-hero{position:relative;padding:calc(clamp(92px,calc(12vh / var(--zoom-units, 1)),124px) + var(--safe-top)) 0 clamp(36px,calc(5vw / var(--zoom-units, 1)),72px)}
-/* La scène : le collage à gauche de la baladeuse, le logo à droite, tous deux dans sa flaque ; le titre en bas */
+/* La scène : le collage à gauche de la baladeuse, le logo à droite, tous deux dans sa flaque ; le titre en bas, dans
+   la pénombre (il est blanc) */
 .wall-hero__inner{
   --lw:clamp(300px,calc(27vw / var(--zoom-units, 1)),400px);
   position:relative;display:flex;flex-direction:column;justify-content:flex-end;
   min-height:clamp(620px,calc(78vh / var(--zoom-units, 1)),760px);
+  container-type:inline-size;
 }
 
 /* Le logo peint à la bombe, et ses coulures */
-.wall-logo{position:absolute;left:52%;top:-3%;width:var(--lw);aspect-ratio:640 / 758;pointer-events:none}
+.wall-logo{position:absolute;left:50%;top:-3%;width:var(--lw);aspect-ratio:640 / 758;pointer-events:none}
 .wall-paint--logo{left:0;top:0;width:100%;rotate:-2deg}
 
-/* Le collage, en haut à gauche, sans passer sous la baladeuse : trois affiches (.wall-shot : l'affiche et, pour la
-   photo, son crédit imprimé dessous, hors du papier) */
-.wall-collage{position:absolute;inset:0;pointer-events:none}
-.wall-shot{position:absolute;margin:0;rotate:var(--r,0deg)}
+/* Le collage : un seul bloc collé, du bord gauche jusqu'à la baladeuse (sans passer sous elle), en couches qui se
+   chevauchent. .wall-shot : l'affiche, portée par une ombre courte sur le mur. Le collage passe devant le halo des
+   lumières : un papier éclairé ne devient jamais plus clair que son propre blanc. Sa hauteur suit la largeur (comme
+   celle des affiches) ; le titre commence toujours dessous, même sur un écran large et bas. */
+.wall-collage{position:absolute;left:0;right:0;top:0;height:var(--ch);z-index:3;pointer-events:none}
+.wall-hero__inner{--ch:44cqw}
+.wall-shot{position:absolute;margin:0;rotate:var(--r,0deg);filter:drop-shadow(0 2px 1.5px rgb(0 0 0 / .5)) drop-shadow(0 6px 8px rgb(0 0 0 / .22))}
 .wall-shot[hidden]{display:none}
 .wall-shot .poster__sheet{aspect-ratio:var(--ar)}
-.wall-shot--duo{left:1%;top:10%;width:33%;--ar:16 / 9;--r:-2.4deg;--wear:0 0}
-.wall-shot--photo{left:9%;top:38%;width:22%;--ar:3 / 2;--r:-4deg;--wear:400px 90px}
-.wall-shot--flyer{left:25.5%;top:2%;width:14%;--ar:4 / 5;--r:3.5deg;--wear:210px 330px}
-.wall-shot figcaption{margin:6px 4px 0 0;color:rgba(255,255,255,.84);font-size:.6rem;font-weight:600;line-height:1.3;text-align:right;text-shadow:0 1px 3px #000,0 0 8px rgba(10,7,22,.9)}
+.wall-shot .poster__sheet::after{opacity:.55}
+.wall-shot--old1{left:-2%;top:5%;width:16%;--ar:3 / 4;--r:-3deg;--wear:120px 40px}
+.wall-shot--old2{left:9%;top:47%;width:14.5%;--ar:4 / 5;--r:2.5deg;--wear:300px 200px}
+.wall-shot--duo{left:6%;top:17.5%;width:28%;--ar:16 / 9;--r:-2deg;--wear:0 0}
+.wall-shot--photo{left:20.5%;top:52%;width:20.5%;--r:-3deg;--wear:400px 90px}
+.wall-shot--flyer{left:27%;top:4%;width:15.5%;--ar:4 / 5;--r:3deg;--wear:210px 330px}
+/* Les restes arrachés des soirées précédentes : bords déchirés, papier délavé, sans colle fraîche */
+.poster--torn::before{display:none}
+.poster--torn .poster__sheet > img{filter:saturate(.4) contrast(.86) brightness(.9) sepia(.16)}
+.poster--torn .poster__sheet::after{opacity:1;background:linear-gradient(170deg,rgb(226 219 206 / .16),rgb(200 191 176 / .3));box-shadow:inset 0 0 18px rgb(14 8 40 / .45)}
+/* Le flyer frais : couleurs et contraste de l'impression, la texture du papier en produit (elle n'éclaircit pas) */
+.wall-shot--flyer .poster__sheet > img{filter:saturate(1.12) contrast(1.06)}
+.wall-shot--flyer .poster__sheet::before{mix-blend-mode:multiply;opacity:.6}
+/* La photo, tirée avec une marge claire où la mention du photographe est imprimée, en très petit : en haut, du côté
+   de la baladeuse, là où le papier reçoit le plus de lumière (contraste AA) */
+.wall-shot--photo .poster__sheet{aspect-ratio:auto;padding:max(18px,10cqw) 3.5cqw 3.5cqw;background:#e8e4dc}
+.wall-shot--photo .poster__sheet > img{height:auto;aspect-ratio:3 / 2}
+.poster__mention{position:absolute;z-index:3;left:4%;right:4%;top:0;display:flex;align-items:center;justify-content:flex-start;height:max(18px,10cqw);color:#1f1c26;font-size:.5rem;font-weight:700;letter-spacing:.04em;line-height:1;white-space:nowrap}
 
 /* Le titre, comme sur les autres pages : grand, blanc */
-.wall-hero__text{max-width:100%}
+.wall-hero__text{max-width:100%;margin-top:calc(var(--ch) + 4px)}
 .wall-hero .wall-kicker{margin-bottom:.9em}
 .wall-title{
   margin:0 0 0 -.04em;color:#fff;font-family:var(--display);font-weight:400;text-transform:uppercase;white-space:nowrap;
@@ -436,31 +457,38 @@
 /* ---------- Tablette ---------- */
 @media (max-width:1023px){
   .wall-hero__inner{--lw:clamp(240px,calc(32vw / var(--zoom-units, 1)),320px);min-height:clamp(560px,calc(72vw / var(--zoom-units, 1)),680px)}
-  .wall-shot--duo{left:0;top:12%;width:38%}
-  .wall-shot--photo{left:6%;top:40%;width:27%}
-  .wall-shot--flyer{left:24%;top:3%;width:17%}
+  .wall{--lamp-ry:440px}
+  .wall-hero__inner{--ch:52cqw}
+  .wall-shot--old1{left:-3%;width:18%}
+  .wall-shot--old2{left:6%;top:47%;width:17%}
+  .wall-shot--duo{left:4%;top:15%;width:32%}
+  .wall-shot--photo{left:17%;top:52%;width:24%}
+  .wall-shot--flyer{left:24.5%;top:2%;width:18%}
 }
 
 /* ---------- Téléphone ----------
-   La scène en haut (--stage) : deux affiches à gauche (le flyer et la photo, crédit dessous), le logo à droite
-   sous la baladeuse ; le titre et les chiffres ensuite. */
+   La scène en haut (--stage) : le collage à gauche (un reste arraché, le flyer, la photo), le logo à droite, la
+   baladeuse entre les deux ; le titre et les chiffres juste dessous. */
 @media (max-width:760px){
   /* Une source par écran : la baladeuse à droite du hero, le tube au-dessus de l'équipe, la lumière rose
      sous l'appel final */
-  /* La baladeuse pend au-dessus du logo, qui commence sous sa cage */
-  .wall{--lamp-x:72%;--lamp-y:108px;--lamp-rad:560px;--tube-r:90% 640px;--pink-x:50%;--pink-r:90% 600px}
+  /* La baladeuse pend entre le collage et le logo, qui commencent sous sa cage ; sa flaque les couvre, le reste
+     de l'écran garde son noir */
+  .wall{--lamp-x:50%;--lamp-y:190px;--lamp-rx:280px;--lamp-ry:360px;--tube-r:90% 640px;--pink-x:50%;--pink-r:90% 600px}
   .wall-hero{padding-top:calc(78px + var(--safe-top));padding-bottom:28px}
   .wall-hero__inner{
-    --stage:calc(min(calc(100vw / var(--zoom-units, 1)),560px) * 1.04);
-    --lw:calc(var(--stage) * .5);
+    --sw:min(calc(100vw / var(--zoom-units, 1)),560px);
+    --stage:calc(var(--sw) * .9);
+    --lw:calc(var(--sw) * .5);
     min-height:0;padding-top:var(--stage);
   }
-  .wall-logo{left:auto;right:-3%;top:calc(var(--stage) * .17)}
-  .wall-shot--duo{display:none}
-  .wall-shot--flyer{left:-2%;top:calc(var(--stage) * .04);width:40%}
-  .wall-shot--photo{left:2%;top:calc(var(--stage) * .5);width:44%}
-  .wall-shot figcaption{font-size:.56rem}
-  .wall-hero__text{margin-top:18px}
+  .wall-logo{left:auto;right:-3%;top:calc(var(--stage) * .19 + 12px)}
+  .wall-shot--duo,
+  .wall-shot--old2{display:none}
+  .wall-shot--old1{left:-4%;top:calc(var(--stage) * .36);width:25%}
+  .wall-shot--flyer{left:4%;top:calc(var(--stage) * .06);width:34%}
+  .wall-shot--photo{left:6%;top:calc(var(--stage) * .63);width:42%}
+  .wall-hero__text{margin-top:10px}
   .wall-title{font-size:min(calc((min(calc(100vw / var(--zoom-units, 1)),560px) - 2 * var(--pad)) / 8.9),3.6rem)}
   .wall-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:84%;margin-top:26px}
   .wall-figures li{padding:0 10px}

@@ -155,12 +155,16 @@
           <img class="wall-paint wall-paint--logo" src="assets/img/decor/mur/logo-bombe.webp" width="640" height="758" alt="" decoding="async" />
         </div>
 
-        <!-- Le collage, à gauche de la baladeuse : la photo de la première soirée (bichromie), une photo du dernier
-             album avec son crédit dessous (#hero-photo), et par-dessus, encore frais, le flyer de la prochaine soirée
-             ou de la dernière (#hero-flyer) : js/pages/association.js. -->
+        <!-- Le collage, un seul bloc collé du bord gauche jusqu'à la baladeuse, en couches : dessous, les restes arrachés
+             et délavés des flyers des soirées précédentes (#hero-old-1, #hero-old-2) ; puis la photo de la première
+             soirée (bichromie) et une photo du dernier album, sa mention de photographe imprimée dans la marge
+             (#hero-photo) ; par-dessus, encore frais, le flyer de la prochaine soirée ou de la dernière (#hero-flyer).
+             Les images viennent des données : js/pages/association.js. -->
         <div class="wall-collage" aria-hidden="true">
+          <figure class="wall-shot wall-shot--old1" id="hero-old-1" hidden><span class="poster poster--torn"><span class="poster__sheet cut-torn-1"><img alt="" decoding="async" /></span></span></figure>
+          <figure class="wall-shot wall-shot--old2" id="hero-old-2" hidden><span class="poster poster--torn"><span class="poster__sheet cut-torn-2"><img alt="" decoding="async" /></span></span></figure>
           <figure class="wall-shot wall-shot--duo"><span class="poster poster--duo"><span class="poster__sheet cut-1"><img src="assets/img/events/soiree1.webp" width="1182" height="665" alt="" fetchpriority="high" /></span></span></figure>
-          <figure class="wall-shot wall-shot--photo" id="hero-photo" hidden><span class="poster"><span class="poster__sheet cut-3"><img alt="" decoding="async" /></span></span><figcaption></figcaption></figure>
+          <figure class="wall-shot wall-shot--photo" id="hero-photo" hidden><span class="poster"><span class="poster__sheet"><img alt="" decoding="async" /><span class="poster__mention"></span></span></span></figure>
           <figure class="wall-shot wall-shot--flyer" id="hero-flyer" hidden><span class="poster"><span class="poster__sheet cut-2"><img alt="" decoding="async" /></span></span></figure>
         </div>
 

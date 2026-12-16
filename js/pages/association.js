@@ -51,15 +51,22 @@ if (figuresList) {
   countUp(figuresList.querySelectorAll("[data-count]"));
 }
 
-// Le flyer frais du haut du mur : celui de la prochaine soirée, sinon de la dernière (une soirée sans flyer est sautée)
-const heroFlyer = document.getElementById("hero-flyer");
-const fresh = events.find((ev) => isNext(ev) && ev.flyer) || past.filter((ev) => ev.flyer).at(-1);
-if (heroFlyer && fresh) {
-  heroFlyer.querySelector("img").src = fresh.flyer;
-  heroFlyer.hidden = false;
-}
+// Le collage du haut du mur, en couches : le flyer frais (prochaine soirée, sinon la dernière ; une soirée sans
+// flyer est sautée) et, dessous, les restes arrachés des flyers des deux soirées précédentes
+const pasteOn = (id, src) => {
+  const shot = document.getElementById(id);
+  if (!shot || !src) return;
+  shot.querySelector("img").src = src;
+  shot.hidden = false;
+};
+const flyers = events.filter((ev) => ev.flyer);
+const fresh = flyers.find(isNext) || flyers.filter((ev) => !isNext(ev)).at(-1);
+const older = flyers.filter((ev) => ev.date < (fresh?.date || "")).slice(-2).reverse();
+pasteOn("hero-flyer", fresh?.flyer);
+pasteOn("hero-old-1", older[0]?.flyer);
+pasteOn("hero-old-2", older[1]?.flyer);
 
-// Une affiche du haut du mur : la première photo du dernier album (galerie du CMS), avec son crédit dessous
+// Une affiche du haut du mur : la première photo du dernier album (galerie du CMS), le crédit imprimé dans sa marge
 const heroPhoto = document.getElementById("hero-photo");
 const photo = [...GALLERY].sort((a, b) => b.year - a.year)[0]?.events?.[0]?.photos?.[0];
 if (heroPhoto && photo) {
@@ -69,7 +76,7 @@ if (heroPhoto && photo) {
     img.width = photo.w;
     img.height = photo.h;
   }
-  heroPhoto.querySelector("figcaption").textContent = photoCredit(photo);
+  heroPhoto.querySelector(".poster__mention").textContent = photoCredit(photo);
   heroPhoto.hidden = false;
 }
 
