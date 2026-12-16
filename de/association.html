@@ -117,14 +117,29 @@
   <main id="main" class="wall">
     <!-- « Le mur du local, à 4 h du matin » : toute la page est un seul mur de béton dans le noir. Il n'apparaît que
          là où l'une des trois sources le touche (la baladeuse en haut, le tube néon de l'équipe, la lumière rose du
-         dancefloor en bas) : chaque section porte le béton (.wall-matter) et la couleur de la lumière (.wall-glow) ;
-         tout ce qui est collé ou peint reçoit la même lumière (js/pages/association.js, « La lumière »).
-         Styles : css/components/association.css. -->
+         dancefloor en bas). Trois calques pour toute la page : le béton (.wall-matter), le halo des lumières
+         (.wall-glow) et l'ombre (.wall-shade), qui couvre tout ce qui est collé ou peint, sauf là où une source
+         éclaire. Les textes passent devant l'ombre. Styles : css/components/association.css ; les deux positions
+         mesurées : js/pages/association.js, « La lumière ». -->
+    <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span><span class="wall-shade" aria-hidden="true"></span>
+    <!-- La photocopie des affiches de l'équipe : niveaux de gris, ombres relevées (une photo de soirée sombre reste
+         lisible), puis une courbe raide qui bouche les noirs et brûle les blancs -->
+    <svg class="wall-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter id="photocopie" color-interpolation-filters="sRGB">
+        <feColorMatrix type="saturate" values="0"/>
+        <feComponentTransfer>
+          <feFuncR type="gamma" amplitude="1.04" exponent=".66"/><feFuncG type="gamma" amplitude="1.04" exponent=".66"/><feFuncB type="gamma" amplitude="1.04" exponent=".66"/>
+        </feComponentTransfer>
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0 .02 .24 .58 .86 1"/><feFuncG type="table" tableValues="0 .02 .24 .58 .86 1"/><feFuncB type="table" tableValues="0 .02 .24 .58 .86 1"/>
+        </feComponentTransfer>
+      </filter>
+    </svg>
 
     <section class="wall-hero" aria-labelledby="asso-title">
       <!-- La baladeuse, accrochée au plafond : la première source de lumière du mur. À l'arrivée, elle s'allume : la
            nuit (.wall-night) se retire, l'ampoule éteinte (.wall-lamp__off) s'efface (opacités seules). -->
-      <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span><span class="wall-night" aria-hidden="true"></span>
+      <span class="wall-night" aria-hidden="true"></span>
       <div class="wall-lamp" aria-hidden="true">
         <svg class="wall-lamp__lamp" viewBox="0 0 80 260">
           <defs>
@@ -177,8 +192,7 @@
     </section>
 
     <section class="container wall-intro" aria-labelledby="story-title">
-      <!-- Le bas de la lumière de la baladeuse -->
-      <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span>
+      <!-- Dans le bas de la lumière de la baladeuse -->
       <div class="wall-intro__text">
         <h2 id="story-title">Ein Soundsystem aus Lauterbourg, das zum Verein wurde und das nördliche Elsass zum Tanzen bringt<span>.</span></h2>
         <p>Alles beginnt mit einem gemeinsamen Wunsch: elektronische Musik bei uns vor Ort lebendig zu machen. Eine Gruppe von Begeisterten hat sich ausgerüstet, einen Verein gegründet und dann ihre eigenen Partys gestartet.</p>
@@ -189,7 +203,6 @@
     </section>
 
     <section class="container wall-team" id="equipe" aria-labelledby="equipe-title">
-      <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span>
       <div class="wall-head">
         <h2 id="equipe-title">Das Team TND6TEM</h2>
         <p>Mitglieder und Freiwillige halten die Bereiche Technik, Events, Kommunikation und Gestaltung am Laufen.</p>
@@ -216,8 +229,9 @@
           <rect x="72" y="42" width="7" height="12" rx="1.5" fill="#1d1b27"/><rect x="301" y="42" width="7" height="12" rx="1.5" fill="#1d1b27"/>
         </svg>
       </span>
-      <!-- Une affiche par membre (js/components/team.js) ; un clic ouvre sa fiche. Derrière, le nom au pochoir. -->
-      <img class="wall-paint wall-paint--letters" src="assets/img/decor/mur/lettres.webp" width="1200" height="288" alt="" loading="lazy" decoding="async" aria-hidden="true" />
+      <!-- Le nom du crew au pochoir, derrière la grappe : les affiches en couvrent le bas. Puis une affiche par membre
+           (js/components/team.js), quelques doublons collés par-dessus le marché ; un clic ouvre la fiche du membre. -->
+      <span class="wall-stencil" aria-hidden="true" translate="no">TND6TEM</span>
       <ul class="wall-crew" id="team-posters" aria-label="Mitglieder des Teams"></ul>
       <!-- Le tag du crew, à la bombe : il passe sous les dernières affiches -->
       <span class="wall-crewtag" aria-hidden="true"><img class="wall-paint wall-paint--tag" src="assets/img/decor/mur/tag-tnd.webp" width="900" height="440" alt="" loading="lazy" decoding="async" /></span>
@@ -225,7 +239,6 @@
 
     <section class="container wall-history" aria-labelledby="history-title">
       <!-- Entre deux lumières : le bas de celle du tube, le haut de la lumière rose qui monte du dancefloor -->
-      <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span>
       <div class="wall-head">
         <p class="wall-kicker">Unsere Geschichte</p>
         <h2 id="history-title">Von der Idee auf den Dancefloor<span>.</span></h2>
@@ -236,8 +249,7 @@
     </section>
 
     <a class="container wall-join" href="de/rejoindre.html">
-      <!-- Le pan de mur du bas, sous la lumière rose qui monte du dancefloor -->
-      <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span>
+      <!-- Le pan de mur du bas, dans la lumière rose qui monte du dancefloor -->
       <span class="wall-join__spot" aria-hidden="true"></span>
       <span class="wall-join__text">
         <span class="wall-join__kicker">Lust mitzumachen? Du willst mit anpacken, ein Projekt vorschlagen oder ins Team kommen?</span>

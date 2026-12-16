@@ -7,26 +7,33 @@
    lumière et passe dans l'ombre hors de sa portée ; la couleur vient des lumières, jamais de la matière.
    Couches (toutes dans le contexte d'empilement du mur, sinon les fusions ne voient pas le béton) :
    0  le fond : presque noir (--night) ;
-   1  le béton (.wall-matter, un par section) : beton.webp neutralisé (gris sans teinte), deux fois à des
+   1  le béton (.wall-matter, un seul pour la page) : beton.webp neutralisé (gris sans teinte), deux fois à des
       échelles sans rapport simple, fondues en « éclaircir » (les joints et trous de banche de l'une sont couverts
       par le béton plein de l'autre : pas de grille), traces.webp ; teinté par la couleur de chaque lumière
-      (--tint, en produit) et masqué par la carte d'éclairage (--map) ;
-   2  la peinture (.wall-paint : logo à la bombe, tag) et le papier (.poster : affiches, flyers), masqués par
-      la même carte, dans le repère de la page, décalée de leur position (--ox, --oy : js/pages/association.js,
-      « La lumière ») ;
+      (--tint, en produit) ;
+   2  la peinture (.wall-paint, .wall-stencil : logo à la bombe, tag, pochoir) et le papier (.poster : affiches,
+      flyers), indices 0 à 3 ;
    3  le halo des lumières (.wall-glow, en superposition lumineuse, léger : la couleur est dans --tint) ;
-   4  la nuit de l'allumage (.wall-night, haut du mur seulement) : elle se retire en environ 1 s à l'arrivée,
-      par sa seule opacité ;
-   5  les textes, posés dans les zones éclairées, et les luminaires (baladeuse, tube).
-   La carte d'éclairage : une ellipse par source (positions dans le repère de la page, ramenées à celui de la
-   section par --top), plus une ambiance très faible (--ambient) pour que le mur se devine partout. La lumière
-   tombe sur les sujets (collage et logo, affiches de l'équipe, pan de mur de l'appel), jamais sur du mur vide :
-   pleine sur un plateau, puis une chute franche. Les noms, dates et textes ne sont pas masqués (contraste AA).
-   Sans script (positions inconnues), le mur reste dans une pénombre égale, sans masques.
+   4  l'ombre (.wall-shade, une seule pour la page) : la nuit partout, sauf là où une source éclaire (le masque
+      retire les trois flaques de lumière d'un aplat) ; et la nuit de l'allumage (.wall-night, haut du mur
+      seulement), qui se retire en environ 1 s à l'arrivée, par sa seule opacité ;
+   5  les textes, posés dans les zones éclairées, les bandes des noms de l'équipe et les luminaires (baladeuse,
+      tube) ; 6 : l'affiche qui a le focus du clavier, en pleine lumière.
+   Les lumières : une ellipse par source, dans le repère de la page, plus une ambiance très faible (--ambient) pour
+   que le mur se devine partout. La lumière tombe sur les sujets (collage et logo, affiches de l'équipe, pan de mur
+   de l'appel), jamais sur du mur vide : pleine sur un plateau, puis une chute franche. Les noms, dates et textes
+   passent devant l'ombre (contraste AA). Sans script (positions du tube et du bas du mur inconnues), le mur reste
+   dans une pénombre égale, sans ombre.
    Les images du mur sont générées (script de génération hors dépôt) : les retoucher en les régénérant.
    Chargé après pages.css et team.css. Mouvements coupés si le système limite les animations : l'état final
    est l'état par défaut.
    ===================================================================== */
+
+/* Le pochoir du crew (.wall-stencil) : Big Shoulders Stencil Display, licence OFL (assets/fonts/) */
+@font-face{
+  font-family:"Big Shoulders Stencil";font-style:normal;font-weight:800;font-display:swap;
+  src:url(../../assets/fonts/big-shoulders-stencil-display-latin-800-normal.woff2) format("woff2");
+}
 
 .wall{
   --spray:var(--pink-text);
@@ -36,7 +43,6 @@
   --vw:calc(1vw / var(--zoom-units, 1));
   /* L'ambiance : la part de lumière qui reste loin de toute source */
   --ambient:.11;
-  --ambience:linear-gradient(rgb(0 0 0 / var(--ambient)) 0 0);
   position:relative;isolation:isolate;overflow-x:clip;
   background:rgb(var(--night));
 }
@@ -49,84 +55,68 @@
    bas du mur). Rayons : x en % de la largeur, y en px (une lumière qui déborde sur la section voisine s'y
    raccorde exactement). */
 .wall{
+  --tube-at:0px;--join-end:0px;
   --lamp-x:46%;--lamp-y:220px;--lamp-rx:min(calc(42vw / var(--zoom-units, 1)),600px);--lamp-ry:520px;
   /* La flaque de l'ampoule : pleine autour d'elle, puis une chute continue, sans bord */
   --lamp-fall:#000,#000 10%,rgb(0 0 0 / .9) 20%,rgb(0 0 0 / .74) 31%,rgb(0 0 0 / .54) 43%,rgb(0 0 0 / .34) 55%,rgb(0 0 0 / .18) 67%,rgb(0 0 0 / .08) 79%,rgb(0 0 0 / .025) 90%,transparent;
-  --tube-x:50%;--tube-y:calc(var(--tube-at) + 230px);--tube-r:58% 580px;
+  /* Le tube : une large nappe centrée sur la grappe d'affiches, pleine sur toute la grappe, puis une chute courte */
+  --tube-x:50%;--tube-y:calc(var(--tube-at) + 330px);--tube-r:min(calc(58vw / var(--zoom-units, 1)),820px) 600px;
+  --tube-fall:#000,#000 58%,rgb(0 0 0 / .8) 67%,rgb(0 0 0 / .46) 78%,rgb(0 0 0 / .16) 90%,transparent;
   --pink-x:70%;--pink-y:calc(var(--join-end) - 110px);--pink-r:44% 720px;
-  /* Chute de la lumière : un plateau plein, une chute franche, presque rien au-delà */
+  /* Chute de la lumière rose : un plateau plein, une chute franche, presque rien au-delà */
   --fall:#000,#000 16%,rgb(0 0 0 / .66) 30%,rgb(0 0 0 / .24) 46%,rgb(0 0 0 / .08) 58%,rgb(0 0 0 / .02) 70%,transparent 80%;
-}
-/* Chaque section ramène les sources dans son repère (--top : haut de la section dans la page) ; ce qui est collé
-   ou peint reste dans celui de la page (--top nul) : une affiche peut passer d'une section à l'autre */
-.wall > :is(section,.wall-join),
-.wall.is-lit :is(.wall-paint,.poster,.wall-step__sticker,.wall-step__blank){
-  --map:
-    radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),var(--lamp-fall)),
-    radial-gradient(var(--tube-r) at var(--tube-x) calc(var(--tube-y) - var(--top)),var(--fall)),
-    radial-gradient(var(--pink-r) at var(--pink-x) calc(var(--pink-y) - var(--top)),var(--fall));
+  /* Les trois flaques de lumière (elles creusent l'ombre) */
+  --lamp:radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) var(--lamp-y),var(--lamp-fall));
+  --tube:radial-gradient(var(--tube-r) at var(--tube-x) var(--tube-y),var(--tube-fall));
+  --pink:radial-gradient(var(--pink-r) at var(--pink-x) var(--pink-y),var(--fall));
   /* La couleur de chaque lumière sur le béton (en produit : la matière éclairée prend la teinte) */
   --tint:
-    radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),#f7f3ee 30%,transparent 80%),
-    radial-gradient(var(--tube-r) at var(--tube-x) calc(var(--tube-y) - var(--top)),#b9a4ff 30%,transparent 80%),
-    radial-gradient(var(--pink-r) at var(--pink-x) calc(var(--pink-y) - var(--top)),#ff5fcf 34%,transparent 80%);
+    radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) var(--lamp-y),#f7f3ee 30%,transparent 80%),
+    radial-gradient(var(--tube-r) at var(--tube-x) var(--tube-y),#b9a4ff 40%,transparent 90%),
+    radial-gradient(var(--pink-r) at var(--pink-x) var(--pink-y),#ff5fcf 34%,transparent 80%);
   /* Le halo, par-dessus le béton et le papier : léger, pour ne pas ternir les affiches */
   --glow:
-    radial-gradient(calc(var(--lamp-rx) * .45) calc(var(--lamp-ry) * .45) at var(--lamp-x) calc(var(--lamp-y) - var(--top)),rgb(255 248 238 / .14),transparent 75%),
-    radial-gradient(26% 300px at var(--tube-x) calc(var(--tube-y) - var(--top)),rgb(150 112 255 / .16),transparent 75%),
-    radial-gradient(36% 460px at var(--pink-x) calc(var(--pink-y) - var(--top)),rgb(255 70 200 / .26),rgb(255 70 200 / .07) 55%,transparent 78%);
+    radial-gradient(calc(var(--lamp-rx) * .45) calc(var(--lamp-ry) * .45) at var(--lamp-x) var(--lamp-y),rgb(255 248 238 / .14),transparent 75%),
+    radial-gradient(30% 260px at var(--tube-x) calc(var(--tube-at) + 60px),rgb(150 112 255 / .16),transparent 75%),
+    radial-gradient(36% 460px at var(--pink-x) var(--pink-y),rgb(255 70 200 / .26),rgb(255 70 200 / .07) 55%,transparent 78%);
 }
-/* Le béton : banché, neutre (un calque retire toute teinte, puis la lumière lui donne la sienne) ; chaque section
-   le montre à d'autres positions. Deux couches de béton à sa taille réelle (grain net), décalées d'un
-   demi-panneau, se fondent en « éclaircir » : chaque joint, chaque trou de banche de l'une tombe sur le béton
-   plein de l'autre et s'efface (pas de grille de coffrage). Une troisième, à une autre échelle et en lumière
-   douce, rend du relief et quelques joints à peine marqués, à des intervalles sans rapport avec les premiers. */
+/* Le béton : banché, neutre (un calque retire toute teinte, puis la lumière lui donne la sienne). Deux couches de
+   béton à sa taille réelle (grain net), décalées d'un demi-panneau, se fondent en « éclaircir » : chaque joint,
+   chaque trou de banche de l'une tombe sur le béton plein de l'autre et s'efface (pas de grille de coffrage). Une
+   troisième, à une autre échelle et en lumière douce, rend du relief et quelques joints à peine marqués, à des
+   intervalles sans rapport avec les premiers. */
 .wall-matter,
-.wall-glow{position:absolute;left:50%;top:0;bottom:0;width:calc(100vw / var(--zoom-units, 1));translate:-50% 0;pointer-events:none}
+.wall-glow,
+.wall-shade{position:absolute;left:50%;top:0;bottom:0;width:calc(100vw / var(--zoom-units, 1));translate:-50% 0;pointer-events:none}
 .wall-matter{
   z-index:0;
-  --bx:0px;--by:0px;--bs3:1010px 673px;--bp3:170px 90px;
   background:
     var(--tint),
     linear-gradient(#808080,#808080),
     linear-gradient(#e2e2e2,#e2e2e2),
-    url(../../assets/img/decor/mur/traces.webp) var(--bx) var(--by) / 720px 960px,
-    url(../../assets/img/decor/mur/beton.webp) var(--bp3) / var(--bs3),
-    url(../../assets/img/decor/mur/beton.webp) var(--bx) var(--by) / 720px 480px,
-    url(../../assets/img/decor/mur/beton.webp) calc(var(--bx) + 180px) calc(var(--by) + 120px) / 720px 480px;
+    url(../../assets/img/decor/mur/traces.webp) 0 0 / 720px 960px,
+    url(../../assets/img/decor/mur/beton.webp) 170px 90px / 1010px 673px,
+    url(../../assets/img/decor/mur/beton.webp) 0 0 / 720px 480px,
+    url(../../assets/img/decor/mur/beton.webp) 180px 120px / 720px 480px;
   /* Les trois teintes (--tint : une par source), puis le gris qui retire toute teinte, l'assombrissement, les
      traces, le relief, les deux bétons */
   background-blend-mode:multiply,multiply,multiply,saturation,multiply,normal,soft-light,lighten,normal;
   opacity:.34;
 }
-.wall-intro > .wall-matter{--bx:210px;--by:-60px;--bs3:1130px 753px;--bp3:120px 300px}
-.wall-team > .wall-matter{--bx:-90px;--by:30px;--bs3:930px 620px;--bp3:400px -200px}
-.wall-history > .wall-matter{--bx:330px;--by:140px;--bs3:1210px 807px;--bp3:-80px 60px}
-.wall-join > .wall-matter{--bx:-260px;--by:-90px;--bs3:1060px 707px;--bp3:260px 180px}
 /* Le halo des lumières */
 .wall-glow{z-index:3;mix-blend-mode:screen}
-/* Éclairage réel (positions posées par le script) : le béton et tout ce qui est collé ou peint suivent la carte */
-.wall.is-lit .wall-matter{
-  opacity:1;
-  -webkit-mask:var(--map),var(--ambience);mask:var(--map),var(--ambience);
-}
+/* L'ombre : un aplat de nuit (tout sauf l'ambiance), dont on retire les trois flaques de lumière. Elle couvre le
+   béton, la peinture et le papier ; les textes passent devant. */
+.wall-shade{z-index:4;display:none}
+/* Éclairage réel (positions posées par le script) */
+.wall.is-lit .wall-matter{opacity:1}
 .wall.is-lit .wall-glow{background:var(--glow)}
-.wall.is-lit :is(.wall-paint,.poster,.wall-step__sticker,.wall-step__blank){
-  --top:0px;
-  -webkit-mask-image:var(--map),var(--ambience);mask-image:var(--map),var(--ambience);
-  -webkit-mask-size:var(--mw) var(--ph);mask-size:var(--mw) var(--ph);
-  -webkit-mask-position:calc(-1 * var(--ox,0px)) calc(-1 * var(--oy,0px));mask-position:calc(-1 * var(--ox,0px)) calc(-1 * var(--oy,0px));
+.wall.is-lit .wall-shade{
+  display:block;
+  background:rgb(var(--night) / calc(1 - var(--ambient)));
+  -webkit-mask-image:linear-gradient(#000 0 0),var(--lamp),var(--tube),var(--pink);mask-image:linear-gradient(#000 0 0),var(--lamp),var(--tube),var(--pink);
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
-}
-/* Les lettres au pochoir : leur usure (premier calque), croisée avec la lumière (les trois sources de --map,
-   puis l'ambiance : une valeur par calque) */
-.wall.is-lit .wall-paint--letters{
-  --o:calc(-1 * var(--ox,0px)) calc(-1 * var(--oy,0px));--z:var(--mw) var(--ph);
-  -webkit-mask-image:url(../../assets/img/decor/mur/usure.webp),var(--map),var(--ambience);mask-image:url(../../assets/img/decor/mur/usure.webp),var(--map),var(--ambience);
-  -webkit-mask-size:360px 360px,var(--z),var(--z),var(--z),var(--z);mask-size:360px 360px,var(--z),var(--z),var(--z),var(--z);
-  -webkit-mask-position:var(--erode),var(--o),var(--o),var(--o),var(--o);mask-position:var(--erode),var(--o),var(--o),var(--o),var(--o);
-  -webkit-mask-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat;mask-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat;
-  -webkit-mask-composite:source-in,source-over,source-over,source-over,source-over;mask-composite:intersect,add,add,add,add;
+  -webkit-mask-composite:source-out,source-over,source-over,source-over;mask-composite:subtract,add,add,add;
 }
 /* Le tube néon : un luminaire au-dessus de la grappe d'affiches (réglette, pattes vissées, clips, gaine qui monte
    vers le plafond : association.html) ; seul le tube s'allume */
@@ -151,14 +141,10 @@
 
 /* ---------- La peinture ---------- */
 .wall-paint{position:absolute;display:block;max-width:none;height:auto;pointer-events:none;user-select:none;-webkit-user-select:none}
-/* Peinture claire (logo, lettres) : le béton transparaît, éclairci là où la bombe a chargé */
+/* Peinture claire (logo) : le béton transparaît, éclairci là où la bombe a chargé */
 .wall-paint{z-index:0}
-.wall-paint--logo,
-.wall-paint--letters{mix-blend-mode:hard-light}
+.wall-paint--logo{mix-blend-mode:hard-light}
 .wall-paint--logo{filter:brightness(1.3) saturate(1.15)}
-/* Le temps sur les pochoirs : écailles et rayures (même usure partout, décalée d'un pochoir à l'autre) */
-.wall-paint--letters{-webkit-mask:url(../../assets/img/decor/mur/usure.webp) var(--erode,0 0) / 360px 360px;mask:url(../../assets/img/decor/mur/usure.webp) var(--erode,0 0) / 360px 360px}
-.wall-paint--letters{--erode:220px 300px}
 /* Les tags : la peinture couvre le béton mais en garde le grain */
 .wall-paint--tag{mix-blend-mode:hard-light}
 
@@ -317,44 +303,76 @@
 .wall-head h2{width:fit-content}
 .wall-team .wall-head h2{margin-bottom:28px}
 .wall-team .wall-head p{max-width:52ch;margin:0;color:rgba(255,255,255,.82);line-height:1.7;text-shadow:0 1px 10px rgba(10,7,22,.7)}
-/* Le nom au pochoir derrière la grappe : les affiches le recouvrent en partie */
-.wall-paint--letters{left:50%;width:min(100%,1180px);margin-top:clamp(8px,calc(1.4vw / var(--zoom-units, 1)),20px);translate:-50% 0;rotate:-1.5deg}
+/* Le nom du crew au pochoir, derrière la grappe : de la vraie lettre, peinte en blanc à la bombe (le béton
+   transparaît), usée comme un vieux pochoir ; les affiches en couvrent le bas */
+.wall-stencil{
+  position:relative;z-index:0;display:block;width:fit-content;margin:clamp(14px,calc(2vw / var(--zoom-units, 1)),30px) auto 0;
+  font-family:"Big Shoulders Stencil",var(--display);font-weight:800;font-size:var(--sf);line-height:.78;letter-spacing:.03em;
+  color:#ece8f4;mix-blend-mode:hard-light;rotate:-1.5deg;pointer-events:none;user-select:none;-webkit-user-select:none;
+  -webkit-mask:url(../../assets/img/decor/mur/usure.webp) 220px 300px / 360px 360px;mask:url(../../assets/img/decor/mur/usure.webp) 220px 300px / 360px 360px;
+}
 
-
+/* ---------- L'équipe en affichage sauvage ----------
+   Toutes les affiches au même format (--w × --h), photocopiées (noirs bouchés, trame), collées en grille serrée :
+   des colonnes plus étroites que les affiches (--col), qui se chevauchent donc ; un peu de travers (--r) et
+   décalées (--dx, --dy, en marges : l'affiche ne porte aucune transformation, sinon sa bande ne pourrait pas
+   passer devant l'ombre). Le papier est sous l'ombre (il reçoit la lumière du tube) ; la bande du nom, posée
+   avec la même inclinaison autour du même centre, passe devant (indice 5) : elle se lit partout, même dans la
+   pénombre. Les doublons (.wall-poster--dup) restent derrière les autres, leur bande imprimée sur le papier. */
+.wall-team{
+  --w:clamp(146px,calc(11.6vw / var(--zoom-units, 1)),166px);--h:calc(var(--w) * 1.28);--col:calc(var(--w) * .86);--cols:6;
+  /* Le pochoir couvre la largeur de la grappe (sa largeur vaut environ 3,4 fois sa taille de lettre) */
+  --sf:min(calc(var(--col) * var(--cols) / 3.4),14.5rem);
+}
 .wall-crew{
-  --w:clamp(150px,calc(12.4vw / var(--zoom-units, 1)),180px);--h:calc(var(--w) * 1.24);
-  position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;
-  /* Assez bas pour que le haut des lettres au pochoir reste visible au-dessus des affiches */
-  margin:clamp(130px,calc(12.5vw / var(--zoom-units, 1)),180px) 0 0;padding:0;list-style:none;
+  position:relative;display:grid;grid-template-columns:repeat(var(--cols),var(--col));justify-content:center;row-gap:clamp(10px,calc(1.2vw / var(--zoom-units, 1)),18px);
+  /* Les colonnes sont plus étroites que les affiches : la dernière déborde de sa colonne, compensée à droite */
+  margin:calc(var(--sf) * -.36) 0 0;padding:0 calc(var(--w) - var(--col)) 0 0;list-style:none;
 }
 /* Le tag du crew à la bombe, en bas à droite de la grappe (les dernières affiches le recouvrent) */
 .wall-crewtag{position:absolute;right:-2%;bottom:clamp(30px,calc(4vw / var(--zoom-units, 1)),60px);width:clamp(260px,calc(26vw / var(--zoom-units, 1)),380px);aspect-ratio:900 / 440;pointer-events:none;rotate:-5deg}
 .wall-paint--tag{left:0;top:0;width:100%}
-/* Le bas de la grappe s'éloigne du tube et passe dans l'ombre ; les noms, hors du masque, restent lisibles */
-/* Collage : tailles, angles et hauteurs variés, chevauchement léger ; l'affiche visée passe devant */
-.wall-poster{--pw:calc(var(--w) * var(--s,1));width:var(--pw);margin:0 -10px 30px;translate:0 var(--dy,0px);rotate:var(--r,0deg);z-index:0}
-.wall-poster--duo{--pw:calc(var(--w) * 1.6 * var(--s,1))}
-.wall-poster:hover,
-.wall-poster:focus-within{z-index:5}
-.wall-poster__btn{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
-.wall-poster__paper .poster__sheet{height:calc(var(--h) * var(--s,1));transition:filter .3s ease}
-/* Le nom au marqueur sous l'affiche, qui mord un peu sur le papier ; le rôle dessous */
-.wall-poster__tag{position:relative;z-index:3;display:grid;justify-items:center;gap:3px;margin-top:-.7em;padding-inline:4px;rotate:-3deg}
-.wall-poster__tag b{
-  font-family:var(--display);font-weight:400;font-size:clamp(.92rem,calc(1.3vw / var(--zoom-units, 1)),1.16rem);line-height:1.02;text-transform:uppercase;letter-spacing:.01em;
-  color:#fff;text-shadow:.06em .06em 0 var(--violet),-.04em -.04em 0 #160b44,.04em -.04em 0 #160b44,-.04em .04em 0 #160b44,0 0 14px rgba(149,106,255,.65);
-  transition:color .25s ease,text-shadow .25s ease;
+.wall-poster{position:relative;width:var(--w);margin:var(--dy,0px) 0 0 var(--dx,0px)}
+.wall-poster__btn,
+.wall-poster__copy{position:relative;display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.wall-poster__btn{cursor:pointer}
+.wall-poster__paper{rotate:var(--r,0deg)}
+.wall-poster--dup .wall-poster__paper{z-index:1}
+.wall-poster__paper .poster__sheet{height:var(--h);background:#ebe7de}
+/* La photocopie (filtre #photocopie, association.html : gris, ombres relevées, noirs bouchés), encre en produit sur
+   le papier, trame grossière, bords plus sombres et une traînée de toner */
+.wall-defs{position:absolute;width:0;height:0;overflow:hidden}
+.wall-poster__paper .poster__sheet > img{filter:url(#photocopie);mix-blend-mode:multiply}
+.wall-poster__paper .poster__sheet::after{
+  mix-blend-mode:multiply;transition:none;
+  background:
+    radial-gradient(circle,rgb(0 0 0 / .3) .7px,transparent 1.1px) 0 0 / 3px 3px,
+    linear-gradient(90deg,transparent 0 31%,rgb(0 0 0 / .1) 31.5% 32.3%,transparent 32.8%),
+    radial-gradient(125% 95% at 50% 42%,transparent 58%,rgb(0 0 0 / .32));
+  box-shadow:inset 0 0 0 1px rgb(0 0 0 / .22);
 }
-.wall-poster__tag span{max-width:22ch;color:#ece4ff;font-size:.6rem;font-weight:700;line-height:1.25;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 3px #000,0 0 8px rgba(10,7,22,.9)}
-/* Le contour du focus est porté par le bouton, hors du papier masqué par la lumière : toujours en pleine lumière */
-.wall-poster__btn:focus-visible{outline:3px dashed var(--spray);outline-offset:4px}
-.wall-poster__btn:focus-visible .wall-poster__tag b{color:#ffd9f4}
+/* La bande du nom, imprimée sur une bande claire : le nom en grand, le rôle en petit, le logo du crew */
+.wall-poster__band{
+  --bb:calc(var(--h) * .05);
+  position:absolute;z-index:5;left:5%;right:5%;bottom:var(--bb);
+  display:grid;gap:3px;padding:8px 8px 6px;background:#efece5;color:#16131c;
+  rotate:var(--r,0deg);transform-origin:50% calc(100% + var(--bb) - var(--h) / 2);
+  box-shadow:0 0 0 1px rgb(0 0 0 / .12);
+}
+.poster__sheet > .wall-poster__band{z-index:3;rotate:none}
+.wall-poster__band b{padding-right:20px;font-family:var(--display);font-weight:400;font-size:clamp(.92rem,calc(1.1vw / var(--zoom-units, 1)),1.04rem);line-height:.98;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:break-word}
+.wall-poster__band small{font-size:.54rem;font-weight:700;line-height:1.2;letter-spacing:.05em;text-transform:uppercase;color:#38333f;overflow-wrap:break-word}
+/* Le logo du crew, petit, dans le coin de la bande */
+.wall-poster__logo{position:absolute;right:5px;top:5px;width:20px;aspect-ratio:1;border-radius:50%;background:url(../../assets/img/badge-white.webp) center / 100% 100% no-repeat;box-shadow:0 0 0 1.5px #16131c}
+/* Les doublons : des restes d'un collage précédent, arrachés en partie, le papier plus terne */
+.wall-poster--dup .poster__sheet{filter:brightness(.86)}
+/* Le focus du clavier : l'affiche entière passe devant l'ombre, en pleine lumière, avec son contour */
+.wall-poster__btn:focus-visible{z-index:6;outline:3px dashed var(--spray);outline-offset:6px}
 @media (hover:hover) and (pointer:fine){
-  /* Au survol : l'affiche passe devant, la lumière accroche le papier, le reflet de la colle glisse, le nom
-     prend la couleur de la bombe */
-  .wall-poster__btn:hover .poster__sheet{filter:brightness(1.12) saturate(1.08)}
-  .wall-poster__btn:hover .poster__sheet::after{background-position:0 0,0 0,0 0,100% 0,0 0,0 0,0 0}
-  .wall-poster__btn:hover .wall-poster__tag b{color:#ffd9f4;text-shadow:.06em .06em 0 var(--pink),-.04em -.04em 0 #160b44,.04em -.04em 0 #160b44,-.04em .04em 0 #160b44,0 0 18px rgba(217,85,190,.8)}
+  /* Au survol : l'affiche passe devant ses voisines (toujours sous l'ombre), la lumière accroche le papier */
+  .wall-poster__btn:hover .wall-poster__paper{z-index:3}
+  .wall-poster__btn:hover .poster__sheet{filter:brightness(1.1)}
+  .wall-poster__btn:hover .wall-poster__band{background:#fff}
 }
 
 /* ---------- 4. L'histoire : une frise compacte ---------- */
@@ -364,10 +382,12 @@
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:56px clamp(14px,calc(1.6vw / var(--zoom-units, 1)),26px);
   margin:0;padding:0;list-style:none;
 }
-.wall-step{position:relative;z-index:5;display:flex;flex-direction:column;min-width:0}
+.wall-step{position:relative;display:flex;flex-direction:column;min-width:0}
+/* Les textes de l'étape passent devant l'ombre ; son affiche ou son autocollant reste dessous et reçoit la lumière */
+.wall-step > :not(.wall-step__art){position:relative;z-index:5}
 /* L'année au pochoir, au-dessus de la première étape de l'année : lettres pleines coupées par le pont du pochoir */
 .wall-step[data-year]::before{
-  content:attr(data-year);position:absolute;left:-.04em;bottom:100%;z-index:0;margin-bottom:.06em;
+  content:attr(data-year);position:absolute;left:-.04em;bottom:100%;z-index:5;margin-bottom:.06em;
   font-family:var(--display);font-size:clamp(1.9rem,calc(2.6vw / var(--zoom-units, 1)),2.6rem);line-height:1;letter-spacing:.04em;
   color:rgb(226 220 240 / .34);
   -webkit-mask:linear-gradient(180deg,#000 44%,transparent 44% 54%,#000 54%);mask:linear-gradient(180deg,#000 44%,transparent 44% 54%,#000 54%);
@@ -443,15 +463,14 @@
   /* Caché seulement en attendant d'arriver à l'écran (.is-armed, posé par le script) : visible par défaut, et
      toujours à l'impression */
   @media screen{
-    .wall-crew.is-armed:not(.is-on) :is(.wall-poster__paper,.wall-poster__tag),
+    .wall-crew.is-armed:not(.is-on) :is(.wall-poster__paper,.wall-poster__band),
     .wall-story.is-armed:not(.is-on) .wall-step > *{opacity:0}
   }
   .wall-crew.is-on .wall-poster__paper{animation:wall-paste .5s ease-out both;animation-delay:calc(var(--i) * .07s)}
-  .wall-crew.is-on .wall-poster__tag{animation:wall-fade .4s ease-out both;animation-delay:calc(var(--i) * .07s + .3s)}
+  .wall-crew.is-on .wall-poster__band{animation:wall-fade .4s ease-out both;animation-delay:calc(var(--i) * .07s + .3s)}
   .wall-story.is-on .wall-step > *{animation:wall-fade .5s ease-out both;animation-delay:calc(var(--i) * .06s + .1s)}
   .wall-story.is-on .wall-step__art{animation-name:wall-paste;animation-delay:calc(var(--i) * .06s)}
-  .wall-team:has(.wall-crew.is-on) .wall-tube__light,
-  .wall-team:has(.wall-crew.is-on) > .wall-glow{animation:wall-flicker 1.3s linear both}
+  .wall-team:has(.wall-crew.is-on) .wall-tube__light{animation:wall-flicker 1.3s linear both}
 }
 
 /* ---------- Tablette ---------- */
@@ -464,6 +483,7 @@
   .wall-shot--duo{left:4%;top:15%;width:32%}
   .wall-shot--photo{left:17%;top:52%;width:24%}
   .wall-shot--flyer{left:24.5%;top:2%;width:18%}
+  .wall-team{--w:clamp(150px,calc(21vw / var(--zoom-units, 1)),190px);--cols:4}
 }
 
 /* ---------- Téléphone ----------
@@ -474,7 +494,7 @@
      sous l'appel final */
   /* La baladeuse pend entre le collage et le logo, qui commencent sous sa cage ; sa flaque les couvre, le reste
      de l'écran garde son noir */
-  .wall{--lamp-x:50%;--lamp-y:190px;--lamp-rx:280px;--lamp-ry:360px;--tube-r:90% 640px;--pink-x:50%;--pink-r:90% 600px}
+  .wall{--lamp-x:50%;--lamp-y:190px;--lamp-rx:280px;--lamp-ry:360px;--tube-r:95% 900px;--tube-y:calc(var(--tube-at) + 520px);--pink-x:50%;--pink-r:90% 600px}
   .wall-hero{padding-top:calc(78px + var(--safe-top));padding-bottom:28px}
   .wall-hero__inner{
     --sw:min(calc(100vw / var(--zoom-units, 1)),560px);
@@ -505,12 +525,12 @@
 
   .wall-team .wall-head h2{margin-bottom:24px}
   .wall-tube{width:62%;margin-top:40px}
-  .wall-paint--letters{width:112%;margin-top:6px}
-  .wall-crew{--w:clamp(96px,calc(29vw / var(--zoom-units, 1)),124px);margin-top:calc(min(calc(100vw / var(--zoom-units, 1)),560px) * .2);margin-inline:-6px}
-  .wall-poster{margin:0 -5px 34px}
-  .wall-poster--duo{--pw:calc(var(--w) * 1.5 * var(--s,1))}
-  .wall-poster__tag b{font-size:.8rem}
-  .wall-poster__tag span{font-size:.5rem;letter-spacing:.06em}
+  /* Deux colonnes : la grappe dépasse la nappe du tube, les affiches du bas passent dans la pénombre, leurs
+     bandes restent lisibles ; un seul doublon, pour finir la dernière rangée */
+  .wall-team{--w:calc((min(calc(100vw / var(--zoom-units, 1)),560px) - 2 * var(--pad)) / 1.9);--col:calc(var(--w) * .9);--cols:2}
+  .wall-crew{row-gap:14px}
+  .wall-poster--dup:has(~ .wall-poster--dup){display:none}
+  .wall-poster__band b{font-size:clamp(.9rem,calc(4.6vw / var(--zoom-units, 1)),1.06rem)}
 
   .wall-history .wall-head{margin-bottom:62px}
   .wall-story{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 18px}

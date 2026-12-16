@@ -157,44 +157,24 @@ if (crew) reveal(crew);
 
 /* ---------- La lumière ----------
    Trois sources pour toute la page (css/components/association.css, « La lumière ») : la baladeuse, le tube néon
-   au-dessus des affiches de l'équipe (--tube-at : le bas de la réglette) et la lumière rose du dancefloor, sous
-   l'appel final. Elles sont placées dans le repère de la page ;
-   chaque section les ramène dans le sien (--top) pour son béton, et chaque affiche ou peinture reçoit la carte
-   d'éclairage de la page (--mw, --ph) décalée de sa propre position (--ox, --oy) : elle est éclairée, ou dans l'ombre, exactement comme
-   le béton derrière elle. Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
-
-const LIT = ".wall-paint, .poster, .wall-step__sticker, .wall-step__blank";
-const sections = page ? [...page.children].filter((node) => node.matches("section, .wall-join")) : [];
+   au-dessus des affiches de l'équipe et la lumière rose du dancefloor, sous l'appel final. Elles sont placées dans
+   le repère de la page, sur un seul calque d'ombre ; la baladeuse a une place fixe, les deux autres suivent la
+   mise en page : --tube-at (le bas de la réglette du tube) et --join-end (le bas du mur), relus à chaque
+   changement de taille. Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
 
 function light() {
   if (!page) return;
-  // Toutes les mesures d'abord, toutes les écritures ensuite : écrire une variable entre deux mesures forcerait
-  // le navigateur à recalculer les styles à chaque élément
   const origin = page.getBoundingClientRect();
   const zoom = page.offsetWidth ? origin.width / page.offsetWidth : 1;
-  const px = (n) => `${n.toFixed(1)}px`;
-  const writes = [[page, "--mw", px(page.offsetWidth)], [page, "--ph", px(page.offsetHeight)]];
+  const at = (y) => `${((y - origin.top) / zoom).toFixed(1)}px`;
   const tube = page.querySelector(".wall-tube");
-  if (tube?.getClientRects().length) writes.push([page, "--tube-at", px((tube.getBoundingClientRect().bottom - origin.top) / zoom)]);
-  sections.forEach((section) => {
-    const box = section.getBoundingClientRect();
-    const top = (box.top - origin.top) / zoom;
-    const height = box.height / zoom;
-    writes.push([section, "--top", px(top)]);
-    if (section.classList.contains("wall-join")) writes.push([page, "--join-end", px(top + height)]);
-    // Dans le repère de la page. Le centre ne dépend pas de l'inclinaison (rotate tourne autour du centre) : le
-    // masque, qui suit l'élément, est posé depuis son centre et sa taille sans transformation
-    section.querySelectorAll(LIT).forEach((node) => {
-      if (!node.getClientRects().length) return;
-      const r = node.getBoundingClientRect();
-      const cx = ((r.left + r.right) / 2 - origin.left) / zoom;
-      const cy = ((r.top + r.bottom) / 2 - origin.top) / zoom;
-      writes.push([node, "--ox", px(cx - node.offsetWidth / 2)], [node, "--oy", px(cy - node.offsetHeight / 2)]);
-    });
-  });
+  const join = page.querySelector(".wall-join");
+  const writes = [];
+  if (tube?.getClientRects().length) writes.push(["--tube-at", at(tube.getBoundingClientRect().bottom)]);
+  if (join) writes.push(["--join-end", at(join.getBoundingClientRect().bottom)]);
   // Une valeur inchangée n'est pas réécrite (pas de recalcul inutile)
-  writes.forEach(([node, name, value]) => {
-    if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value);
+  writes.forEach(([name, value]) => {
+    if (page.style.getPropertyValue(name) !== value) page.style.setProperty(name, value);
   });
   page.classList.add("is-lit");
 }
@@ -207,13 +187,10 @@ function relight() {
 
 if (page) {
   light();
+  // Le tube et le bas du mur ne bougent que si une section change de taille (texte, images, polices)
   const ro = new ResizeObserver(relight);
   ro.observe(page);
-  sections.forEach((section) => ro.observe(section));
-  document.fonts?.ready.then(relight);
-  // Les images en se chargeant, les affiches en se collant (animations) déplacent ce qui est éclairé
-  page.addEventListener("load", relight, true);
-  page.addEventListener("animationend", relight);
+  [...page.children].filter((node) => node.matches("section, .wall-join")).forEach((section) => ro.observe(section));
 }
 
 /* ---------- Apparitions ---------- */
