@@ -148,7 +148,6 @@ const PAGES = {
   "<span>Objectif</span>Des expériences sonores et visuelles inoubliables": "<span>Goal</span>Unforgettable sound and visual experiences",
   "Tekno Never Dies est né à Lauterbourg d’une envie commune : faire vivre la musique électronique dans le Nord Alsace. Un groupe de passionné·es s’est peu à peu transformé en collectif, puis en association.": "Tekno Never Dies was born in Lauterbourg from a shared desire: to bring electronic music to life in Northern Alsace. A group of enthusiasts gradually became a collective, then an association.",
   "Nous imaginons des soirées où le son, les lumières et la scénographie créent une atmosphère à part. Mais une nuit TND, c’est aussi des rencontres, des visages familiers et de nouvelles personnes qui se retrouvent autour d’une même énergie.": "We create parties where sound, lights and staging build a one-of-a-kind atmosphere. But a TND night is also about meeting people: familiar faces and newcomers coming together around the same energy.",
-  "L'équipe TND6TEM": "The TND6TEM crew",
   "Les membres et bénévoles font vivre les pôles technique, événementiel, communication et création.": "Members and volunteers run the technical, events, communication and creative teams.",
   "Notre création": "Our story",
   "De l'idée au sound system.": "From an idea to a sound system.",

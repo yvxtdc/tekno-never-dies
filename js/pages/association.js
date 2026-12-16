@@ -159,7 +159,8 @@ if (crew) reveal(crew);
    Trois sources pour toute la page (css/components/association.css, « La lumière ») : la baladeuse, le tube néon
    au-dessus des affiches de l'équipe et la lumière rose du dancefloor, sous l'appel final. Elles sont placées dans
    le repère de la page, sur un seul calque d'ombre ; la baladeuse a une place fixe, les deux autres suivent la
-   mise en page : --tube-at (le bas de la réglette du tube) et --join-end (le bas du mur), relus à chaque
+   mise en page : --tube-at (le bas de la réglette du tube), --crew-w et --crew-end (la largeur et le bas de la
+   grappe d'affiches, que la nappe du tube couvre exactement) et --join-end (le bas du mur), relus à chaque
    changement de taille. Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
 
 function light() {
@@ -169,8 +170,13 @@ function light() {
   const at = (y) => `${((y - origin.top) / zoom).toFixed(1)}px`;
   const tube = page.querySelector(".wall-tube");
   const join = page.querySelector(".wall-join");
+  const crew = page.querySelector(".wall-crew");
   const writes = [];
   if (tube?.getClientRects().length) writes.push(["--tube-at", at(tube.getBoundingClientRect().bottom)]);
+  if (crew?.getClientRects().length) {
+    const box = crew.getBoundingClientRect();
+    writes.push(["--crew-w", `${(box.width / zoom).toFixed(1)}px`], ["--crew-end", at(box.bottom)]);
+  }
   if (join) writes.push(["--join-end", at(join.getBoundingClientRect().bottom)]);
   // Une valeur inchangée n'est pas réécrite (pas de recalcul inutile)
   writes.forEach(([name, value]) => {
@@ -187,7 +193,7 @@ function relight() {
 
 if (page) {
   light();
-  // Le tube et le bas du mur ne bougent que si une section change de taille (texte, images, polices)
+  // Le tube, la grappe et le bas du mur ne bougent que si une section change de taille (texte, images, polices)
   const ro = new ResizeObserver(relight);
   ro.observe(page);
   [...page.children].filter((node) => node.matches("section, .wall-join")).forEach((section) => ro.observe(section));

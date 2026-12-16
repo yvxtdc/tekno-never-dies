@@ -154,7 +154,6 @@ const PAGES = {
   "<span>Objectif</span>Des expériences sonores et visuelles inoubliables": "<span>Ziel</span>Unvergessliche Klang- und Lichterlebnisse",
   "Tekno Never Dies est né à Lauterbourg d’une envie commune : faire vivre la musique électronique dans le Nord Alsace. Un groupe de passionné·es s’est peu à peu transformé en collectif, puis en association.": "Tekno Never Dies ist in Lauterburg aus einem gemeinsamen Wunsch entstanden: elektronische Musik im Nordelsass lebendig zu machen. Aus einer Gruppe von Begeisterten wurde nach und nach ein Kollektiv und dann ein Verein.",
   "Nous imaginons des soirées où le son, les lumières et la scénographie créent une atmosphère à part. Mais une nuit TND, c’est aussi des rencontres, des visages familiers et de nouvelles personnes qui se retrouvent autour d’une même énergie.": "Wir gestalten Partys, bei denen Sound, Licht und Szenografie eine ganz eigene Atmosphäre schaffen. Doch eine TND-Nacht bedeutet auch Begegnungen, vertraute Gesichter und neue Leute, die sich in derselben Energie wiederfinden.",
-  "L'équipe TND6TEM": "Das Team TND6TEM",
   "Les membres et bénévoles font vivre les pôles technique, événementiel, communication et création.": "Mitglieder und Freiwillige halten die Bereiche Technik, Events, Kommunikation und Gestaltung am Laufen.",
   "Notre création": "Unsere Geschichte",
   "De l'idée au sound system.": "Von der Idee zum Soundsystem.",

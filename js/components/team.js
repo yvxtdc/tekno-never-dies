@@ -36,23 +36,32 @@ function el(tag, className, text) {
    LES AFFICHES DE L'ÉQUIPE
    Affichage sauvage : une affiche par membre, toutes au même format, collées en grille serrée ; inclinaison,
    décalages et coupe du papier tournent d'une affiche à l'autre (motifs fixes : le rendu reste le même d'une
-   visite à l'autre). La bande du nom est un élément à part, posé sur l'affiche avec la même inclinaison : elle
-   passe devant l'ombre du mur et reste lisible même quand l'affiche est dans la pénombre
-   (css/components/association.css, « L'équipe en affichage sauvage »).
-   Quelques doublons (la même affiche collée une deuxième fois, derrière les autres) complètent la grille : décor
-   pur, cachés aux lecteurs d'écran et hors de la navigation (aria-hidden, inert).
+   visite à l'autre). Le nom est imprimé dans le bas de la même feuille que la photo, sur une bande claire, avec le
+   rôle en petit ; le logo du crew est tamponné dans le coin de la photo (css/components/association.css,
+   « L'équipe en affichage sauvage »). Sur grand écran, chaque case reçoit en plus un désordre plus marqué
+   (--jx, --jy, --jr : la grappe ne se lit pas en deux rangées propres).
+   Quelques doublons (l'affiche d'un autre membre, collée plus tôt, derrière les autres) complètent la grille :
+   leur bande du nom a été arrachée, aucun nom ne s'y lit. Décor pur, cachés aux lecteurs d'écran et hors de la
+   navigation (aria-hidden, inert).
 ========================================================= */
 
 const TILTS = [-2.2, 1.6, -1, 2.4, -1.6, 1.1, -2.6, 1.9, -.8];
 const DROPS = [0, 12, 4, 16, 6, 10, 2, 14, 8];
 const NUDGES = [0, -6, 4, -3, 6, -4, 2, -5, 3];
-const CUTS = ['cut-1', 'cut-2', '', 'cut-2', 'cut-1', '', 'cut-1', '', 'cut-2'];
+// Coupes qui laissent intact le bas de la feuille (la bande du nom)
+const CUTS = ['cut-2', '', 'cut-top', '', 'cut-2', 'cut-top', '', 'cut-2', ''];
+// Le désordre de grand écran, par case de la grille (6 colonnes × 2 rangées) : décalage horizontal et vertical
+// (px), inclinaison (deg). Une affiche monte vers le pochoir (case 2), une autre tombe sous la grappe (case 7).
+const JUMBLE = [
+  [-10, -16, -4.5], [8, 10, 2.2], [-4, -48, -1.4], [12, 18, 5], [-6, -6, -3.2], [4, 26, 3.6],
+  [6, 34, 2.6], [-12, 72, -5.4], [0, 8, 1.2], [10, 46, -2.6], [-8, 20, 4.2], [2, 38, -1.6]
+];
 // Les doublons : [case de la grille, membre recopié]. La grappe fait 12 cases sur 6 colonnes (ordinateur) ou 4
-// (tablette) ; sur téléphone, seul le dernier reste (css/components/association.css). Chaque doublon recopie un
-// membre collé loin de lui, jamais un voisin.
-const DUPES = [[3, 5], [8, 0], [11, 1]];
+// (tablette) ; aucun au milieu de la première rangée ; sur téléphone, seul le dernier reste
+// (css/components/association.css). Chaque doublon recopie un membre collé loin de lui, jamais un voisin.
+const DUPES = [[5, 2], [8, 0], [11, 1]];
 
-function paperOf(member, cut) {
+function paperOf(member, cut, band) {
   const paper = el('span', 'poster wall-poster__paper');
   const sheet = el('span', `poster__sheet${cut ? ` ${cut}` : ''}`);
   const img = el('img');
@@ -64,12 +73,13 @@ function paperOf(member, cut) {
   img.decoding = 'async';
   img.draggable = false;
   img.style.objectPosition = cardComposition(member).photo.position;
-  sheet.append(img);
+  sheet.append(img, el('i', 'wall-poster__logo'));
+  if (band) sheet.append(bandOf(member));
   paper.append(sheet);
   return paper;
 }
 
-// La bande claire en bas de l'affiche : le nom en grand, le rôle en petit, le logo du crew
+// Le bas de la feuille, imprimé sur une bande claire : le nom en grand, le rôle en petit
 function bandOf(member) {
   const band = el('span', 'wall-poster__band');
   band.setAttribute('aria-hidden', 'true');
@@ -78,7 +88,6 @@ function bandOf(member) {
   band.append(name);
   // Une coupure possible après chaque barre oblique (« sonorisation/lumières »)
   if (member.role) band.append(el('small', null, member.role.replace(/\//g, '/\u200B')));
-  band.append(el('i', 'wall-poster__logo'));
   return band;
 }
 
@@ -99,14 +108,13 @@ const posters = TEAM.map((member, index) => {
   button.type = 'button';
   button.dataset.index = index;
   button.setAttribute('aria-label', t('Voir la fiche de {name}', { name: member.name }));
-  button.append(paperOf(member, CUTS[index % CUTS.length]), bandOf(member));
+  button.append(paperOf(member, CUTS[index % CUTS.length], true));
   button.addEventListener('click', () => openModal(index, button));
   li.append(button);
   return li;
 });
 
-// Les doublons : l'affiche d'un autre membre, collée plus tôt derrière ses voisines et arrachée en partie, sa bande
-// imprimée sur le papier
+// Les doublons : l'affiche d'un autre membre, collée plus tôt derrière ses voisines, le bas arraché avec sa bande
 DUPES.forEach(([at, copied], n) => {
   if (TEAM.length < 6 || at > posters.length) return;
   const index = copied % TEAM.length;
@@ -116,11 +124,17 @@ DUPES.forEach(([at, copied], n) => {
   li.style.setProperty('--i', at);
   look(li, index + 3);
   const copy = el('span', 'wall-poster__copy');
-  const paper = paperOf(TEAM[index], n % 2 ? 'cut-torn-2' : 'cut-torn-1');
-  paper.firstChild.append(bandOf(TEAM[index]));
-  copy.append(paper);
+  copy.append(paperOf(TEAM[index], n % 2 ? 'cut-torn-band' : 'cut-torn-band2', false));
   li.append(copy);
   posters.splice(at, 0, li);
+});
+
+// Le désordre de grand écran, case par case (doublons compris)
+posters.forEach((li, at) => {
+  const [x, y, r] = JUMBLE[at % JUMBLE.length];
+  li.style.setProperty('--jx', `${x}px`);
+  li.style.setProperty('--jy', `${y}px`);
+  li.style.setProperty('--jr', `${r}deg`);
 });
 
 list.replaceChildren(...posters);
