@@ -183,13 +183,33 @@
     </section>
 
     <section class="container wall-team" id="equipe" aria-labelledby="equipe-title">
-      <!-- Le tube néon, au-dessus du nom au pochoir, éclaire le haut de la grappe d'affiches -->
       <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span>
-      <span class="wall-tube" aria-hidden="true"></span>
       <div class="wall-head">
         <h2 id="equipe-title">Das Team TND6TEM</h2>
         <p>Mitglieder und Freiwillige halten die Bereiche Technik, Events, Kommunikation und Gestaltung am Laufen.</p>
       </div>
+      <!-- Le tube néon au-dessus de la grappe d'affiches : réglette vissée au mur par deux pattes, tube tenu par deux
+           clips, gaine électrique qui monte vers le plafond -->
+      <span class="wall-tube" aria-hidden="true">
+        <svg viewBox="0 0 380 64">
+          <defs>
+            <linearGradient id="tube-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a6680"/><stop offset=".5" stop-color="#36334a"/><stop offset="1" stop-color="#16141f"/></linearGradient>
+            <linearGradient id="tube-sheath" gradientUnits="userSpaceOnUse" x1="0" y1="-150" x2="0" y2="34"><stop offset="0" stop-color="#4a465c" stop-opacity="0"/><stop offset=".5" stop-color="#4a465c"/><stop offset="1" stop-color="#6a6580"/></linearGradient>
+            <filter id="tube-bloom" x="-10%" y="-300%" width="120%" height="700%"><feGaussianBlur stdDeviation="5"/></filter>
+          </defs>
+          <path d="M351 34V-150" stroke="url(#tube-sheath)" stroke-width="9" fill="none"/>
+          <rect x="347" y="26" width="8" height="8" rx="1.5" fill="#24212f"/>
+          <rect x="40" y="18" width="16" height="16" rx="2" fill="#4a465c"/><rect x="324" y="18" width="16" height="16" rx="2" fill="#4a465c"/>
+          <circle cx="48" cy="24" r="2.2" fill="#b3afc8"/><circle cx="332" cy="24" r="2.2" fill="#b3afc8"/>
+          <rect x="8" y="30" width="364" height="13" rx="2.5" fill="url(#tube-metal)"/>
+          <rect x="5" y="29" width="9" height="24" rx="2" fill="#24212f"/><rect x="366" y="29" width="9" height="24" rx="2" fill="#24212f"/>
+          <g class="wall-tube__light">
+            <rect x="14" y="44" width="352" height="8" rx="4" fill="#c7b2ff" filter="url(#tube-bloom)"/>
+            <rect x="14" y="45" width="352" height="6.5" rx="3.25" fill="#f6f1ff"/>
+          </g>
+          <rect x="72" y="42" width="7" height="12" rx="1.5" fill="#1d1b27"/><rect x="301" y="42" width="7" height="12" rx="1.5" fill="#1d1b27"/>
+        </svg>
+      </span>
       <!-- Une affiche par membre (js/components/team.js) ; un clic ouvre sa fiche. Derrière, le nom au pochoir. -->
       <img class="wall-paint wall-paint--letters" src="assets/img/decor/mur/lettres.webp" width="1200" height="288" alt="" loading="lazy" decoding="async" aria-hidden="true" />
       <ul class="wall-crew" id="team-posters" aria-label="Mitglieder des Teams"></ul>

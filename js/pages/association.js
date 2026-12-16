@@ -142,9 +142,10 @@ if (crew) reveal(crew);
 
 /* ---------- La lumière ----------
    Trois sources pour toute la page (css/components/association.css, « La lumière ») : la baladeuse, le tube néon
-   de l'équipe et la lumière rose du dancefloor, sous l'appel final. Elles sont placées dans le repère de la page ;
-   chaque section les ramène dans le sien (--top, --sh), et chaque affiche ou peinture reçoit la carte d'éclairage
-   de sa section décalée de sa propre position (--ox, --oy) : elle est éclairée, ou dans l'ombre, exactement comme
+   au-dessus des affiches de l'équipe (--tube-at : le bas de la réglette) et la lumière rose du dancefloor, sous
+   l'appel final. Elles sont placées dans le repère de la page ;
+   chaque section les ramène dans le sien (--top) pour son béton, et chaque affiche ou peinture reçoit la carte
+   d'éclairage de la page (--mw, --ph) décalée de sa propre position (--ox, --oy) : elle est éclairée, ou dans l'ombre, exactement comme
    le béton derrière elle. Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
 
 const LIT = ".wall-paint, .wall-mark, .wall-sticker, .poster, .wall-step__sticker, .wall-step__blank";
@@ -152,28 +153,33 @@ const sections = page ? [...page.children].filter((node) => node.matches("sectio
 
 function light() {
   if (!page) return;
+  // Toutes les mesures d'abord, toutes les écritures ensuite : écrire une variable entre deux mesures forcerait
+  // le navigateur à recalculer les styles à chaque élément
   const origin = page.getBoundingClientRect();
   const zoom = page.offsetWidth ? origin.width / page.offsetWidth : 1;
   const px = (n) => `${n.toFixed(1)}px`;
-  page.style.setProperty("--mw", px(page.offsetWidth));
+  const writes = [[page, "--mw", px(page.offsetWidth)], [page, "--ph", px(page.offsetHeight)]];
+  const tube = page.querySelector(".wall-tube");
+  if (tube?.getClientRects().length) writes.push([page, "--tube-at", px((tube.getBoundingClientRect().bottom - origin.top) / zoom)]);
   sections.forEach((section) => {
     const box = section.getBoundingClientRect();
     const top = (box.top - origin.top) / zoom;
     const height = box.height / zoom;
-    section.style.setProperty("--top", px(top));
-    section.style.setProperty("--sh", px(height));
-    if (section.classList.contains("wall-team")) page.style.setProperty("--team-top", px(top));
-    if (section.classList.contains("wall-join")) page.style.setProperty("--join-end", px(top + height));
-    // Le centre ne dépend pas de l'inclinaison (rotate tourne autour du centre) : le masque, qui suit
-    // l'élément, est posé depuis son centre et sa taille sans transformation
+    writes.push([section, "--top", px(top)]);
+    if (section.classList.contains("wall-join")) writes.push([page, "--join-end", px(top + height)]);
+    // Dans le repère de la page. Le centre ne dépend pas de l'inclinaison (rotate tourne autour du centre) : le
+    // masque, qui suit l'élément, est posé depuis son centre et sa taille sans transformation
     section.querySelectorAll(LIT).forEach((node) => {
       if (!node.getClientRects().length) return;
       const r = node.getBoundingClientRect();
       const cx = ((r.left + r.right) / 2 - origin.left) / zoom;
-      const cy = ((r.top + r.bottom) / 2 - box.top) / zoom;
-      node.style.setProperty("--ox", px(cx - node.offsetWidth / 2));
-      node.style.setProperty("--oy", px(cy - node.offsetHeight / 2));
+      const cy = ((r.top + r.bottom) / 2 - origin.top) / zoom;
+      writes.push([node, "--ox", px(cx - node.offsetWidth / 2)], [node, "--oy", px(cy - node.offsetHeight / 2)]);
     });
+  });
+  // Une valeur inchangée n'est pas réécrite (pas de recalcul inutile)
+  writes.forEach(([node, name, value]) => {
+    if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value);
   });
   page.classList.add("is-lit");
 }
@@ -197,18 +203,42 @@ if (page) {
 
 /* ---------- Apparitions ---------- */
 
-/** Ajoute .is-on à l'élément à son arrivée à l'écran (une seule fois) ; tout de suite si les animations sont limitées. */
+/** Apparition, en bonus : le contenu est visible par défaut. Seul un élément encore sous l'écran est caché
+    (.is-armed) en attendant son arrivée ; .is-on le montre (une seule fois). L'IntersectionObserver déclenche,
+    le défilement et le redimensionnement le doublent ; un observateur qui marche répond toujours une première
+    fois juste après observe() : sans réponse au bout d'une seconde, tout est montré. L'impression montre tout
+    (et la règle qui cache ne vaut que pour l'écran). Rien n'est caché si les animations sont limitées ou si
+    l'observateur manque. */
 function reveal(node) {
-  if (reducedMotion() || !("IntersectionObserver" in window)) {
+  if (reducedMotion() || !("IntersectionObserver" in window)) return;
+  const below = () => node.getBoundingClientRect().top > innerHeight * .92;
+  if (!below()) {
     node.classList.add("is-on");
     return;
   }
-  const io = new IntersectionObserver((entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
+  node.classList.add("is-armed");
+  const show = () => {
     node.classList.add("is-on");
     io.disconnect();
+    removeEventListener("scroll", check);
+    removeEventListener("resize", check);
+    removeEventListener("beforeprint", show);
+  };
+  let heard = false;
+  const io = new IntersectionObserver((entries) => {
+    heard = true;
+    if (entries.some((e) => e.isIntersecting)) show();
   }, { threshold: .15 });
+  setTimeout(() => { if (!heard) show(); }, 1000);
+  let queued = 0;
+  function check() {
+    if (queued) return;
+    queued = requestAnimationFrame(() => { queued = 0; if (!below()) show(); });
+  }
   io.observe(node);
+  addEventListener("scroll", check, { passive: true });
+  addEventListener("resize", check);
+  addEventListener("beforeprint", show);
 }
 
 /* Compteurs : de 0 à leur valeur en 1,6 s (ralentit vers la fin), une seule fois, peu après l'arrivée.
