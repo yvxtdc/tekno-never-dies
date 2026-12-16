@@ -1,7 +1,8 @@
 /**
  * Équipe de la page Association (association.html, qui charge ce module directement), « Le mur du local » :
- * les membres de js/data/equipe.js en affiches collées sur le mur, en grappe, chacune un peu penchée et
- * déchirée à sa façon (plus large pour une fiche qui présente deux personnes), le nom tagué au marqueur.
+ * les membres de js/data/equipe.js en affiches collées sur le mur, en grappe, chacune un peu penchée, avec sa
+ * coupe (coin arraché, coin qui se décolle… ; plus large pour une fiche qui présente deux personnes), le nom
+ * tagué sous l'affiche.
  * Un clic ouvre la fiche (#team-modal) : la carte du membre, dessinée dans l'éditeur de mise en page du CMS,
  * puis sa bio et ses missions.
  * Rendu d'une carte : team-card.js (partagé avec le CMS) ; mise en page : team-composition.js et
@@ -33,16 +34,17 @@ function el(tag, className, text) {
 
 /* =========================================================
    LES AFFICHES DE L'ÉQUIPE
-   Inclinaison, décalage vertical et bord déchiré tournent d'une affiche à l'autre (motifs fixes : le
+   Inclinaison, décalage vertical et coupe du papier tournent d'une affiche à l'autre (motifs fixes : le
    rendu reste le même d'une visite à l'autre). Affiche large pour une fiche à deux noms (« Céleste & Yelena »).
 ========================================================= */
 
 const isDuo = (member) => /\s(?:&|et)\s/.test(member.name);
-const TILTS = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -4, 2];
-const SHIFTS = [0, 18, -10, 8, -16, 12, -4, 20];
+const TILTS = [-1.6, 1.2, -.8, 1.8, -1.2, .8, -2, 1];
+const SHIFTS = [0, 16, -8, 8, -14, 12, -4, 18];
+const CUTS = ['cut-1', 'cut-flap', 'cut-3', 'cut-2', 'cut-flap', 'cut-1', 'cut-2', 'cut-3'];
 
 list.replaceChildren(...TEAM.map((member, index) => {
-  const li = el('li', `wall-poster${isDuo(member) ? ' wall-poster--duo' : ''} tear-${index % 4 + 1}`);
+  const li = el('li', `wall-poster${isDuo(member) ? ' wall-poster--duo' : ''}`);
   li.style.setProperty('--i', index);
   li.style.setProperty('--r', `${TILTS[index % TILTS.length]}deg`);
   li.style.setProperty('--dy', `${SHIFTS[index % SHIFTS.length]}px`);
@@ -52,7 +54,9 @@ list.replaceChildren(...TEAM.map((member, index) => {
   button.dataset.index = index;
   button.setAttribute('aria-label', t('Voir la fiche de {name}', { name: member.name }));
 
-  const paper = el('span', 'paste wall-poster__paper');
+  const cut = CUTS[index % CUTS.length];
+  const paper = el('span', 'poster wall-poster__paper');
+  const sheet = el('span', `poster__sheet ${cut}`);
   const img = el('img');
   img.src = member.photo;
   img.alt = '';
@@ -62,7 +66,14 @@ list.replaceChildren(...TEAM.map((member, index) => {
   img.decoding = 'async';
   img.draggable = false;
   img.style.objectPosition = cardComposition(member).photo.position;
-  paper.append(img);
+  sheet.append(img);
+  paper.append(sheet);
+  // Coin qui se décolle : le dos du papier, replié
+  if (cut === 'cut-flap') {
+    const flap = el('span', 'poster__flap');
+    flap.append(el('i'));
+    paper.append(flap);
+  }
 
   // Le nom tagué au marqueur ; le rôle dessous, plus petit
   const tag = el('span', 'wall-poster__tag');

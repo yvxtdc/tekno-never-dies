@@ -1,172 +1,255 @@
 /* =====================================================================
-   Page Association (association.html), « Le mur du local » — décembre 2026
-   Toute la page est un seul mur de béton banché (joints de coffrage, trous de banche), éclairé en haut par
-   une baladeuse qui se balance. Dessus : des affiches collées (photos imprimées sur papier fin, bords
-   déchirés, plis de colle), le titre à la bombe avec ses coulures, l'équipe en affiches avec les noms tagués,
-   l'histoire en grands pochoirs d'années et en affiches de soirées, un coin repeint encore vierge.
-   Le trait de bombe (.wall-line, tracé par js/pages/association.js) relie tout : il passe sur le mur, sous les
-   affiches, au-dessus des pochoirs.
-   Couches : mur (fond de main) < pochoirs (0) < trait (1) < affiches (2) < textes (3).
+   Page Association (association.html), « Le mur du local », v2 — décembre 2026
+   Toute la page est un seul mur de béton banché (joints de coffrage, trous de banche et leurs traînées,
+   panneaux de teintes un peu différentes, granulats), éclairé en haut par une baladeuse qui se balance.
+   - Le haut du mur : un graffeur, debout sur une pile d'enceintes, peint le logo de l'asso ; autour, des
+     dessins au marqueur (enceinte, platine, vinyle, casque) et des affiches collées. Le titre est traité
+     comme sur les autres pages (grand, blanc) : la bombe est réservée au mur.
+   - Les affiches (.poster) : papier fin collé à la colle à papier peint, sans liseré blanc. Bords francs un
+     peu irréguliers, coins arrachés ou décollés (.poster__flap), plis, bulles de colle, traces de brosse,
+     reflet de la colle encore brillante, bords plus sombres ; la colle déborde un peu sur le mur.
+   - L'équipe en affiches (js/components/team.js), l'histoire en frise compacte (js/pages/association.js),
+     un coin repeint au rouleau qui attend un nom.
+   Les traits de bombe (.wall-line, tracés par js/pages/association.js) relient tout.
+   Couches : mur (fond de main) < dessins (0) < trait (1) < affiches (2) < textes (3).
    Chargé après pages.css et team.css. Mouvements coupés si le système limite les animations : l'état final
    est l'état par défaut.
    ===================================================================== */
 
+/* L'angle de la bombe qui découvre le logo peint */
+@property --sweep{syntax:"<angle>";inherits:false;initial-value:400deg}
+
 .wall{
-  --paper:#eee8dc;
   --spray:var(--pink-text);
-  /* Bords déchirés : le papier (contour extérieur) et l'impression (contour intérieur), quatre variantes */
-  --tear-1-o:polygon(.6% 1.2%,18% .2%,31% 1.4%,47% .3%,66% 1%,82% 0,99.4% .9%,100% 22%,99.2% 41%,100% 63%,99.3% 81%,99.8% 99.2%,78% 100%,61% 99.1%,42% 100%,24% 98.9%,.4% 99.6%,0 77%,.8% 58%,0 36%,.7% 17%);
-  --tear-1-i:polygon(1.8% 2.6%,12% 1.6%,25% 2.9%,38% 1.7%,53% 2.8%,70% 1.9%,86% 2.7%,98.2% 2.1%,98.6% 19%,97.9% 37%,98.8% 55%,97.8% 74%,98.5% 97.6%,84% 98.2%,66% 97.5%,49% 98.6%,31% 97.6%,15% 98.4%,1.6% 97.8%,2.4% 80%,1.4% 61%,2.3% 42%,1.3% 23%);
-  --tear-2-o:polygon(.5% .8%,30% 0,58% 1%,70% .4%,74% 6%,80% 9%,86% 16%,93% 21%,100% 26%,99.3% 50%,100% 75%,99.5% 99.4%,66% 100%,33% 99.2%,0 100%,.6% 66%,0 33%);
-  --tear-2-i:polygon(1.8% 2.2%,28% 1.6%,55% 2.5%,68.5% 1.9%,72% 7.5%,78.5% 10.5%,84.5% 17.5%,91.5% 22.5%,98.4% 28%,97.8% 52%,98.6% 76%,97.9% 97.8%,66% 98.6%,34% 97.7%,1.7% 98.4%,2.4% 67%,1.5% 34%);
-  --tear-3-o:polygon(.4% .5%,50% 0,99.5% .6%,100% 50%,99.4% 88%,93% 91%,86% 96%,79% 93%,71% 99%,62% 95%,54% 100%,45% 94%,37% 97%,28% 92%,19% 98%,10% 94%,.3% 97%,0 50%);
-  --tear-3-i:polygon(1.6% 1.8%,50% 1.3%,98.3% 1.9%,98.7% 50%,98.1% 86%,92.5% 89%,86% 94%,79% 91%,71% 97%,62% 93%,54% 98%,45% 92%,37% 95%,28% 90%,19% 96%,10% 92%,1.4% 95%,1.9% 50%);
-  --tear-4-o:polygon(0 1%,40% .2%,100% .8%,99.2% 40%,100% 99%,60% 99.4%,22% 100%,14% 93%,7% 95%,4% 86%,.6% 82%,1.4% 64%,0 47%,1.2% 30%,.2% 14%);
-  --tear-4-i:polygon(1.6% 2.2%,40% 1.5%,98.4% 2%,97.8% 40%,98.6% 97.6%,60% 98%,23% 98.6%,15.5% 91.5%,8.5% 93.5%,5.5% 85%,2.2% 80.5%,3% 64%,1.6% 47%,2.8% 30%,1.8% 14%);
-  /* Matières : grain fin, nuages du béton, joints de coffrage et trous de banche */
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
-  --clouds:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.022' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .57 0 0 0 0 .78 0 0 0 .3 -.11'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
-  --pores:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='turbulence' baseFrequency='.32' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
-  --form-w:340px;
-  --form-h:220px;
-  --ties:
-    radial-gradient(circle at 11% 18%,rgba(3,1,12,.8) 0 2.6px,rgba(255,255,255,.08) 3.4px,transparent 4.8px) 0 0 / var(--form-w) var(--form-h),
-    radial-gradient(circle at 89% 18%,rgba(3,1,12,.8) 0 2.6px,rgba(255,255,255,.08) 3.4px,transparent 4.8px) 0 0 / var(--form-w) var(--form-h),
-    radial-gradient(circle at 11% 82%,rgba(3,1,12,.8) 0 2.6px,rgba(255,255,255,.08) 3.4px,transparent 4.8px) 0 0 / var(--form-w) var(--form-h),
-    radial-gradient(circle at 89% 82%,rgba(3,1,12,.8) 0 2.6px,rgba(255,255,255,.08) 3.4px,transparent 4.8px) 0 0 / var(--form-w) var(--form-h),
-    linear-gradient(90deg,rgba(0,0,0,.42) 0 1px,rgba(255,255,255,.04) 1px 2px,transparent 2px) 0 0 / var(--form-w) var(--form-h),
-    linear-gradient(180deg,rgba(0,0,0,.42) 0 1px,rgba(255,255,255,.04) 1px 2px,transparent 2px) 0 0 / var(--form-w) var(--form-h);
+  --paint-pink:#d955be;
+  --paint-lav:#9f82ff;
+  /* Matières : grain fin, granulats, joints de coffrage, trous de banche et leurs traînées */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+  --pores:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='turbulence' baseFrequency='.28' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 1.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+  --specks:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .6 0 0 0 0 .78 0 0 0 9 -7.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+  --form-w:360px;
+  --form-h:240px;
+  --tie:rgba(3,1,12,.85) 0 2.6px,rgba(255,255,255,.07) 3.4px,transparent 4.8px;
+  --streak:rgba(4,2,16,.22),transparent 70%;
   position:relative;isolation:isolate;overflow-x:clip;
   background:
-    var(--ties),
+    /* trous de banche */
+    radial-gradient(circle at 11% 18%,var(--tie)) 0 0 / var(--form-w) var(--form-h),
+    radial-gradient(circle at 89% 18%,var(--tie)) 0 0 / var(--form-w) var(--form-h),
+    radial-gradient(circle at 11% 82%,var(--tie)) 0 0 / var(--form-w) var(--form-h),
+    radial-gradient(circle at 89% 82%,var(--tie)) 0 0 / var(--form-w) var(--form-h),
+    /* l'eau de pluie a coulé sous les trous du haut */
+    radial-gradient(1.4px 34px at 11% calc(18% + 38px),var(--streak)) 0 0 / var(--form-w) var(--form-h),
+    radial-gradient(1.1px 22px at 89.4% calc(18% + 26px),var(--streak)) 0 0 / var(--form-w) var(--form-h),
+    /* joints de coffrage : une arête sombre, une arête claire */
+    linear-gradient(90deg,rgba(0,0,0,.45) 0 1px,rgba(255,255,255,.045) 1px 2px,transparent 2px) 0 0 / var(--form-w) var(--form-h),
+    linear-gradient(180deg,rgba(0,0,0,.45) 0 1px,rgba(255,255,255,.045) 1px 2px,transparent 2px) 0 0 / var(--form-w) var(--form-h),
+    /* chaque panneau a sa teinte, à peine */
+    conic-gradient(from 90deg at 50% 50%,rgba(255,255,255,.018) 0 25%,rgba(0,0,0,.05) 0 50%,rgba(255,255,255,.006) 0 75%,rgba(0,0,0,.026) 0) 0 0 / calc(var(--form-w) * 2) calc(var(--form-h) * 2),
+    conic-gradient(from 90deg at 50% 50%,rgba(0,0,0,.03) 0 25%,transparent 0 50%,rgba(255,255,255,.012) 0 75%,transparent 0) calc(var(--form-w) * 3) calc(var(--form-h) * 1) / calc(var(--form-w) * 3) calc(var(--form-h) * 3),
+    var(--specks) 0 0 / 300px 300px,
+    var(--pores) 0 0 / 240px 240px,
     var(--grain),
-    var(--clouds) 0 0 / 640px 640px,
-    radial-gradient(90% 50% at 50% 100%,rgba(66,38,182,.16),transparent 70%),
-    linear-gradient(180deg,#1a1238 0%,#140e30 30%,#110b29 70%,#0d0822 100%);
+    linear-gradient(180deg,#1b1339 0%,#150f31 32%,#120c2a 70%,#0e0923 100%);
 }
 .wall .container{position:relative}
 .wall h2{
   margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;text-wrap:balance;
   font-size:clamp(1.9rem,calc(4.2vw / var(--zoom-units, 1)),3.5rem);line-height:.92;letter-spacing:-.02em;
-  text-shadow:0 0 1px rgba(255,255,255,.4),0 0 22px rgba(149,106,255,.25);
 }
 .wall h2 span{color:var(--spray)}
 .wall-kicker{margin:0 0 14px;color:var(--lav);font-size:.74rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
 
-/* ---------- Le trait de bombe ---------- */
+/* ---------- Les traits de bombe ---------- */
 .wall-line{position:absolute;left:0;top:0;z-index:1;width:100%;pointer-events:none;overflow:visible}
 .wall-line path{fill:none}
-.wall-line__halo{stroke:var(--spray);stroke-opacity:.045}
-.wall-line__mist{stroke:#c94cb2;stroke-opacity:.2}
-.wall-line__paint{stroke:#d955be;stroke-opacity:.92}
-.wall-line__core{stroke:#f08ad9;stroke-opacity:.35}
-.wall-line__dots{stroke:#d955be;stroke-opacity:.6;stroke-dasharray:0 9 0 23 0 14 0 31 0 6 0 19}
-.wall-line__dots--b{stroke-opacity:.4;stroke-dasharray:0 17 0 7 0 26 0 12}
-/* Coulures : elles descendent une fois le trait passé */
-.wall-line__drip{stroke:#d955be;stroke-linecap:round;stroke-dasharray:calc(var(--len) * 1px) 999px;stroke-dashoffset:calc(var(--len) * 1px)}
-.wall-line__drip.is-on{stroke-dashoffset:0}
-.wall-line__arrow{fill:none;stroke:#d955be;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.wall-line__stroke--pink{--c:var(--paint-pink);--c-mist:#c94cb2}
+.wall-line__stroke--lav{--c:var(--paint-lav);--c-mist:#7d61e6}
+.wall-line__halo{stroke:var(--c);stroke-opacity:.05}
+.wall-line__mist{stroke:var(--c-mist);stroke-opacity:.2}
+.wall-line__paint{stroke:var(--c);stroke-opacity:.93}
+.wall-line__dots{stroke:var(--c);stroke-opacity:.55;stroke-dasharray:0 9 0 23 0 14 0 31 0 6 0 19}
+.wall-line__dots--b{stroke-opacity:.35;stroke-dasharray:0 17 0 7 0 26 0 12}
+/* Coulures : une goutte qui descend du trait, une fois qu'il est passé */
+.wall-line__drip{fill:var(--paint-pink);fill-opacity:.92;transform-box:fill-box;transform-origin:50% 0;scale:1 0}
+.wall-line__drip.is-on{scale:1 1}
+.wall-line__arrow{fill:none;stroke:var(--paint-pink);stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .wall-line.is-done .wall-line__arrow{opacity:1}
 
 /* ---------- Affiches collées ----------
-   Le papier (fond clair, contour extérieur) dépasse un peu de l'impression (contour intérieur) : un liseré
-   déchiré. Par-dessus : plis, reflet de la colle, grain du béton qui transparaît. Collées à plat, sans ombre. */
-.paste{position:relative;z-index:2;display:block;margin:0;background:var(--paper);clip-path:var(--tear-o,var(--tear-1-o))}
-.paste > img{position:relative;z-index:0;display:block;width:100%;height:100%;object-fit:cover;clip-path:var(--tear-i,var(--tear-1-i))}
-.paste::before,
-.paste::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;clip-path:var(--tear-i,var(--tear-1-i))}
-.paste::before{background:var(--clouds) 0 0 / 640px 640px;mix-blend-mode:multiply;opacity:.3}
-.paste::after{
+   .poster (le support, conteneur de taille) > .poster__sheet (le papier découpé, l'image, la matière)
+   [+ .poster__flap : le coin décollé, replié]. La coupe vient de la classe cut-* de la feuille. */
+.poster{position:relative;z-index:2;display:block;margin:0;container-type:inline-size;--f:22cqw}
+/* La colle déborde sur le mur : une zone un peu plus brillante, aux bords irréguliers */
+.poster::before{
+  content:"";position:absolute;inset:-7px -5px -9px -6px;z-index:-1;pointer-events:none;
   background:
-    linear-gradient(101deg,transparent 0 20%,rgba(255,255,255,.06) 22.5%,rgba(0,0,0,.12) 24%,transparent 27%),
-    linear-gradient(84deg,transparent 0 59%,rgba(0,0,0,.1) 61.5%,rgba(255,255,255,.05) 63%,transparent 66%),
-    linear-gradient(177deg,transparent 0 42%,rgba(255,255,255,.05) 44.5%,rgba(0,0,0,.08) 46%,transparent 49%),
-    radial-gradient(70% 45% at 28% 22%,rgba(255,255,255,.16),transparent 70%),
-    radial-gradient(40% 30% at 78% 74%,rgba(255,255,255,.08),transparent 70%),
-    var(--grain);
+    repeating-linear-gradient(97deg,rgba(255,255,255,.035) 0 3px,transparent 3px 9px,rgba(255,255,255,.02) 9px 11px,transparent 11px 19px),
+    linear-gradient(160deg,rgba(225,215,255,.07),rgba(225,215,255,.025) 60%,rgba(225,215,255,.06));
+  clip-path:polygon(1% 3%,22% 0,48% 2%,77% .5%,99% 2.5%,100% 34%,98.5% 61%,100% 97%,71% 100%,40% 98%,14% 100%,0 96%,1.5% 63%,0 30%);
 }
-.tear-2{--tear-o:var(--tear-2-o);--tear-i:var(--tear-2-i)}
-.tear-3{--tear-o:var(--tear-3-o);--tear-i:var(--tear-3-i)}
-.tear-4{--tear-o:var(--tear-4-o);--tear-i:var(--tear-4-i)}
+.poster__sheet{
+  position:relative;display:block;overflow:hidden;clip-path:var(--cut,none);
+  background:#1a1238;
+}
+.poster__sheet > img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(.92) contrast(1.04)}
+/* Plis, traces de brosse et grain du béton qui transparaît sous le papier mouillé */
+.poster__sheet::before,
+.poster__sheet::after{content:"";position:absolute;inset:0;pointer-events:none}
+.poster__sheet::before{
+  z-index:1;mix-blend-mode:overlay;
+  background:
+    linear-gradient(101deg,transparent 0 19%,rgba(255,255,255,.22) 20.6%,rgba(0,0,0,.3) 21.4%,transparent 23.5%),
+    linear-gradient(83deg,transparent 0 61%,rgba(0,0,0,.24) 62.2%,rgba(255,255,255,.14) 63%,transparent 65%),
+    linear-gradient(178deg,transparent 0 43%,rgba(255,255,255,.12) 44.2%,rgba(0,0,0,.2) 45%,transparent 47%),
+    repeating-linear-gradient(104deg,transparent 0 7px,rgba(255,255,255,.09) 7px 8px,transparent 8px 15px,rgba(0,0,0,.06) 15px 16px,transparent 16px 31px),
+    repeating-linear-gradient(98deg,transparent 0 23px,rgba(255,255,255,.07) 23px 26px,transparent 26px 57px);
+}
+/* Le reflet de la colle, les bulles d'air prises sous le papier, les bords plus sombres */
+.poster__sheet::after{
+  z-index:2;
+  background:
+    radial-gradient(6px 4px at 31% 64%,rgba(255,255,255,.3),rgba(255,255,255,.05) 50%,rgba(0,0,0,.14) 76%,transparent 84%),
+    radial-gradient(4px 3px at 34.5% 66.5%,rgba(255,255,255,.26),rgba(0,0,0,.12) 74%,transparent 84%),
+    radial-gradient(8px 5px at 72% 27%,rgba(255,255,255,.24),rgba(255,255,255,.04) 50%,rgba(0,0,0,.13) 76%,transparent 84%),
+    radial-gradient(3px 2.5px at 18% 22%,rgba(255,255,255,.3),rgba(0,0,0,.12) 74%,transparent 84%),
+    linear-gradient(118deg,transparent 0 32%,rgba(255,255,255,.13) 41%,rgba(255,255,255,.04) 47%,transparent 56%) 0 0 / 260% 100%,
+    radial-gradient(80% 55% at 30% 16%,rgba(255,255,255,.13),transparent 70%),
+    var(--grain);
+  box-shadow:inset 0 0 0 1px rgba(10,5,30,.35),inset 0 0 14px rgba(14,8,40,.5),inset 0 0 40px rgba(14,8,40,.2);
+  transition:background-position .9s ease;
+}
+/* Coupes : bords droits à peine irréguliers, coin arraché, bande déchirée, coin décollé */
+.cut-1{--cut:polygon(.3% .6%,38% 0,71% .5%,99.6% 0,100% 46%,99.4% 99.6%,21% 100%,17% 97.6%,13.5% 98.2%,10% 94.8%,6.5% 95.4%,3.5% 91%,0 89.6%,.5% 44%)}
+.cut-2{--cut:polygon(0 .4%,74% 0,77.5% 2.6%,81% 2%,85.5% 5.8%,89% 5.1%,93% 9.6%,96.5% 10.4%,100% 15.5%,99.5% 58%,100% 99.5%,46% 100%,.5% 99.3%,0 51%)}
+.cut-3{--cut:polygon(.4% 0,51% .5%,100% 0,99.5% 81%,93% 82.5%,84% 81.6%,76% 85%,63% 84.2%,55% 88.6%,43% 88%,33% 91.6%,22% 90.8%,12% 95%,0 94.2%)}
+.cut-flap{--cut:polygon(0 .5%,52% 0,99.6% .4%,100% calc(100% - var(--f)),calc(100% - var(--f)) 100%,48% 99.6%,.4% 100%,0 48%)}
+.cut-old-1{--cut:polygon(0 0,62% 0,58% 7%,63% 14%,55% 26%,59% 37%,49% 49%,53% 58%,41% 66%,44% 78%,31% 86%,22% 100%,0 100%)}
+.cut-old-2{--cut:polygon(18% 0,100% 0,100% 100%,64% 100%,67% 88%,58% 80%,61% 64%,47% 55%,50% 41%,36% 33%,39% 21%,24% 12%)}
+/* Le coin décollé : le dos du papier, replié, qui projette son ombre sur le mur */
+.poster__flap{position:absolute;right:0;bottom:0;z-index:3;width:var(--f);height:var(--f);pointer-events:none;filter:drop-shadow(-2px -1px 1.5px rgba(0,0,0,.35)) drop-shadow(-5px -4px 6px rgba(0,0,0,.3))}
+.poster__flap i{
+  position:absolute;inset:0;clip-path:polygon(0 0,100% 0,0 100%);
+  background:
+    linear-gradient(135deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.18) 50%,transparent 51%),
+    radial-gradient(60% 60% at 20% 20%,rgba(255,255,255,.22),transparent 70%),
+    linear-gradient(135deg,#b6afc4 0%,#e1dbe8 34%,#cfc7d8 52%,#8f86a3 100%);
+  transform-origin:0 0;
+}
 /* Impression en bichromie violet / rose, comme une affiche sérigraphiée */
-.paste--duo > img{filter:grayscale(1) contrast(1.3) brightness(.92)}
-.paste--duo::before{background:linear-gradient(135deg,#4226b6,#956aff 50%,#b6269a);mix-blend-mode:color;opacity:.95}
-
-/* Autocollant découpé : liseré blanc tout autour */
-.wall-sticker{position:absolute;z-index:3;pointer-events:none;filter:drop-shadow(2px 0 0 #f4f1fa) drop-shadow(-2px 0 0 #f4f1fa) drop-shadow(0 2px 0 #f4f1fa) drop-shadow(0 -2px 0 #f4f1fa) drop-shadow(0 6px 8px rgba(0,0,0,.45))}
-.wall-sticker--badge{border-radius:50%;background:#fff}
+.poster--duo .poster__sheet{background:linear-gradient(135deg,#3a1fa8,#8b5fff 52%,#c23aa6)}
+.poster--duo .poster__sheet > img{filter:grayscale(1) contrast(1.35) brightness(1.05);mix-blend-mode:luminosity}
+/* La photo de la première soirée a un cadre blanc : il reste hors de l'affiche */
+.poster--h1 .poster__sheet > img{scale:1.07}
+/* Restes d'affiches plus anciennes, arrachées : passées, sales */
+.poster--old .poster__sheet > img{filter:saturate(.35) brightness(.62) contrast(.9) sepia(.15)}
+.poster--old .poster__sheet::after{background:var(--grain),linear-gradient(180deg,rgba(20,12,40,.25),rgba(20,12,40,.45))}
+.poster--old::before{display:none}
 
 /* ---------- 1. Le haut du mur ---------- */
-.wall-hero{position:relative;padding:calc(clamp(96px,calc(13vh / var(--zoom-units, 1)),132px) + var(--safe-top)) 0 clamp(40px,calc(6vw / var(--zoom-units, 1)),90px)}
+.wall-hero{position:relative;padding:calc(clamp(92px,calc(12vh / var(--zoom-units, 1)),124px) + var(--safe-top)) 0 clamp(36px,calc(5vw / var(--zoom-units, 1)),72px)}
 /* Assombrit les bords : seule la zone sous la baladeuse est éclairée */
 .wall-hero::after{
   content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
-  background:radial-gradient(85% 80% at 62% 22%,transparent 28%,rgba(8,5,24,.42) 70%,rgba(8,5,24,.5) 100%);
-  -webkit-mask:linear-gradient(180deg,#000 75%,transparent);mask:linear-gradient(180deg,#000 75%,transparent);
+  background:radial-gradient(80% 85% at 60% 28%,transparent 30%,rgba(8,5,24,.38) 72%,rgba(8,5,24,.5) 100%);
+  -webkit-mask:linear-gradient(180deg,#000 72%,transparent);mask:linear-gradient(180deg,#000 72%,transparent);
 }
+/* La scène : affiches à gauche, logo et graffeur à droite, le titre en bas. --floor : le sol sous les enceintes. */
 .wall-hero__inner{
-  position:relative;z-index:3;display:grid;grid-template-areas:"stack";
-  min-height:clamp(560px,calc(74vh / var(--zoom-units, 1)),780px);
+  --wr:clamp(170px,calc(14.5vw / var(--zoom-units, 1)),220px);
+  --mw:clamp(280px,calc(25vw / var(--zoom-units, 1)),380px);
+  --wx:clamp(0px,calc(2vw / var(--zoom-units, 1)),40px);
+  --floor:100%;
+  position:relative;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;
+  min-height:clamp(600px,calc(76vh / var(--zoom-units, 1)),740px);
 }
-.wall-collage,
-.wall-hero__text{grid-area:stack}
-.wall-collage{position:relative}
-.wall-collage .paste{position:absolute;rotate:var(--r,0deg)}
-.paste--h1{left:27%;top:2%;width:37%;aspect-ratio:16 / 9;--r:-2.5deg}
-.paste--h2{left:69%;top:-3%;width:23%;aspect-ratio:3 / 4;--r:3deg}
-.paste--h3{left:14%;top:30%;width:15%;aspect-ratio:1;--r:-7deg}
-.paste--h4{left:47%;top:33%;width:28%;aspect-ratio:3 / 2;--r:2deg;z-index:3}
-.paste--h4[hidden]{display:none}
-.paste--h4 figcaption{position:absolute;left:5%;top:6%;z-index:2;color:rgba(255,255,255,.8);font-size:.56rem;font-weight:600;text-shadow:0 1px 2px #000}
-.paste--h5{left:79%;top:44%;width:21%;aspect-ratio:4 / 3;--r:-3deg}
-.wall-sticker--badge{left:71%;top:27%;width:clamp(64px,calc(7vw / var(--zoom-units, 1)),104px);height:auto;rotate:14deg}
 
-.wall-hero__text{position:relative;z-index:4;display:grid;grid-template-rows:auto 1fr auto auto;align-items:end;pointer-events:none}
-.wall-hero__text > *{pointer-events:auto}
-.wall-hero .wall-kicker{align-self:start;justify-self:start;padding:.4em .6em;margin:0;background:rgba(13,8,34,.6);border-radius:4px}
+/* Dessins au marqueur, derrière tout */
+.wall-doodles{position:absolute;inset:0;z-index:0;pointer-events:none}
+.doodle{position:absolute;max-width:none;height:auto;fill:none;stroke:rgba(193,177,255,.2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.doodle--speaker{left:49%;top:36%;width:clamp(70px,calc(6vw / var(--zoom-units, 1)),96px);rotate:-4deg}
+.doodle--deck{left:47%;top:0;width:clamp(130px,calc(11vw / var(--zoom-units, 1)),170px);rotate:3deg}
+.doodle--vinyl{right:calc(var(--wx) + var(--wr) * .95);top:calc(var(--floor) - 150px);width:clamp(64px,calc(5.4vw / var(--zoom-units, 1)),84px);rotate:12deg}
+.doodle--phones{left:4%;top:-4%;width:clamp(70px,calc(6vw / var(--zoom-units, 1)),92px);rotate:-10deg}
+.doodle--wave{left:42%;top:calc(100% - 205px);width:clamp(160px,calc(15vw / var(--zoom-units, 1)),240px);stroke:rgba(217,85,190,.26)}
+.doodle--stars{right:calc(var(--wx) + var(--mw) * .9);top:2%;width:clamp(56px,calc(4.6vw / var(--zoom-units, 1)),74px);stroke:rgba(240,138,217,.3)}
 
-/* Le titre à la bombe : un remplissage en dégradé, une copie derrière pour le contour et le relief */
-.wall-tag{position:relative;grid-row:3;justify-self:start;max-width:100%;margin-left:-.04em}
-.wall-title,
-.wall-title__shade{
-  display:block;margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;white-space:nowrap;
-  font-size:clamp(2.6rem,calc(9.2vw / var(--zoom-units, 1)),8.8rem);line-height:.92;letter-spacing:-.02em;
+/* Les affiches, en haut à gauche */
+.wall-collage{position:absolute;inset:0;z-index:2;pointer-events:none}
+.wall-collage .poster{position:absolute;rotate:var(--r,0deg)}
+.wall-collage .poster__sheet{height:100%}
+.wall-collage .poster{aspect-ratio:var(--ar,1)}
+.poster--o1{left:-1%;top:2%;width:17%;--ar:3 / 4;--r:-1deg;z-index:1}
+.poster--h1{left:7%;top:8%;width:33%;--ar:16 / 9;--r:-1.6deg}
+.poster--h2{left:37.5%;top:-2%;width:13%;--ar:3 / 4;--r:2.2deg;z-index:3}
+.poster--h3{left:24%;top:39%;width:19%;--ar:3 / 2;--r:1.4deg;z-index:4}
+.poster--h3[hidden]{display:none}
+.poster--h3 figcaption{position:absolute;right:5%;bottom:16%;z-index:5;color:rgba(255,255,255,.82);font-size:.56rem;font-weight:600;text-shadow:0 1px 2px #000}
+.poster--o2{left:2%;top:44%;width:18%;--ar:4 / 5;--r:.8deg;z-index:1}
+
+/* Le logo peint à la bombe : le dessin du logo (masque), un dégradé lavande → rose, un halo de
+   pulvérisation ; la bombe le découvre en tournant (--sweep) */
+.wall-mural{
+  position:absolute;z-index:1;pointer-events:none;width:var(--mw);aspect-ratio:1;
+  right:calc(var(--wx) + var(--wr) * .68 - var(--mw) * .26);
+  top:calc(var(--floor) - var(--wr) * 1.94 - var(--mw) * .8);
 }
+.wall-mural__glow{position:absolute;inset:0;filter:drop-shadow(0 0 1px rgba(240,138,217,.6)) drop-shadow(0 0 14px rgba(149,106,255,.42))}
+.wall-mural__glow::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(closest-side,rgba(149,106,255,.16),rgba(182,38,154,.06) 60%,transparent);filter:blur(10px)}
+.wall-mural__logo{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(60% 50% at 35% 25%,rgba(255,255,255,.55),transparent 70%),
+    linear-gradient(158deg,#f4efff 8%,#c1b1ff 34%,#9f82ff 55%,#d955be 82%,#f08ad9);
+  -webkit-mask:url(../../assets/img/decor/logo-traits.webp) center / contain no-repeat,conic-gradient(from 130deg,#000 var(--sweep),transparent calc(var(--sweep) + 30deg));
+  -webkit-mask-composite:source-in;
+  mask:url(../../assets/img/decor/logo-traits.webp) center / contain no-repeat,conic-gradient(from 130deg,#000 var(--sweep),transparent calc(var(--sweep) + 30deg));
+  mask-composite:intersect;
+}
+/* Coulures sous le logo */
+.wall-mural__drips{position:absolute;inset:0}
+.wall-mural__drips i{
+  position:absolute;left:var(--x);top:var(--y);width:clamp(4px,calc(var(--mw) * .016),6px);height:var(--h);translate:-50% 0;
+  border-radius:0 0 99px 99px;background:linear-gradient(180deg,#b79cff,#e46fce);transform-origin:50% 0;
+}
+.wall-mural__drips i::after{content:"";position:absolute;left:50%;bottom:-4px;width:170%;aspect-ratio:1 / 1.3;translate:-50% 0;border-radius:45% 45% 50% 50% / 35% 35% 65% 65%;background:#e46fce}
+
+/* Le graffeur sur sa pile d'enceintes */
+.wall-writer{
+  position:absolute;z-index:3;width:var(--wr);height:auto;max-width:none;overflow:visible;pointer-events:none;
+  right:var(--wx);top:calc(var(--floor) - var(--wr) * 1.955);
+  filter:drop-shadow(0 18px 22px rgba(0,0,0,.45));
+}
+.wall-writer__arm{transform-box:view-box;transform-origin:88px 72px}
+.wall-writer__arm-r{transform-box:view-box;transform-origin:136px 72px}
+.wall-writer__head{transform-box:view-box;transform-origin:112px 64px}
+.wall-writer__body{transform-box:view-box;transform-origin:112px 186px}
+.wall-writer__can{transform-box:view-box;transform-origin:70px 0}
+.wall-writer__mist{opacity:0}
+
+/* Le titre, comme sur les autres pages : grand, blanc */
+.wall-hero__text{position:relative;z-index:4;max-width:calc(100% - var(--wr) - var(--wx) - 20px)}
+.wall-hero .wall-kicker{margin-bottom:.9em}
 .wall-title{
-  position:relative;z-index:1;color:transparent;
-  background:linear-gradient(172deg,#fff 12%,#e3d9ff 38%,#a98bff 66%,#e46fce 96%);-webkit-background-clip:text;background-clip:text;
+  margin:0 0 0 -.04em;color:#fff;font-family:var(--display);font-weight:400;text-transform:uppercase;white-space:nowrap;
+  font-size:clamp(2.5rem,calc(7.6vw / var(--zoom-units, 1)),7.4rem);line-height:.84;letter-spacing:-.035em;
+  text-shadow:0 4px 30px rgba(8,5,24,.7);
 }
-.wall-title__shade{
-  position:absolute;left:0;top:0;z-index:0;color:#1d1150;
-  -webkit-text-stroke:.11em #1d1150;paint-order:stroke fill;
-  text-shadow:.02em .02em 0 #170c44,.04em .04em 0 #140a3d,.06em .06em 0 #110836,.08em .08em 0 #0e062f,.1em .1em 0 #0b0528,.12em .16em .2em rgba(0,0,0,.65),0 0 .35em rgba(149,106,255,.45);
-}
-/* Coulures sous les lettres */
-.wall-drips{position:absolute;left:0;right:0;top:76%;z-index:0;height:0}
-.wall-drips i{
-  position:absolute;left:var(--x);top:0;width:clamp(4px,.06em,8px);height:var(--h);border-radius:0 0 99px 99px;
-  background:linear-gradient(180deg,#a98bff,#e46fce);font-size:inherit;
-}
-.wall-drips i::after{content:"";position:absolute;left:50%;bottom:-3px;width:180%;aspect-ratio:1 / 1.25;translate:-50% 0;border-radius:50%;background:#e46fce}
-.wall-tag .wall-drips{font-size:clamp(2.6rem,calc(9.2vw / var(--zoom-units, 1)),8.8rem)}
-
-/* Les chiffres, peints à main levée : remplissage clair, ombre rose décalée */
-.wall-figures{grid-row:4;display:flex;flex-wrap:wrap;gap:clamp(22px,calc(4vw / var(--zoom-units, 1)),60px);margin:clamp(26px,calc(3vw / var(--zoom-units, 1)),40px) 0 0;padding:0;list-style:none}
+/* Les chiffres : sobres, sur une ligne, séparés d'un filet */
+.wall-figures{display:flex;flex-wrap:wrap;margin:clamp(24px,calc(2.6vw / var(--zoom-units, 1)),36px) 0 0;padding:0;list-style:none}
 .wall-figures[hidden]{display:none}
-.wall-figures li{display:grid;gap:8px;min-width:0;rotate:calc((var(--i) - 1) * 2deg)}
-.wall-figures b{
-  font-family:var(--display);font-weight:400;font-size:clamp(2.3rem,calc(4.2vw / var(--zoom-units, 1)),3.8rem);line-height:.85;font-variant-numeric:tabular-nums;
-  color:#f6f2ff;text-shadow:.05em .05em 0 var(--pink),0 0 18px rgba(149,106,255,.5);
-}
-.wall-figures li > span{max-width:15ch;color:rgba(255,255,255,.8);text-shadow:0 1px 6px #0b0722,0 0 2px #0b0722;font-size:.68rem;font-weight:700;line-height:1.35;letter-spacing:.12em;text-transform:uppercase}
+.wall-figures li{display:grid;gap:6px;min-width:0;padding:0 clamp(18px,calc(2.4vw / var(--zoom-units, 1)),36px);border-left:1px solid rgba(193,177,255,.28)}
+.wall-figures li:first-child{padding-left:0;border-left:0}
+.wall-figures b{font-family:var(--display);font-weight:400;font-size:clamp(1.9rem,calc(3vw / var(--zoom-units, 1)),2.8rem);line-height:.9;font-variant-numeric:tabular-nums;color:#fff}
+.wall-figures li > span{max-width:16ch;color:var(--muted);font-size:.66rem;font-weight:700;line-height:1.35;letter-spacing:.12em;text-transform:uppercase}
 
 /* La baladeuse et sa lumière, qui bougent ensemble autour du crochet */
-.wall-lamp{position:absolute;left:64%;top:0;z-index:2;width:0;height:100%;transform-origin:0 0;rotate:1.5deg;pointer-events:none}
-.wall-lamp__lamp{position:absolute;left:0;top:-20px;width:clamp(52px,calc(5.4vw / var(--zoom-units, 1)),82px);max-width:none;height:auto;translate:-50% 0;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+.wall-lamp{position:absolute;left:62%;top:0;z-index:2;width:0;height:100%;transform-origin:0 0;rotate:1.5deg;pointer-events:none}
+.wall-lamp__lamp{position:absolute;left:0;top:-20px;width:clamp(48px,calc(4.6vw / var(--zoom-units, 1)),72px);max-width:none;height:auto;translate:-50% 0;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
 .wall-lamp__light{
-  position:absolute;left:0;top:clamp(150px,calc(15vw / var(--zoom-units, 1)),230px);width:clamp(900px,calc(110vw / var(--zoom-units, 1)),1700px);aspect-ratio:1;translate:-50% -50%;
+  position:absolute;left:0;top:clamp(140px,calc(13vw / var(--zoom-units, 1)),210px);width:clamp(900px,calc(110vw / var(--zoom-units, 1)),1700px);aspect-ratio:1;translate:-50% -50%;
   border-radius:50%;mix-blend-mode:screen;
-  background:radial-gradient(closest-side,rgba(240,236,255,.42),rgba(193,177,255,.2) 14%,rgba(149,106,255,.09) 38%,transparent 70%);
+  background:radial-gradient(closest-side,rgba(240,236,255,.36),rgba(193,177,255,.17) 14%,rgba(149,106,255,.08) 38%,transparent 70%);
 }
 .wall-lamp__bulb{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 26px #c1b1ff)}
 
@@ -174,7 +257,8 @@
 .wall-intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(36px,calc(6vw / var(--zoom-units, 1)),96px);align-items:center;padding-block:clamp(56px,calc(7vw / var(--zoom-units, 1)),110px)}
 .wall-intro__text{position:relative;z-index:3}
 .wall-intro p{max-width:56ch;margin:22px 0 0;color:var(--muted);font-size:1.02rem;line-height:1.75}
-.paste--intro{width:min(100%,520px);aspect-ratio:4 / 3;justify-self:end;rotate:2deg}
+.poster--intro{width:min(100%,500px);justify-self:end;rotate:1.6deg}
+.poster--intro .poster__sheet{aspect-ratio:4 / 3}
 
 /* ---------- 3. L'équipe en affiches ---------- */
 .wall-team{padding-bottom:clamp(40px,calc(5vw / var(--zoom-units, 1)),80px)}
@@ -188,82 +272,91 @@
   position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;
   margin:clamp(40px,calc(4vw / var(--zoom-units, 1)),64px) 0 0;padding:0;list-style:none;
 }
-.wall-poster{width:var(--w);margin:0 -4px 26px;translate:0 var(--dy,0px);rotate:var(--r,0deg)}
+.wall-poster{width:var(--w);margin:0 -3px 24px;translate:0 var(--dy,0px);rotate:var(--r,0deg)}
 .wall-poster--duo{width:calc(var(--w) * 1.6)}
 .wall-poster__btn{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
-.wall-poster__paper{height:var(--h);transition:translate .25s ease,filter .25s ease}
-.wall-poster__paper > img{filter:saturate(.9) contrast(1.06)}
+.wall-poster__paper .poster__sheet{height:var(--h);transition:filter .3s ease}
 /* Le nom tagué à la bombe sous l'affiche, qui mord un peu sur le papier ; le rôle au feutre dessous */
 .wall-poster__tag{position:relative;z-index:3;display:grid;justify-items:center;gap:3px;margin-top:-.7em;padding-inline:4px;rotate:-3deg}
 .wall-poster__tag b{
   font-family:var(--display);font-weight:400;font-size:clamp(.92rem,calc(1.3vw / var(--zoom-units, 1)),1.16rem);line-height:1.02;text-transform:uppercase;letter-spacing:.01em;
   color:#fff;text-shadow:.06em .06em 0 var(--violet),-.04em -.04em 0 #160b44,.04em -.04em 0 #160b44,-.04em .04em 0 #160b44,0 0 14px rgba(149,106,255,.65);
+  transition:color .25s ease,text-shadow .25s ease;
 }
 .wall-poster__tag span{max-width:22ch;color:#d9ccff;font-size:.6rem;font-weight:700;line-height:1.25;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 3px #000}
 .wall-poster__btn:focus-visible{outline:none}
-.wall-poster__btn:focus-visible .wall-poster__paper{outline:3px dashed var(--spray);outline-offset:6px}
+.wall-poster__btn:focus-visible .poster__sheet{outline:3px dashed var(--spray);outline-offset:-3px}
+.wall-poster__btn:focus-visible .wall-poster__tag b{color:var(--pink-text)}
 @media (hover:hover) and (pointer:fine){
-  .wall-poster__btn:hover .wall-poster__paper{translate:0 -6px;filter:brightness(1.12)}
+  /* Au survol : la lumière accroche le papier mouillé, le reflet glisse, le nom prend la couleur de la bombe */
+  .wall-poster__btn:hover .poster__sheet{filter:brightness(1.12) saturate(1.08)}
+  .wall-poster__btn:hover .poster__sheet::after{background-position:0 0,0 0,0 0,0 0,100% 0,0 0,0 0}
+  .wall-poster__btn:hover .wall-poster__tag b{color:#ffd9f4;text-shadow:.06em .06em 0 var(--pink),-.04em -.04em 0 #160b44,.04em -.04em 0 #160b44,-.04em .04em 0 #160b44,0 0 18px rgba(217,85,190,.8)}
 }
 
-/* ---------- 4. L'histoire ---------- */
-.wall-history .wall-head{margin-bottom:clamp(56px,calc(6vw / var(--zoom-units, 1)),96px)}
-.wall-story{--art:clamp(190px,calc(19vw / var(--zoom-units, 1)),260px);display:grid;gap:clamp(64px,calc(7vw / var(--zoom-units, 1)),110px);margin:0;padding:0;list-style:none}
-.wall-step{
-  position:relative;display:grid;grid-template-columns:var(--art) minmax(0,420px);column-gap:clamp(32px,calc(4vw / var(--zoom-units, 1)),64px);
-  justify-content:center;align-items:center;
+/* ---------- 4. L'histoire : une frise compacte ---------- */
+.wall-history{padding-bottom:clamp(20px,calc(2vw / var(--zoom-units, 1)),40px)}
+.wall-history .wall-head{margin-bottom:clamp(64px,calc(6vw / var(--zoom-units, 1)),90px)}
+.wall-story{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:56px clamp(14px,calc(1.6vw / var(--zoom-units, 1)),26px);
+  margin:0;padding:0;list-style:none;
 }
-.wall-step[data-side="right"]{grid-template-columns:minmax(0,420px) var(--art)}
-.wall-step[data-side="right"] .wall-step__art{order:2}
-.wall-step[data-side="right"] .wall-step__text{text-align:right}
-/* L'année en grand pochoir derrière la première étape de l'année (les affiches le recouvrent en partie) */
+.wall-step{position:relative;z-index:2;display:flex;flex-direction:column;min-width:0}
+/* L'année au pochoir, au-dessus de la première étape de l'année : lettres pleines coupées par les ponts du pochoir */
 .wall-step[data-year]::before{
-  content:attr(data-year);position:absolute;z-index:0;top:calc(-.42em);font-family:var(--display);font-size:clamp(5rem,calc(12vw / var(--zoom-units, 1)),10.5rem);line-height:1;letter-spacing:.02em;
-  color:transparent;-webkit-text-stroke:2px rgba(169,139,255,.34);
-  -webkit-mask:linear-gradient(180deg,#000 46%,transparent 46% 52%,#000 52%);mask:linear-gradient(180deg,#000 46%,transparent 46% 52%,#000 52%);
+  content:attr(data-year);position:absolute;left:-.04em;bottom:100%;z-index:0;margin-bottom:.06em;
+  font-family:var(--display);font-size:clamp(1.9rem,calc(2.6vw / var(--zoom-units, 1)),2.6rem);line-height:1;letter-spacing:.04em;
+  color:rgba(193,177,255,.5);
+  -webkit-mask:linear-gradient(180deg,#000 44%,transparent 44% 54%,#000 54%),var(--grain);mask:linear-gradient(180deg,#000 44%,transparent 44% 54%,#000 54%);
   pointer-events:none;
 }
-.wall-step[data-side="left"][data-year]::before{right:calc(50% + 40px)}
-.wall-step[data-side="right"][data-year]::before{left:calc(50% + 40px)}
-.wall-step__art{position:relative;z-index:2;display:block;width:var(--art);rotate:var(--r,0deg)}
-.wall-step__art.paste > img{height:auto}
-.wall-step__art > span{display:grid;place-items:center;aspect-ratio:4 / 5;padding:16px;background:linear-gradient(135deg,#4226b6,#b6269a);font-family:var(--display);font-size:1.4rem;text-transform:uppercase;text-align:center;color:#fff}
-.wall-step--decor .wall-step__art,
-.wall-step--badge .wall-step__art{justify-self:center;width:calc(var(--art) * .66)}
-.wall-step--decor .wall-step__art img,
-.wall-step--badge .wall-step__art img{display:block;width:100%;height:auto;filter:drop-shadow(3px 0 0 #f4f1fa) drop-shadow(-3px 0 0 #f4f1fa) drop-shadow(0 3px 0 #f4f1fa) drop-shadow(0 -3px 0 #f4f1fa) drop-shadow(0 8px 10px rgba(0,0,0,.45))}
-.wall-step--badge .wall-step__art img{border-radius:50%;background:#fff}
-.wall-step__text{position:relative;z-index:3}
-.wall-step__text time{display:inline-block;color:var(--lav);font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
-.wall-step__next{display:block;width:fit-content;margin:12px 0 0;padding:.25em .55em;border:2px solid var(--spray);color:var(--spray);font-family:var(--display);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;rotate:-3deg}
-.wall-step[data-side="right"] .wall-step__next{margin-left:auto}
-.wall-step__text h3{margin:16px 0 8px;font-family:var(--display);font-weight:400;font-size:clamp(1.3rem,calc(2.2vw / var(--zoom-units, 1)),1.9rem);line-height:1;text-transform:uppercase}
-.wall-step__text h3 a{color:inherit;text-decoration:none}
-.wall-step__text h3 a:focus-visible{outline:2px solid var(--lav);outline-offset:4px;border-radius:2px}
-.wall-step__text p{margin:0;color:var(--muted);line-height:1.6}
-.wall-step__text .wall-step__crowd{color:var(--spray);font-family:var(--display);font-size:1rem;letter-spacing:.02em}
+.wall-step__art{position:relative;display:flex;align-items:flex-end;justify-content:center;aspect-ratio:1 / 1.08;margin-bottom:30px;rotate:var(--r,0deg);color:inherit;text-decoration:none}
+.wall-step__art .poster{width:82%}
+.wall-step__art .poster__sheet{aspect-ratio:4 / 5}
+.wall-step__sticker{display:block;width:62%;height:auto;margin-bottom:12%;filter:drop-shadow(2px 0 0 #f4f1fa) drop-shadow(-2px 0 0 #f4f1fa) drop-shadow(0 2px 0 #f4f1fa) drop-shadow(0 -2px 0 #f4f1fa) drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.wall-step--badge .wall-step__sticker{border-radius:50%;background:var(--violet)}
+.wall-step__blank{display:grid;place-items:center;width:82%;aspect-ratio:4 / 5;padding:12px;background:linear-gradient(135deg,#4226b6,#b6269a);font-family:var(--display);font-size:1.05rem;line-height:1.05;text-transform:uppercase;text-align:center;color:#fff}
+.wall-step__next{position:absolute;right:2%;top:8%;z-index:4;padding:.25em .5em;border:2px solid var(--spray);background:rgba(14,9,35,.75);color:var(--spray);font-family:var(--display);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;rotate:-6deg}
+.wall-step time{color:var(--lav);font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.wall-step h3{margin:14px 0 6px;font-family:var(--display);font-weight:400;font-size:clamp(.98rem,calc(1.2vw / var(--zoom-units, 1)),1.12rem);line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}
+.wall-step h3 a{color:inherit;text-decoration:none}
+.wall-step h3 a:focus-visible{outline:2px solid var(--lav);outline-offset:3px;border-radius:2px}
+.wall-step p{margin:0;color:var(--muted);font-size:.84rem;line-height:1.5}
+.wall-step .wall-step__crowd{color:var(--spray);font-family:var(--display);font-size:.84rem;letter-spacing:.02em}
 @media (hover:hover) and (pointer:fine){
-  .wall-step__text h3 a:hover{color:var(--lav)}
+  .wall-step h3 a:hover{color:var(--lav)}
+  .wall-step__art .poster__sheet{transition:filter .3s ease}
+  .wall-step:has(h3 a:hover) .poster__sheet,
+  a.wall-step__art:hover .poster__sheet{filter:brightness(1.14)}
 }
-.wall-note{position:relative;z-index:3;width:fit-content;margin:clamp(56px,calc(6vw / var(--zoom-units, 1)),90px) auto 0;color:var(--spray);font-family:var(--display);font-size:clamp(1rem,calc(1.5vw / var(--zoom-units, 1)),1.3rem);text-transform:uppercase;text-align:center;rotate:-2deg;text-shadow:0 0 16px rgba(182,38,154,.45)}
+.wall-note{position:relative;z-index:3;width:fit-content;margin:clamp(48px,calc(5vw / var(--zoom-units, 1)),76px) auto 0;color:var(--spray);font-family:var(--display);font-size:clamp(1rem,calc(1.5vw / var(--zoom-units, 1)),1.3rem);text-transform:uppercase;text-align:center;rotate:-2deg;text-shadow:0 0 16px rgba(182,38,154,.45)}
 .wall-note[hidden]{display:none}
 
-/* ---------- 5. Le coin de mur vierge ---------- */
+/* ---------- 5. Le coin de mur repeint ---------- */
 .wall-join{
   display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(32px,calc(5vw / var(--zoom-units, 1)),80px);align-items:center;
   padding-block:clamp(90px,calc(9vw / var(--zoom-units, 1)),140px) clamp(70px,calc(8vw / var(--zoom-units, 1)),120px);color:inherit;text-decoration:none;
 }
-/* Repeint au rouleau : plus clair, bords irréguliers, traces du rouleau */
-.wall-join__spot{
-  position:relative;z-index:0;display:grid;place-items:center;min-height:clamp(300px,calc(28vw / var(--zoom-units, 1)),380px);
+.wall-join__spot{position:relative;z-index:0;display:grid;place-items:center;min-height:clamp(300px,calc(28vw / var(--zoom-units, 1)),380px)}
+/* Repeint au rouleau : cinq passes verticales qui se chevauchent, plus claires que le béton, chacune avec ses
+   bords chargés de peinture et ses coulures en bas */
+.wall-roller{position:absolute;inset:0;z-index:0;display:flex;justify-content:center;padding-inline:2%}
+.wall-roller i{
+  position:relative;flex:none;width:var(--w);margin:var(--t) -2.6% var(--b);rotate:var(--r);
   background:
-    repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 46px,transparent 46px 52px,rgba(0,0,0,.05) 52px 92px,transparent 92px 98px),
+    linear-gradient(90deg,transparent 0 2%,rgba(255,255,255,.07) 2% 3.2%,transparent 3.2% 96.6%,rgba(255,255,255,.06) 96.6% 97.8%,transparent 97.8%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 1px,transparent 1px 5px,rgba(0,0,0,.035) 5px 6px,transparent 6px 11px,rgba(255,255,255,.018) 11px 13px,transparent 13px 23px),
+    linear-gradient(180deg,rgba(255,255,255,.05),transparent 12% 88%,rgba(255,255,255,.04)),
     var(--grain),
-    linear-gradient(180deg,#2c245a,#251d4e);
-  clip-path:polygon(1% 3%,9% 0,24% 2%,40% .5%,57% 2.5%,73% 0,88% 1.5%,99% 0,100% 18%,98.5% 37%,100% 58%,98.8% 79%,99.5% 97%,84% 100%,66% 98.4%,47% 100%,29% 98.2%,12% 100%,0 97.5%,1.4% 76%,0 55%,1.2% 33%,0 14%);
+    rgba(43,35,88,.95);
+  /* Bords de la passe un peu irréguliers, comme ceux d'un rouleau à moitié chargé, et les coulures en bas */
+  -webkit-mask:var(--roll) 0 0 / 100% 100% no-repeat;mask:var(--roll) 0 0 / 100% 100% no-repeat;
 }
+.wall-roller{--roll:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 400' preserveAspectRatio='none'%3E%3Cfilter id='r' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .03' numOctaves='2' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='5'/%3E%3C/filter%3E%3Crect x='4' y='8' width='92' height='366' rx='5' fill='%23fff' filter='url%28%23r%29'/%3E%3Crect x='22' y='368' width='3.2' height='18' rx='1.6' fill='%23fff'/%3E%3Ccircle cx='23.6' cy='386' r='2.9' fill='%23fff'/%3E%3Crect x='71' y='368' width='3.2' height='10' rx='1.6' fill='%23fff'/%3E%3Ccircle cx='72.6' cy='378' r='2.9' fill='%23fff'/%3E%3C/svg%3E")}
+.wall-roller i:nth-child(2n){--roll:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 400' preserveAspectRatio='none'%3E%3Cfilter id='r' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.04 .035' numOctaves='2' seed='9'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='5'/%3E%3C/filter%3E%3Crect x='4' y='8' width='92' height='366' rx='5' fill='%23fff' filter='url%28%23r%29'/%3E%3Crect x='58' y='368' width='3.2' height='24' rx='1.6' fill='%23fff'/%3E%3Ccircle cx='59.6' cy='392' r='2.9' fill='%23fff'/%3E%3C/svg%3E")}
+.wall-roller i:nth-child(3){--roll:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 400' preserveAspectRatio='none'%3E%3Cfilter id='r' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .04' numOctaves='2' seed='13'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='5'/%3E%3C/filter%3E%3Crect x='4' y='8' width='92' height='366' rx='5' fill='%23fff' filter='url%28%23r%29'/%3E%3Crect x='35' y='368' width='3.2' height='14' rx='1.6' fill='%23fff'/%3E%3Ccircle cx='36.6' cy='382' r='2.9' fill='%23fff'/%3E%3Crect x='80' y='368' width='3.2' height='20' rx='1.6' fill='%23fff'/%3E%3Ccircle cx='81.6' cy='388' r='2.9' fill='%23fff'/%3E%3C/svg%3E")}
 .wall-hello{
-  position:relative;z-index:1;display:grid;width:min(78%,270px);overflow:hidden;rotate:-5deg;border-radius:12px;background:#fbf9ff;
+  position:relative;z-index:1;display:grid;width:min(76%,270px);overflow:hidden;rotate:-5deg;border-radius:12px;background:#fbf9ff;
   box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 20px rgba(0,0,0,.4);
 }
 .wall-hello__head{padding:.7em .8em .6em;background:var(--gradient-tnd);color:#fff;font-family:var(--display);font-size:clamp(.92rem,calc(1.3vw / var(--zoom-units, 1)),1.12rem);line-height:1.05;text-align:center;text-transform:uppercase}
@@ -271,7 +364,7 @@
 .wall-hello__blank i{position:absolute;left:8px;bottom:12px;width:4px;height:46%;border-radius:2px;background:var(--pink)}
 /* Le coin de l'autocollant se décolle */
 .wall-hello::after{content:"";position:absolute;right:0;bottom:0;width:26px;height:26px;background:linear-gradient(315deg,transparent 50%,#ddd6ee 50%);box-shadow:-3px -3px 6px rgba(0,0,0,.12)}
-.wall-can{position:absolute;right:8%;bottom:-2px;z-index:2;width:clamp(56px,calc(5.4vw / var(--zoom-units, 1)),76px);height:auto;rotate:6deg;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45))}
+.wall-can{position:absolute;right:8%;bottom:-2px;z-index:2;width:clamp(56px,calc(5.4vw / var(--zoom-units, 1)),76px);height:auto;max-width:none;rotate:6deg;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45))}
 .wall-join__text{position:relative;z-index:3;display:grid;justify-items:start;gap:20px}
 .wall-join__kicker{max-width:46ch;color:var(--muted);font-style:italic;line-height:1.6}
 .wall-join__title{
@@ -284,81 +377,134 @@
 .wall-join:focus-visible{outline:none}
 .wall-join:focus-visible .wall-join__go{outline:3px solid var(--lav);outline-offset:4px}
 @media (hover:hover) and (pointer:fine){
+  .wall-hello,.wall-can{transition:rotate .3s ease,translate .3s ease}
   .wall-join:hover .wall-join__go{transform:translateY(-3px);box-shadow:var(--glow-lav)}
   .wall-join:hover .wall-hello{rotate:-2deg}
-  .wall-hello{transition:rotate .3s ease}
+  .wall-join:hover .wall-can{rotate:-4deg;translate:-6px -4px}
 }
 
 /* ---------- Mouvements ---------- */
 @keyframes wall-sway{from{rotate:-2.2deg}to{rotate:2.6deg}}
-@keyframes wall-spray{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
-@keyframes wall-drip{from{clip-path:inset(-10px -10px 100% -10px)}to{clip-path:inset(-10px -10px -30px -10px)}}
-@keyframes wall-paste{from{opacity:0;scale:1.06;filter:brightness(1.6)}to{opacity:1;scale:1;filter:none}}
-@keyframes wall-blink{50%{opacity:0}}
+@keyframes wall-rise{from{opacity:0;translate:0 .25em}}
 @keyframes wall-fade{from{opacity:0;translate:0 10px}}
+@keyframes wall-paste{from{opacity:0;scale:1.04;filter:brightness(1.35) saturate(.7)}60%{opacity:1}to{opacity:1;scale:1;filter:none}}
+@keyframes wall-peel{0%,100%{rotate:0deg}50%{rotate:-4deg}}
+@keyframes wall-blink{50%{opacity:0}}
+/* Le logo : la bombe en fait le tour */
+@keyframes wall-sweep{from{--sweep:-40deg}to{--sweep:400deg}}
+@keyframes wall-drip{from{scale:1 0}to{scale:1 1}}
+/* Le graffeur : le bras balaie le logo, la bombe crache, puis il baisse le bras et bouge la tête sur le son */
+@keyframes wall-arm{
+  0%{rotate:24deg}
+  8%{rotate:-6deg}
+  17%{rotate:-26deg}
+  28%{rotate:-34deg}
+  39%{rotate:-12deg}
+  50%{rotate:8deg}
+  61%{rotate:20deg}
+  70%{rotate:4deg}
+  79%,82%{rotate:-8deg;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  100%{rotate:-160deg}
+}
+@keyframes wall-can{0%,100%{rotate:0deg}30%{rotate:-10deg}70%{rotate:8deg}}
+@keyframes wall-mist{0%,100%{opacity:.25;scale:.85}50%{opacity:.75;scale:1.1}}
+@keyframes wall-mist-off{to{opacity:0}}
+@keyframes wall-nod{0%,100%{rotate:0deg;translate:0 0}50%{rotate:-4deg;translate:0 2px}}
+@keyframes wall-bob{0%,100%{translate:0 0}50%{translate:0 2px}}
+@keyframes wall-arm-r{0%,100%{rotate:0deg}50%{rotate:5deg}}
+@keyframes wall-woofer{0%,100%{scale:1}12%{scale:1.05}}
 
 @media (prefers-reduced-motion:no-preference){
   .wall-lamp{animation:wall-sway 5.5s ease-in-out infinite alternate}
-  /* La bombe passe de gauche à droite sur le titre, puis la peinture coule */
-  .wall-tag{-webkit-mask:linear-gradient(90deg,#000 42%,transparent 58%) 0 0 / 260% 100% no-repeat;mask:linear-gradient(90deg,#000 42%,transparent 58%) 0 0 / 260% 100% no-repeat;animation:wall-spray 1.15s cubic-bezier(.45,.1,.4,1) .35s both}
-  .wall-drips i{animation:wall-drip 1.3s cubic-bezier(.55,0,.75,.4) both;animation-delay:calc(1.35s + var(--x) * .01s)}
-  .wall-collage .paste,
-  .wall-sticker{animation:wall-paste .5s ease-out both}
-  .paste--h1{animation-delay:.05s}
-  .paste--h2{animation-delay:.15s}
-  .paste--h3{animation-delay:.25s}
-  .paste--h4{animation-delay:.35s}
-  .paste--h5{animation-delay:.2s}
-  .wall-sticker{animation-delay:1.6s}
-  .wall-figures li{animation:wall-fade .5s ease-out both;animation-delay:calc(1.1s + var(--i) * .12s)}
-  .wall-line__drip{transition:stroke-dashoffset .9s cubic-bezier(.55,0,.75,.4)}
+  .wall-hero .wall-kicker{animation:wall-rise .8s cubic-bezier(.2,.7,.2,1) .1s both}
+  .wall-title{animation:wall-rise .9s cubic-bezier(.2,.7,.2,1) .2s both}
+  .wall-figures li{animation:wall-fade .6s ease-out both;animation-delay:calc(.45s + var(--i) * .1s)}
+  .wall-collage .poster{animation:wall-paste .6s ease-out both}
+  .poster--o1,.poster--o2{animation-duration:.3s}
+  .poster--h1{animation-delay:.1s}
+  .poster--h2{animation-delay:.25s}
+  .poster--h3{animation-delay:.4s}
+  .poster__flap i{animation:wall-peel 6s ease-in-out 2s infinite}
+
+  /* Le logo, peint de 0,6 à 4 s ; les coulures partent à la fin */
+  .wall-mural__logo{animation:wall-sweep 3.4s cubic-bezier(.45,.05,.55,.95) .6s both}
+  .wall-mural__glow::before{animation:wall-fade 1.2s ease-out 1.4s both}
+  .wall-mural__drips i{animation:wall-drip 1.4s cubic-bezier(.55,0,.75,.4) both;animation-delay:calc(3.4s + var(--x) * .008s)}
+  .wall-writer__arm{animation:wall-arm 4.3s ease-in-out .6s both}
+  .wall-writer__can{animation:wall-can .8s ease-in-out .6s 4}
+  .wall-writer__mist{transform-box:fill-box;transform-origin:50% 50%;animation:wall-mist .32s ease-in-out .6s 10 both,wall-mist-off .3s ease 3.8s forwards}
+  .wall-writer__head{animation:wall-nod .48s ease-in-out 5s infinite}
+  .wall-writer__body{animation:wall-bob .48s ease-in-out 5s infinite}
+  .wall-writer__arm-r{animation:wall-arm-r .96s ease-in-out 5s infinite}
+  .wall-writer__stack circle:nth-of-type(2){transform-box:fill-box;transform-origin:50% 50%;animation:wall-woofer .48s ease-out 5s infinite}
+
+  .wall-line__drip{transition:scale .9s cubic-bezier(.55,0,.75,.4)}
   .wall-line__arrow{transition:opacity .3s ease}
-  .wall-crew .wall-poster{opacity:0}
-  .wall-crew.is-on .wall-poster{opacity:1;animation:wall-paste .45s ease-out both;animation-delay:calc(var(--i) * .07s)}
+  .wall-crew .wall-poster__paper{opacity:0}
+  .wall-crew.is-on .wall-poster__paper{opacity:1;animation:wall-paste .5s ease-out both;animation-delay:calc(var(--i) * .07s)}
+  .wall-crew .wall-poster__tag{opacity:0}
+  .wall-crew.is-on .wall-poster__tag{opacity:1;animation:wall-fade .4s ease-out both;animation-delay:calc(var(--i) * .07s + .3s)}
   .wall-step > *{opacity:0}
-  .wall-step.is-on > *{opacity:1;animation:wall-paste .5s ease-out both}
-  .wall-step.is-on .wall-step__text{animation-name:wall-fade;animation-delay:.15s}
+  .wall-story.is-on .wall-step > *{opacity:1;animation:wall-fade .5s ease-out both;animation-delay:calc(var(--i) * .06s + .1s)}
+  .wall-story.is-on .wall-step__art{animation-name:wall-paste;animation-delay:calc(var(--i) * .06s)}
   .wall-hello__blank i{animation:wall-blink 1.1s steps(1) infinite}
+}
+/* Le coin repeint au fil du défilement : chaque passe de rouleau descend (navigateurs qui le permettent) */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes wall-roll{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -40px 0)}}
+    .wall-roller i{animation:wall-roll linear both;animation-timeline:view();animation-range:entry 20% cover 45%}
+    .wall-roller i:nth-child(2){animation-range:entry 30% cover 50%}
+    .wall-roller i:nth-child(3){animation-range:entry 40% cover 55%}
+    .wall-roller i:nth-child(4){animation-range:entry 50% cover 60%}
+    .wall-roller i:nth-child(5){animation-range:entry 60% cover 65%}
+  }
 }
 
 /* ---------- Tablette ---------- */
 @media (max-width:1023px){
-  .wall-hero__inner{min-height:clamp(520px,calc(64vw / var(--zoom-units, 1)),640px)}
-  .paste--h1{left:20%;width:44%}
-  .paste--h2{left:66%;width:28%}
-  .paste--h3{left:4%;top:28%;width:20%}
-  .paste--h4{left:40%;top:36%;width:36%}
-  .paste--h5{display:none}
-  .wall-sticker--badge{left:70%;top:30%}
+  .wall-hero__inner{--wr:clamp(140px,calc(17vw / var(--zoom-units, 1)),180px);--mw:clamp(230px,calc(29vw / var(--zoom-units, 1)),300px);min-height:clamp(560px,calc(72vw / var(--zoom-units, 1)),680px)}
+  .poster--o1{left:-3%;width:20%}
+  .poster--h1{left:4%;top:6%;width:42%}
+  .poster--h2{left:44%;width:16%}
+  .poster--h3{left:22%;top:36%;width:25%}
+  .poster--o2{display:none}
+  .doodle--deck,.doodle--speaker{display:none}
   .wall-lamp{left:60%}
-  .wall-step{grid-template-columns:var(--art) minmax(0,1fr)}
-  .wall-step[data-side="right"]{grid-template-columns:minmax(0,1fr) var(--art)}
 }
 
 /* ---------- Téléphone ----------
-   Une seule colonne : les textes laissent à droite un couloir où le trait descend ; dans l'histoire, l'affiche
-   toujours à gauche, le texte à droite. */
+   La scène en haut (--stage) : affiches en haut à gauche, logo en haut à droite, le graffeur sous le logo ;
+   le titre et les chiffres dessous. Les textes laissent à droite un couloir où le trait descend. */
 @media (max-width:760px){
   .wall{--form-w:240px;--form-h:160px}
-  .wall-hero{padding-top:calc(84px + var(--safe-top));padding-bottom:28px}
-  .wall-hero__inner{min-height:0;grid-template-rows:auto}
-  .wall-collage{height:min(calc(100vw / var(--zoom-units, 1)),420px)}
-  .paste--h1{left:-6%;top:12%;width:72%}
-  .paste--h2{left:60%;top:6%;width:40%}
-  .paste--h3{left:3%;top:47%;width:30%}
-  .paste--h4{left:31%;top:44%;width:63%}
-  .paste--h4 figcaption{font-size:.5rem}
-  .wall-sticker--badge{left:80%;top:38%;width:58px}
-  .wall-lamp{left:72%}
-  .wall-lamp__light{top:96px}
-  .wall-hero__text{grid-template-rows:auto auto auto auto;align-items:start}
-  .wall-hero .wall-kicker{position:absolute;top:0;left:0}
-  .wall-tag{grid-row:3;margin-top:calc(min(calc(100vw / var(--zoom-units, 1)),420px) - .35em)}
-  .wall-title,.wall-title__shade,.wall-tag .wall-drips{font-size:clamp(1.9rem,calc(10.2vw / var(--zoom-units, 1)),3rem)}
-  .wall-drips i{width:4px}
-  .wall-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:82%;margin-top:34px}
-  .wall-figures b{font-size:clamp(2rem,calc(10vw / var(--zoom-units, 1)),2.6rem)}
-  .wall-figures li > span{font-size:.56rem;letter-spacing:.08em}
+  .wall-hero{padding-top:calc(78px + var(--safe-top));padding-bottom:28px}
+  .wall-hero__inner{
+    --stage:calc(min(calc(100vw / var(--zoom-units, 1)),560px) * 1.04);
+    --wr:calc(var(--stage) * .27);
+    --mw:calc(var(--stage) * .5);
+    --wx:0px;
+    --floor:var(--stage);
+    min-height:0;padding-top:var(--stage);
+  }
+  .poster--o1{left:-8%;top:1%;width:24%}
+  .poster--h1{left:-5%;top:7%;width:50%}
+  .poster--h2{left:27%;top:-2%;width:18%}
+  .poster--h3{left:2%;top:33%;width:36%}
+  .poster--h3 figcaption{font-size:.48rem}
+  .doodle{stroke-width:2.8}
+  .doodle--phones{left:auto;right:4%;top:auto;bottom:calc(100% - var(--stage) + 4px);width:44px;display:none}
+  .doodle--vinyl{right:auto;left:46%;top:calc(var(--stage) * .62);width:58px}
+  .doodle--wave{left:2%;top:calc(var(--stage) * .86);width:44%}
+  .doodle--stars{right:auto;left:2%;top:calc(var(--stage) * .66);width:46px}
+  .wall-lamp{left:74%}
+  .wall-lamp__light{top:90px}
+  .wall-hero__text{max-width:none;margin-top:18px}
+  .wall-title{font-size:min(calc((min(calc(100vw / var(--zoom-units, 1)),560px) - 2 * var(--pad)) / 8.9),3.6rem)}
+  .wall-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:84%;margin-top:26px}
+  .wall-figures li{padding:0 10px}
+  .wall-figures b{font-size:clamp(1.7rem,calc(8vw / var(--zoom-units, 1)),2.2rem)}
+  .wall-figures li > span{font-size:.54rem;letter-spacing:.07em}
 
   .wall-intro{grid-template-columns:minmax(0,1fr);gap:30px;padding-block:44px 56px}
   .wall-intro__text,
@@ -366,25 +512,20 @@
   .wall-team .wall-head p,
   .wall-history .wall-head > *{max-width:80%}
   .wall-intro p{font-size:.98rem}
-  .paste--intro{width:88%;rotate:2.5deg}
+  .poster--intro{width:86%;justify-self:start;rotate:2deg}
 
   .wall-team .wall-head h2{margin-bottom:36px}
   .wall-crew{--w:clamp(96px,calc(29vw / var(--zoom-units, 1)),124px);margin-top:44px;margin-inline:-6px}
-  .wall-poster{margin:0 -3px 18px}
+  .wall-poster{margin:0 -2px 18px}
   .wall-poster--duo{width:calc(var(--w) * 1.5)}
   .wall-poster__tag b{font-size:.8rem}
   .wall-poster__tag span{font-size:.5rem;letter-spacing:.06em}
 
-  .wall-story{--art:clamp(92px,calc(27vw / var(--zoom-units, 1)),120px);gap:54px}
-  .wall-step,
-  .wall-step[data-side="right"]{grid-template-columns:var(--art) minmax(0,1fr);column-gap:20px;justify-content:stretch;align-items:start}
-  .wall-step[data-side="right"] .wall-step__art{order:0}
-  .wall-step[data-side="right"] .wall-step__text{text-align:left}
-  .wall-step[data-side="right"] .wall-step__next{margin-left:0}
-  .wall-step[data-year]::before,
-  .wall-step[data-side][data-year]::before{left:auto;right:0;top:-.62em;font-size:4.6rem;-webkit-text-stroke-width:1.5px}
-  .wall-step__text h3{margin-top:12px;font-size:1.2rem}
-  .wall-step__text p{font-size:.92rem}
+  .wall-history .wall-head{margin-bottom:62px}
+  .wall-story{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 18px}
+  .wall-step[data-year]::before{font-size:1.8rem}
+  .wall-step h3{margin-top:12px;font-size:.98rem}
+  .wall-step p{font-size:.82rem}
 
   .wall-join{grid-template-columns:minmax(0,1fr);padding-block:70px 64px}
   .wall-join__spot{min-height:260px}

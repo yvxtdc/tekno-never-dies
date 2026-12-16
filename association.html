@@ -145,23 +145,95 @@
       </div>
 
       <div class="container wall-hero__inner">
-        <!-- Affiches collées sur le mur (décor) ; #hero-photo : une photo du dernier album, avec son crédit -->
-        <div class="wall-collage" aria-hidden="true">
-          <figure class="paste paste--h1 paste--duo tear-1"><img src="assets/img/events/soiree1.webp" width="1182" height="665" alt="" fetchpriority="high" /></figure>
-          <figure class="paste paste--h2 tear-2"><img src="assets/img/sound-system/nuit-720.webp" width="720" height="960" alt="" /></figure>
-          <figure class="paste paste--h3 tear-3"><img src="assets/img/img1.webp" width="360" height="372" alt="" /></figure>
-          <figure class="paste paste--h4 tear-4" id="hero-photo" hidden><img alt="" decoding="async" /><figcaption></figcaption></figure>
-          <figure class="paste paste--h5 paste--duo tear-2"><img src="assets/img/sound-system/regie-720.webp" width="720" height="553" alt="" loading="lazy" /></figure>
-          <img class="wall-sticker wall-sticker--badge" src="assets/img/badge-white.webp" width="400" height="400" alt="" decoding="async" />
+        <!-- Dessins au marqueur sur le mur, derrière les affiches -->
+        <div class="wall-doodles" aria-hidden="true">
+          <svg class="doodle doodle--speaker" viewBox="0 0 120 190"><path d="M14 8c30-2 62-1 92 1 3 56 3 116 1 172-30 2-62 2-93 0-2-58-2-116 0-173z"/><circle cx="60" cy="52" r="24"/><circle cx="60" cy="52" r="9"/><circle cx="60" cy="128" r="36"/><circle cx="60" cy="128" r="22"/><circle cx="60" cy="128" r="7"/><path d="M24 20h8M88 20h8M24 168h8M88 168h8"/></svg>
+          <svg class="doodle doodle--deck" viewBox="0 0 220 140"><path d="M8 14c68-4 136-4 204 0 2 38 2 76 0 114-68 3-136 3-204 0-3-38-3-76 0-114z"/><circle cx="84" cy="72" r="48"/><circle cx="84" cy="72" r="30"/><circle cx="84" cy="72" r="5"/><path d="M178 26c4 30 2 52-14 72l-26 10"/><circle cx="178" cy="26" r="7"/><path d="M160 112h30M160 120h20"/></svg>
+          <svg class="doodle doodle--vinyl" viewBox="0 0 140 140"><circle cx="70" cy="70" r="62"/><circle cx="70" cy="70" r="46"/><circle cx="70" cy="70" r="30"/><circle cx="70" cy="70" r="14"/><circle cx="70" cy="70" r="3"/><path d="M28 34c10-10 22-16 36-18M112 106c-10 10-22 16-36 18"/></svg>
+          <svg class="doodle doodle--phones" viewBox="0 0 150 130"><path d="M22 92c-8-50 18-82 53-82s61 32 53 82"/><path d="M14 84c0-6 5-10 11-10h8c4 0 7 3 7 7v34c0 4-3 7-7 7h-8c-6 0-11-4-11-10z"/><path d="M136 84c0-6-5-10-11-10h-8c-4 0-7 3-7 7v34c0 4 3 7 7 7h8c6 0 11-4 11-10z"/></svg>
+          <svg class="doodle doodle--wave" viewBox="0 0 320 60"><path d="M4 30h22l8-20 10 40 10-46 10 50 10-34 8 20 8-12 8 6h20l8-18 10 36 10-44 10 50 10-38 8 22 8-10 8 4h22l8-16 10 32 10-40 10 44 10-30 8 18 8-8h18"/></svg>
+          <svg class="doodle doodle--stars" viewBox="0 0 120 80"><path d="M30 8l5 16 16 5-16 5-5 16-5-16-16-5 16-5z"/><path d="M92 34l3 10 10 3-10 3-3 10-3-10-10-3 10-3z"/></svg>
         </div>
+
+        <!-- Affiches collées (décor) ; #hero-photo : une photo du dernier album, avec son crédit -->
+        <div class="wall-collage" aria-hidden="true">
+          <span class="poster poster--old poster--o1"><span class="poster__sheet cut-old-1"><img src="assets/img/events/flyer-center-drop-2026.webp" alt="" loading="lazy" decoding="async" /></span></span>
+          <figure class="poster poster--h1 poster--duo"><span class="poster__sheet cut-1"><img src="assets/img/events/soiree1.webp" width="1182" height="665" alt="" fetchpriority="high" /></span></figure>
+          <figure class="poster poster--h2"><span class="poster__sheet cut-flap"><img src="assets/img/sound-system/nuit-720.webp" width="720" height="960" alt="" /></span><span class="poster__flap"><i></i></span></figure>
+          <figure class="poster poster--h3" id="hero-photo" hidden><span class="poster__sheet cut-3"><img alt="" decoding="async" /></span><figcaption></figcaption></figure>
+          <span class="poster poster--old poster--o2"><span class="poster__sheet cut-old-2"><img src="assets/img/events/flyer-ice-boiler-v1-2025.webp" alt="" loading="lazy" decoding="async" /></span></span>
+        </div>
+
+        <!-- Le logo peint sur le mur par le graffeur, debout sur les enceintes -->
+        <div class="wall-mural" aria-hidden="true">
+          <span class="wall-mural__glow"><span class="wall-mural__logo"></span></span>
+          <span class="wall-mural__drips"><i style="--x:22%;--y:78%;--h:30px"></i><i data-line="start" style="--x:47%;--y:96%;--h:44px"></i><i style="--x:79%;--y:84%;--h:22px"></i></span>
+        </div>
+        <svg class="wall-writer" viewBox="0 0 220 430" aria-hidden="true">
+          <defs>
+            <linearGradient id="wr-cab" x1="0" x2="1"><stop offset="0" stop-color="#2a2152"/><stop offset=".12" stop-color="#1a1438"/><stop offset=".88" stop-color="#140f2c"/><stop offset="1" stop-color="#0c0820"/></linearGradient>
+            <radialGradient id="wr-cone" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#4a3f78"/><stop offset=".55" stop-color="#1d1740"/><stop offset="1" stop-color="#0b0820"/></radialGradient>
+            <radialGradient id="wr-cap" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#d9ccff"/><stop offset=".5" stop-color="#8a74e6"/><stop offset="1" stop-color="#2b1d74"/></radialGradient>
+            <linearGradient id="wr-hood" x1="0" x2="1"><stop offset="0" stop-color="#7a5cf0"/><stop offset=".35" stop-color="#4f33c4"/><stop offset="1" stop-color="#2a1a7c"/></linearGradient>
+            <linearGradient id="wr-jean" x1="0" x2="1"><stop offset="0" stop-color="#3b3366"/><stop offset=".5" stop-color="#211b45"/><stop offset="1" stop-color="#140f2e"/></linearGradient>
+            <linearGradient id="wr-can" x1="0" x2="1"><stop offset="0" stop-color="#7a1563"/><stop offset=".4" stop-color="#f08ad9"/><stop offset=".6" stop-color="#d955be"/><stop offset="1" stop-color="#5c0f4a"/></linearGradient>
+            <pattern id="wr-mesh" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#0c0920"/><circle cx="2" cy="2" r=".9" fill="#2c2552"/></pattern>
+            <filter id="wr-mist" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter>
+          </defs>
+          <!-- Ombre au sol et pile d'enceintes -->
+          <ellipse cx="112" cy="424" rx="104" ry="7" fill="#000" opacity=".5"/>
+          <g class="wall-writer__stack">
+            <rect x="14" y="272" width="196" height="152" rx="6" fill="url(#wr-cab)"/>
+            <rect x="26" y="284" width="172" height="128" rx="4" fill="url(#wr-mesh)"/>
+            <circle cx="112" cy="348" r="54" fill="#08061a"/>
+            <circle cx="112" cy="348" r="49" fill="url(#wr-cone)"/>
+            <circle cx="112" cy="348" r="18" fill="url(#wr-cap)" opacity=".85"/>
+            <path d="M74 318a49 49 0 0 1 30-18" stroke="#9c88f0" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <rect x="34" y="186" width="156" height="86" rx="5" fill="url(#wr-cab)"/>
+            <rect x="44" y="196" width="136" height="66" rx="3" fill="url(#wr-mesh)"/>
+            <circle cx="84" cy="229" r="27" fill="#08061a"/><circle cx="84" cy="229" r="24" fill="url(#wr-cone)"/><circle cx="84" cy="229" r="9" fill="url(#wr-cap)" opacity=".85"/>
+            <circle cx="146" cy="229" r="20" fill="#08061a"/><circle cx="146" cy="229" r="17" fill="url(#wr-cone)"/><circle cx="146" cy="229" r="6" fill="url(#wr-cap)" opacity=".85"/>
+            <path d="M14 278v-6h8M210 278v-6h-8M34 192v-6h8M190 192v-6h-8" stroke="#b9b6cc" stroke-width="3" fill="none"/>
+            <rect x="96" y="402" width="32" height="7" rx="2" fill="#d9ccff" opacity=".8"/>
+          </g>
+          <!-- Le graffeur, de dos, face au mur -->
+          <g class="wall-writer__body">
+            <path d="M88 186l2-10h16l1 10zM118 186l1-10h16l2 10z" fill="#f4f1fa"/>
+            <path d="M86 186h22M117 186h22" stroke="#d955be" stroke-width="3"/>
+            <path d="M92 118c-3 22-4 40-2 60h17l5-50 5 50h17c2-20 1-38-2-60z" fill="url(#wr-jean)"/>
+            <path d="M112 132v40" stroke="#0b0820" stroke-opacity=".6"/>
+            <g class="wall-writer__arm-r">
+              <path d="M136 70c10 10 13 28 11 50l-9 1c1-18-1-32-8-42z" fill="url(#wr-hood)"/>
+              <circle cx="143" cy="124" r="5.5" fill="#b98a6a"/>
+            </g>
+            <path d="M84 66c8-10 48-10 56 0 6 18 6 40 2 58-16 6-44 6-60 0-4-18-4-40 2-58z" fill="url(#wr-hood)"/>
+            <path d="M84 120c16 6 42 6 58 0v6c-16 6-42 6-58 0z" fill="#2a1a7c"/>
+            <path d="M94 62c6 8 30 8 36 0-2 14-6 22-18 24-12-2-16-10-18-24z" fill="#3d27a8"/>
+            <path d="M112 70v48" stroke="#1d1260" stroke-opacity=".5"/>
+            <g class="wall-writer__head">
+              <circle cx="112" cy="48" r="17" fill="#241a4a"/>
+              <path d="M95 46c0-14 8-22 17-22s17 8 17 22z" fill="#d955be"/>
+              <path d="M94 44h36v7H94z" fill="#b6269a"/>
+              <circle cx="112" cy="22" r="4" fill="#f08ad9"/>
+              <ellipse cx="95" cy="54" rx="2.5" ry="4" fill="#b98a6a"/>
+              <ellipse cx="129" cy="54" rx="2.5" ry="4" fill="#9a7055"/>
+            </g>
+            <g class="wall-writer__arm">
+              <path d="M88 72c-10-8-18-22-22-40l8-4c4 14 10 26 20 34z" fill="url(#wr-hood)"/>
+              <path d="M74 30c-4-10-6-18-6-26l8-1c1 8 2 15 5 23z" fill="url(#wr-hood)"/>
+              <circle cx="71" cy="2" r="5" fill="#b98a6a"/>
+              <g class="wall-writer__can">
+                <rect x="62" y="-26" width="15" height="30" rx="3" fill="url(#wr-can)"/>
+                <rect x="65" y="-32" width="9" height="7" rx="2" fill="#efeaff"/>
+                <g class="wall-writer__mist" filter="url(#wr-mist)"><circle cx="62" cy="-40" r="9" fill="#e9b3f0"/><circle cx="52" cy="-50" r="7" fill="#c1b1ff"/><circle cx="66" cy="-54" r="6" fill="#f08ad9"/></g>
+              </g>
+            </g>
+          </g>
+        </svg>
 
         <div class="wall-hero__text">
           <p class="wall-kicker">Qui sommes-nous ?</p>
-          <!-- Le titre à la bombe ; ses coulures (la dernière devient le trait de bombe) -->
-          <div class="wall-tag">
-            <h1 class="wall-title" id="asso-title">L'association</h1>
-            <span class="wall-drips" aria-hidden="true"><i style="--x:9%;--h:34px"></i><i style="--x:37%;--h:18px"></i><i style="--x:63%;--h:46px"></i><i data-line="start" style="--x:88%;--h:26px"></i></span>
-          </div>
+          <h1 class="wall-title" id="asso-title">L'association</h1>
           <ul class="wall-figures" id="asso-figures" aria-label="En chiffres" data-line="lane" hidden></ul>
         </div>
       </div>
@@ -172,7 +244,7 @@
         <h2 id="story-title">Un sound system né à Lauterbourg, devenu une association qui fait danser le Nord Alsace<span>.</span></h2>
         <p>Tout part d'une envie commune : faire vivre la musique électronique près de chez nous. Une bande de passionné·es s'est équipée, s'est constituée en association, puis a lancé ses propres soirées.</p>
       </div>
-      <figure class="paste paste--intro tear-3" data-line="pass" aria-hidden="true"><img src="assets/img/sound-system/banniere-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async" /></figure>
+      <figure class="poster poster--intro" data-line="pass" aria-hidden="true"><span class="poster__sheet cut-2"><img src="assets/img/sound-system/banniere-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async" /></span><span class="poster__flap"><i></i></span></figure>
     </section>
 
     <section class="container wall-team" id="equipe" aria-labelledby="equipe-title">
@@ -190,13 +262,14 @@
         <h2 id="history-title" data-line="under">De l'idée au dancefloor<span>.</span></h2>
       </div>
       <!-- Rempli par js/pages/association.js : étapes clés (CMS, « Notre histoire ») et soirées, dans l'ordre des dates -->
-      <ol class="wall-story" id="asso-chapters"></ol>
+      <ol class="wall-story" id="asso-chapters" data-line="row"></ol>
       <p class="wall-note" id="crowd-note" data-line="under" hidden>Chaque soirée a réuni plus de monde que la précédente.</p>
     </section>
 
     <a class="container wall-join" href="rejoindre.html">
-      <!-- Un coin de mur repeint, encore vierge : l'autocollant attend un nom -->
+      <!-- Un coin de mur repeint au rouleau, encore vierge : l'autocollant attend un nom -->
       <span class="wall-join__spot" aria-hidden="true">
+        <span class="wall-roller"><i style="--w:22%;--t:12%;--b:16%;--r:-2.4deg"></i><i style="--w:25%;--t:3%;--b:5%;--r:1deg"></i><i style="--w:24%;--t:0%;--b:1%;--r:-.8deg"></i><i style="--w:23%;--t:8%;--b:10%;--r:1.8deg"></i><i style="--w:19%;--t:20%;--b:24%;--r:-1.2deg"></i></span>
         <span class="wall-hello" data-line="end">
           <span class="wall-hello__head">Bonjour, je m'appelle</span>
           <span class="wall-hello__blank"><i></i></span>
