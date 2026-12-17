@@ -118,6 +118,15 @@ export function eventPath(slug) {
 }
 
 /**
+ * Photocopie d'une photo de l'équipe (affiches de la page Association), générée par tools/photocopies.mjs :
+ * même chemin sous assets/img/photocopies/ (« assets/img/equipe/noah.webp » → « assets/img/photocopies/equipe/noah.webp »).
+ * null si la photo n'est pas dans assets/img/ (pas de photocopie : l'affiche garde le filtre en direct).
+ */
+export function photocopyPath(src) {
+  return /^assets\/img\/(?!photocopies\/)[^?#]+$/.test(src || "") ? src.replace(/^assets\/img\//, "assets/img/photocopies/") : null;
+}
+
+/**
  * Adresse d'un album de la galerie (js/data/galerie.js) : son eventSlug (identifiant saisi dans le CMS),
  * sinon tirée du titre. Sert d'ancre (galerie.html#ice-boiler-v2) et de nom de sa page.
  */

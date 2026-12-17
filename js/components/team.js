@@ -12,7 +12,7 @@
  */
 import { TEAM } from '../data/equipe.js';
 import { t } from '../i18n/i18n.js';
-import { track as trackClick } from '../pages/helpers.js';
+import { track as trackClick, photocopyPath } from '../pages/helpers.js';
 import { cardComposition } from './team-composition.js';
 import { teamSlide, missionBadge } from './team-card.js';
 
@@ -61,11 +61,29 @@ const JUMBLE = [
 // (css/components/association.css). Chaque doublon recopie un membre collé loin de lui, jamais un voisin.
 const DUPES = [[5, 2], [8, 0], [11, 1]];
 
+// La photo de l'affiche : sa photocopie, calculée une fois pour toutes (tools/photocopies.mjs) ; tant qu'elle
+// n'existe pas (membre ajouté depuis la dernière génération, photo hors du site), la photo d'origine passe par le
+// filtre de photocopie en direct (.is-live, plus coûteux à dessiner). La fiche du membre garde la photo d'origine.
+function photoOf(member) {
+  const img = el('img');
+  const copy = photocopyPath(member.photo);
+  const live = () => {
+    img.classList.add('is-live');
+    img.src = member.photo;
+  };
+  if (copy) {
+    img.addEventListener('error', live, { once: true });
+    img.src = copy;
+  } else {
+    live();
+  }
+  return img;
+}
+
 function paperOf(member, cut, band) {
   const paper = el('span', 'poster wall-poster__paper');
   const sheet = el('span', `poster__sheet${cut ? ` ${cut}` : ''}`);
-  const img = el('img');
-  img.src = member.photo;
+  const img = photoOf(member);
   img.alt = '';
   img.width = 360;
   img.height = 450;

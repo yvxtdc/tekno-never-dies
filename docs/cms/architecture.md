@@ -145,6 +145,12 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
   `tools/album-pages.mjs` (après `event-pages`), comme les fiches soirées ; images d'aperçu dans
   `assets/img/gallery/og/` (chemins gérés : `MANAGED_PATHS`). Aperçu du CMS : rendues depuis la base
   (`preview.mjs`, `tools/lib/album-page.mjs`).
+- **Photocopies de l'équipe** (`assets/img/photocopies/`, même chemin que la photo sous ce dossier) : calculées à
+  la mise en ligne par `tools/photocopies.mjs` (après `album-pages`) depuis la photo de chaque membre exportée
+  dans `js/data/equipe.js` ; `sources.json` garde l'empreinte de chaque source (photo remplacée = photocopie
+  refaite). Chemins gérés (`MANAGED_PATHS`). Sur le site : affiches de la page L'association
+  (`js/components/team.js`, `photocopyPath`) ; la fiche du membre garde la photo d'origine. Une photo sans
+  photocopie (aperçu du CMS avant mise en ligne) passe par le filtre en direct.
 - **Infos de l'association** (`site_info`, une ligne, migration 008) : e-mail, téléphone, Instagram, siège,
   responsable de publication, hébergeur ; modifiables par les administrateurs seulement (`settings.manage`).
   Exportées dans `js/data/association.js`, lu par `js/data/site.js`. Dans les pages, chaque valeur est un

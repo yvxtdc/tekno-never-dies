@@ -48,7 +48,7 @@ d'infrastructure met à jour ce document.
   natifs (`js/views/`, `js/lib/`). `bin/cms.mjs` : CLI d'exploitation. `deploy/` : fichiers du serveur de prod.
 - **Cycle de publication** (`cms/server/publish/publisher.mjs`) : saisie admin → validation serveur et stockage
   SQLite (brouillons jamais exportés) → export `js/data/*.js` + `js/i18n/contenus-*.js` + images `assets/img/cms/`
-  → `event-pages` → `album-pages` → `generate-calendar` → `maps` (si `CMS_RUN_MAPS`) → `langues` → `validate` → selon
+  → `event-pages` → `album-pages` → `photocopies` → `generate-calendar` → `maps` (si `CMS_RUN_MAPS`) → `langues` → `validate` → selon
   `CMS_PUBLISH_MODE` : fichiers seuls (`files`, défaut local), `commit`, ou commit + push sur `main` (prod) →
   `.github/workflows/deploy-pages.yml` (validate + `generate-calendar --check`) → GitHub Pages. La mise en ligne
   lance `validate --json` (erreurs / avertissements séparés) et enregistre son étape ; le déploiement du commit
@@ -89,6 +89,7 @@ Avant de modifier un fichier, déterminer s'il est **source**, **exporté par le
 | Pages des albums | modèle `galerie.html` + `tools/lib/album-page.mjs` + `galerie.js` | `galerie-<album>.html`, `assets/img/gallery/og/` |
 | Agenda | `events.js` + `js/components/event-ics.js` | `calendar/events.ics` (CRLF imposé par `.gitattributes`) |
 | Plans des lieux | `venue` des soirées + `tools/maps.mjs` | `assets/img/maps/` |
+| Photocopies des affiches de l'équipe (page Association) | photos de `equipe.js` + `tools/photocopies.mjs` | `assets/img/photocopies/` |
 | Pages DE / EN, sitemap | pages FR + `js/i18n/de.js`, `en.js` + `tools/langues.mjs` | `de/`, `en/`, `sitemap.xml` |
 | Header / footer | `partials/header.html`, `footer.html` | blocs `<!-- partial:… -->` de chaque page |
 | Infos du site (URL, agenda, stats, identité légale) | `js/data/site.js` (code) | — (URL aussi dans CSP : `validate` contrôle) |

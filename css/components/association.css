@@ -357,15 +357,21 @@
 .wall-poster__btn,
 .wall-poster__copy{position:relative;display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .wall-poster__btn{cursor:pointer}
-.wall-poster__paper{rotate:var(--r,0deg)}
-.wall-poster--dup .wall-poster__paper{z-index:1}
+/* Empilement de la grappe : doublons 0, affiches 1, première rangée 2 (grand écran), toujours sous le halo des
+   lumières (3) : un papier au niveau du halo, fondu en « superposition lumineuse », obligeait à redessiner de grandes
+   zones à chaque défilement */
+.wall-poster__paper{z-index:1;rotate:var(--r,0deg)}
+.wall-poster--dup .wall-poster__paper{z-index:0}
 /* La feuille : la photo en haut, la bande imprimée en bas */
 .wall-poster__paper .poster__sheet{display:flex;flex-direction:column;height:var(--h);background:#ebe7de}
-/* La photocopie (filtre #photocopie, association.html : gris, ombres relevées, noirs bouchés), encre en produit sur
-   le papier, trame grossière, bords plus sombres et une traînée de toner. Sur ces affiches, la trame passe sous la
-   bande imprimée et la texture du papier par-dessus tout (une seule feuille). */
+/* La photocopie : calculée une fois pour toutes (tools/photocopies.mjs : gris, ombres relevées, noirs bouchés,
+   l'encre déjà imprimée en produit sur ce papier), sans filtre ni fusion à dessiner. Par-dessus : trame grossière,
+   bords plus sombres et une traînée de toner. Sur ces affiches, la trame passe sous la bande imprimée et la texture
+   du papier par-dessus tout (une seule feuille). Photo sans photocopie (.is-live, js/components/team.js) : le même
+   traitement en direct (filtre #photocopie, association.html). */
 .wall-defs{position:absolute;width:0;height:0;overflow:hidden}
-.wall-poster__paper .poster__sheet > img{flex:1 1 auto;min-height:0;height:auto;filter:url(#photocopie);mix-blend-mode:multiply}
+.wall-poster__paper .poster__sheet > img{flex:1 1 auto;min-height:0;height:auto}
+.wall-poster__paper .poster__sheet > img.is-live{filter:url(#photocopie);mix-blend-mode:multiply}
 .wall-poster__paper .poster__sheet::before{z-index:3}
 .wall-poster__paper .poster__sheet::after{
   z-index:1;mix-blend-mode:multiply;transition:none;
@@ -402,13 +408,13 @@
   .wall-crew{padding-bottom:80px;row-gap:22px}
   .wall-poster{margin:0;top:var(--jy,0px);left:var(--jx,0px)}
   .wall-poster__paper{rotate:var(--jr,var(--r,0deg))}
-  .wall-crew > .wall-poster:not(.wall-poster--dup):nth-child(-n+6) .wall-poster__paper{z-index:3}
+  .wall-crew > .wall-poster:not(.wall-poster--dup):nth-child(-n+6) .wall-poster__paper{z-index:2}
 }
 /* Le focus du clavier : l'affiche entière passe devant l'ombre, en pleine lumière, avec son contour */
 .wall-poster__btn:focus-visible{z-index:6;outline:3px dashed var(--spray);outline-offset:6px}
 @media (hover:hover) and (pointer:fine){
   /* Au survol : l'affiche passe devant ses voisines (toujours sous l'ombre), la lumière accroche le papier */
-  .wall-poster__btn:hover .wall-poster__paper{z-index:3}
+  .wall-poster__btn:hover .wall-poster__paper{z-index:2}
   .wall-poster__btn:hover .poster__sheet{filter:brightness(1.1)}
 }
 

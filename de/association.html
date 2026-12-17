@@ -122,8 +122,9 @@
          éclaire. Les textes passent devant l'ombre. Styles : css/components/association.css ; les deux positions
          mesurées : js/pages/association.js, « La lumière ». -->
     <span class="wall-matter" aria-hidden="true"></span><span class="wall-glow" aria-hidden="true"></span><span class="wall-shade" aria-hidden="true"></span>
-    <!-- La photocopie des affiches de l'équipe : niveaux de gris, ombres relevées (une photo de soirée sombre reste
-         lisible), puis une courbe raide qui bouche les noirs et brûle les blancs -->
+    <!-- La photocopie en direct, pour une photo de l'équipe qui n'a pas encore la sienne (les autres sont calculées
+         par tools/photocopies.mjs, avec les mêmes valeurs) : niveaux de gris, ombres relevées (une photo de soirée
+         sombre reste lisible), puis une courbe raide qui bouche les noirs et brûle les blancs -->
     <svg class="wall-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <filter id="photocopie" color-interpolation-filters="sRGB">
         <feColorMatrix type="saturate" values="0"/>

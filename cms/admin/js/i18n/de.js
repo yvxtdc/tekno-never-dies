@@ -1016,6 +1016,7 @@ export default {
   "Instagram ou site du photographe (https://…) : affiché sous son nom sur la page de l'album. Le nom vient du crédit des photos (médiathèque).": "Instagram oder Website der Fotografin / des Fotografen (https://…): wird auf der Albumseite unter dem Namen angezeigt. Der Name stammt aus dem Bildnachweis der Fotos (Mediathek).",
   "Le lien du photographe": "Der Link der Fotografin / des Fotografen",
   "Pages des albums de la galerie et images d'aperçu": "Seiten der Galeriealben und Vorschaubilder",
+  "Photocopies des affiches de l'équipe": "Fotokopien der Team-Plakate",
   "Publier tout de suite : cochez puis « Enregistrer ». À une date : « Publier à une date… » (rien d'autre ne change) ou « Programmer… » (avec les autres modifications du formulaire).": "Sofort veröffentlichen: ankreuzen, dann „Speichern“. Zu einem Datum: „Zu einem Datum veröffentlichen…“ (sonst ändert sich nichts) oder „Planen…“ (mit den anderen Änderungen des Formulars).",
   "Lié aux soirées :": "Mit den Partys verknüpft:",
   ". « Voir les photos » apparaît sur leur fiche quand l'album est publié.": ". „Fotos ansehen“ erscheint auf ihrer Seite, sobald das Album veröffentlicht ist.",

@@ -92,7 +92,8 @@ enregistrées demande confirmation.
    Les extraits audio des soirées sont copiés tels quels dans `assets/audio/cms/` (ceux qui ne servent
    plus, nommés par le CMS, y sont retirés).
 2. Lance les outils existants : `event-pages` (fiches et images d'aperçu), `album-pages` (pages des albums
-   `galerie-<album>.html` et leurs images d'aperçu), `generate-calendar`
+   `galerie-<album>.html` et leurs images d'aperçu), `photocopies` (photocopies des photos de l'équipe pour
+   les affiches de la page L'association, `assets/img/photocopies/`), `generate-calendar`
    (agenda), `maps` (plans des nouveaux lieux, si `CMS_RUN_MAPS=1`), `langues` (pages `de/`, `en/`,
    sitemap), puis `validate`.
 3. Selon `CMS_PUBLISH_MODE` : rien de plus (`files`), commit des seuls fichiers gérés (`commit`), ou

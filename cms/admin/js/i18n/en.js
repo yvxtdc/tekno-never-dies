@@ -1016,6 +1016,7 @@ export default {
   "Instagram ou site du photographe (https://…) : affiché sous son nom sur la page de l'album. Le nom vient du crédit des photos (médiathèque).": "Photographer's Instagram or website (https://…): shown under their name on the album page. The name comes from the photo credit (media library).",
   "Le lien du photographe": "The photographer's link",
   "Pages des albums de la galerie et images d'aperçu": "Gallery album pages and preview images",
+  "Photocopies des affiches de l'équipe": "Photocopies for the team posters",
   "Publier tout de suite : cochez puis « Enregistrer ». À une date : « Publier à une date… » (rien d'autre ne change) ou « Programmer… » (avec les autres modifications du formulaire).": "Publish right away: tick, then “Save”. At a date: “Publish at a date…” (nothing else changes) or “Schedule…” (with the form's other changes).",
   "Lié aux soirées :": "Linked to the parties:",
   ". « Voir les photos » apparaît sur leur fiche quand l'album est publié.": ". “See the photos” appears on their page once the album is published.",

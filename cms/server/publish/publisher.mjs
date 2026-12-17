@@ -42,6 +42,8 @@ export const MANAGED_PATHS = [
   AUDIO_DIR,
   "assets/img/events/og",
   "assets/img/gallery/og",
+  // Photocopies des photos de l'équipe (tools/photocopies.mjs), pour les affiches de la page Association
+  "assets/img/photocopies",
   "assets/img/maps",
   "evenement-*.html",
   "galerie-*.html",
@@ -437,6 +439,7 @@ export class Publisher {
           ["tools/sync-infos.mjs", "Infos de l'association dans les pages"],
           ["tools/event-pages.mjs", "Fiches des soirées et images d'aperçu"],
           ["tools/album-pages.mjs", "Pages des albums de la galerie et images d'aperçu"],
+          ["tools/photocopies.mjs", "Photocopies des affiches de l'équipe"],
           ["tools/generate-calendar.mjs", "Agenda .ics"],
           ...(config.runMaps ? [["tools/maps.mjs", "Plans des lieux (OpenStreetMap)"]] : []),
           ["tools/langues.mjs", "Pages allemandes et anglaises, sitemap"],
