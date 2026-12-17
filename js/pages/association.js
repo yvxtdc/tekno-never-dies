@@ -130,17 +130,21 @@ function party(ev) {
 
 const story = document.getElementById("asso-chapters");
 if (story) {
-  // Par date ; à date égale, l'étape clé d'abord. Chaque affiche un peu penchée (--r) ; l'année au pochoir
-  // au-dessus de la première étape de chaque année (data-year).
+  // Par date ; à date égale, l'étape clé d'abord. Chaque affiche un peu penchée (--r), décalée en hauteur (--sy)
+  // et collée par-dessus la précédente ; son âge (--age : 1 pour la plus ancienne, 0 pour la plus récente) la
+  // délave. L'année au pochoir sur la première étape de chaque année (data-year).
   const steps = [
     ...HISTORY.map((it) => ({ ...milestone(it), order: 0 })),
     ...events.map((ev) => ({ ...party(ev), order: 1 }))
   ].sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
   const tilts = [-2, 1.5, -1, 2.5, -1.5, 1];
+  const drops = [6, 34, 0, 26, 12, 40];
+  const age = (i) => (steps.length > 1 ? (steps.length - 1 - i) / (steps.length - 1) : 0).toFixed(2);
+  story.style.setProperty("--n", steps.length);
   let year = "";
   story.innerHTML = steps.map((s, i) => {
     const y = s.date.slice(0, 4);
-    const attrs = `style="--i:${i};--r:${tilts[i % tilts.length]}deg"${y !== year ? ` data-year="${esc(y)}"` : ""}`;
+    const attrs = `style="--i:${i};--r:${tilts[i % tilts.length]}deg;--sy:${drops[i % drops.length]}px;--age:${age(i)}"${y !== year ? ` data-year="${esc(y)}"` : ""}`;
     year = y;
     return s.html(attrs, CUTS[i % CUTS.length]);
   }).join("");
