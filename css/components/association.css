@@ -1,30 +1,34 @@
 /* =====================================================================
-   Page Association (association.html), « Le mur du local, à 4 h du matin » — v5, décembre 2026
-   Toute la page est un seul mur de béton banché dans un local de sound system, la nuit. On part du noir et
-   on ajoute la lumière : le béton n'existe que là où une source le touche. Trois sources pour toute la page,
-   chacune avec sa couleur : la baladeuse en blanc chaud (haut), le tube néon violet (équipe), un reste de
-   lumière rose de dancefloor qui monte du bas (appel final). Ce qui est collé ou peint dessus reçoit la même
-   lumière et passe dans l'ombre hors de sa portée ; la couleur vient des lumières, jamais de la matière.
+   Page Association (association.html), « Le mur du local, à 4 h du matin » — décembre 2026
+   Toute la page est un seul mur de béton banché dans un local de sound system, la nuit. On part du noir et on
+   ajoute la lumière : le béton n'existe que là où une source le touche. Trois sources pour toute la page, chacune
+   avec sa couleur : la baladeuse en blanc chaud (haut), le tube néon violet (équipe), un reste de lumière rose de
+   dancefloor qui monte du bas (frise et appel final). Trois techniques seulement sur le mur : le papier collé
+   (affiches, flyers, photocopies, bandes tapées), le pochoir (nom du crew, années) et la bombe ou le marqueur
+   (logo, tag, appel final). Ce qui est collé ou peint reçoit la même lumière et passe dans l'ombre hors de sa
+   portée ; la couleur vient des lumières, jamais de la matière.
    Couches (toutes dans le contexte d'empilement du mur, sinon les fusions ne voient pas le béton) :
    0  le fond : presque noir (--night) ;
    1  le béton (.wall-matter, un seul pour la page) : beton.webp neutralisé (gris sans teinte), deux fois à des
-      échelles sans rapport simple, fondues en « éclaircir » (les joints et trous de banche de l'une sont couverts
-      par le béton plein de l'autre : pas de grille), traces.webp ; teinté par la couleur de chaque lumière
-      (--tint, en produit) ;
-   2  la peinture (.wall-paint, .wall-stencil : logo à la bombe, tag, pochoir) et le papier (.poster : affiches,
-      flyers), indices 0 à 3 ;
-   3  le halo des lumières (.wall-glow, en superposition lumineuse, léger : la couleur est dans --tint) ;
+      échelles sans rapport simple, fondues en « éclaircir » (pas de grille de coffrage), traces.webp ; teinté par
+      la couleur de chaque lumière (--tint, en produit) ;
+   2  la peinture (.wall-paint, .wall-stencil) et le papier (.poster, .wall-step__strip), indices 0 à 2 ; le collage
+      du haut à 3, devant le halo ;
+   3  le halo des lumières (.wall-glow, en superposition lumineuse, léger : la couleur est dans --tint). Rien d'autre
+      que le collage n'est à son niveau (un papier au niveau d'un calque fondu coûte cher à redessiner) ;
    4  l'ombre (.wall-shade, une seule pour la page) : la nuit partout, sauf là où une source éclaire (le masque
-      retire les trois flaques de lumière d'un aplat) ; et la nuit de l'allumage (.wall-night, haut du mur
-      seulement), qui se retire en environ 1 s à l'arrivée, par sa seule opacité ;
+      retire les flaques de lumière d'un aplat) ; et la nuit de l'allumage (.wall-night, haut du mur seulement),
+      qui se retire en environ 1 s à l'arrivée, par sa seule opacité ;
    5  les textes, posés dans les zones éclairées, les bandes des noms de l'équipe et les luminaires (baladeuse,
       tube) ; 6 : l'affiche qui a le focus du clavier, en pleine lumière.
-   Les lumières : une ellipse par source, dans le repère de la page, plus une ambiance très faible (--ambient) pour
-   que le mur se devine partout. La lumière tombe sur les sujets (collage et logo, affiches de l'équipe, pan de mur
-   de l'appel), jamais sur du mur vide : pleine sur un plateau, puis une chute franche. Les noms, dates et textes
-   passent devant l'ombre (contraste AA). Sans script (positions du tube et du bas du mur inconnues), le mur reste
-   dans une pénombre égale, sans ombre.
-   Les images du mur sont générées (script de génération hors dépôt) : les retoucher en les régénérant.
+   Les lumières (« La lumière », ci-dessous) : des ellipses dans le repère de la page, chacune ajustée à la boîte
+   de ce qu'elle éclaire (mesurée par js/pages/association.js), plus une ambiance très faible (--ambient) pour
+   que le mur se devine partout. Aucun contenu dans l'ombre, du vrai noir entre les sources, aucun bord droit.
+   Les noms, dates et textes passent devant l'ombre (contraste AA). Sans script, le mur reste dans une pénombre
+   égale, sans ombre.
+   Images du mur (assets/img/decor/mur/) générées par des scripts hors dépôt : les retoucher en les régénérant.
+   Photocopies de l'équipe : tools/photocopies.mjs (assets/img/photocopies/). Polices auto-hébergées
+   (assets/fonts/) : Big Shoulders Stencil (pochoir), Permanent Marker (appel), Courier Prime (bandes tapées).
    Chargé après pages.css et team.css. Mouvements coupés si le système limite les animations : l'état final
    est l'état par défaut.
    ===================================================================== */
@@ -48,10 +52,8 @@
 
 .wall{
   --spray:var(--pink-text);
-  --paint-pink:#d955be;
   --paper:url(../../assets/img/decor/mur/papier.webp);
   --night:9 6 22;
-  --vw:calc(1vw / var(--zoom-units, 1));
   /* L'ambiance : la part de lumière qui reste loin de toute source */
   --ambient:.09;
   position:relative;isolation:isolate;overflow-x:clip;
