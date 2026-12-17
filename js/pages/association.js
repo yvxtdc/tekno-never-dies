@@ -165,26 +165,41 @@ if (crew) reveal(crew);
 /* ---------- La lumière ----------
    Trois sources pour toute la page (css/components/association.css, « La lumière ») : la baladeuse, le tube néon
    au-dessus des affiches de l'équipe et la lumière rose du dancefloor, sous l'appel final. Elles sont placées dans
-   le repère de la page, sur un seul calque d'ombre. La flaque de la baladeuse a une place fixe ; le reste suit la
-   mise en page, relu à chaque changement de taille : --intro-top et --intro-end (la scène de présentation, où
-   coule la lumière de la baladeuse), --tube-at (le bas de la réglette du tube), --crew-w et --crew-end (la
-   largeur et le bas de la grappe d'affiches, que la nappe du tube couvre exactement), --story-top (le haut de la
-   frise, où commence la lumière rose) et --join-end (le bas du mur). Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
+   le repère de la page, sur un seul calque d'ombre, chacune ajustée à ce qu'elle éclaire, relu à chaque changement
+   de taille : --hero-l, --hero-r, --hero-t, --hero-b (le collage et le logo, sous la baladeuse), --banner-l,
+   --banner-r, --banner-t, --banner-b (la banderole de la présentation, où coule la lumière de la baladeuse), --tube-at (le bas de la réglette du
+   tube), --crew-w et --crew-end (la largeur et le bas de la grappe d'affiches, que la nappe du tube couvre),
+   --story-top (le haut de la frise, où commence la lumière rose), --frieze-l, --frieze-r, --frieze-t, --frieze-b
+   (les papiers de la frise), --fresh-x et --fresh-y (le centre de la dernière affiche, la mieux éclairée) et
+   --join-end (le bas du mur). Sans ce script, le mur reste dans une pénombre égale où tout se lit. */
 
 function light() {
   if (!page) return;
   const origin = page.getBoundingClientRect();
   const zoom = page.offsetWidth ? origin.width / page.offsetWidth : 1;
   const at = (y) => `${((y - origin.top) / zoom).toFixed(1)}px`;
+  // x dans le repère des calques de lumière : toute la largeur de la fenêtre, centrés sur le mur
+  const left = origin.left + origin.width / 2 - innerWidth / 2;
+  const ax = (x) => `${((x - left) / zoom).toFixed(1)}px`;
+  // La boîte qui contient tous les éléments visibles d'une liste (null si aucun)
+  const union = (nodes) => [...nodes].filter((n) => n.getClientRects().length).map((n) => n.getBoundingClientRect())
+    .reduce((u, r) => (u ? { left: Math.min(u.left, r.left), right: Math.max(u.right, r.right), top: Math.min(u.top, r.top), bottom: Math.max(u.bottom, r.bottom) } : r), null);
   const tube = page.querySelector(".wall-tube");
   const join = page.querySelector(".wall-join");
   const crew = page.querySelector(".wall-crew");
   const intro = page.querySelector(".wall-intro");
   const story = page.querySelector(".wall-history");
+  const fresh = page.querySelector(".wall-step:last-child .wall-step__art");
   const writes = [];
-  if (intro) {
-    const box = intro.getBoundingClientRect();
-    writes.push(["--intro-top", at(box.top)], ["--intro-end", at(box.bottom)]);
+  // La scène de la baladeuse (le collage et le logo) et les papiers de la frise : chaque flaque suit son sujet
+  const scene = union(page.querySelectorAll(".wall-shot:not([hidden]), .wall-logo"));
+  if (scene) writes.push(["--hero-l", ax(scene.left)], ["--hero-r", ax(scene.right)], ["--hero-t", at(scene.top)], ["--hero-b", at(scene.bottom)]);
+  const papers = union(page.querySelectorAll(".wall-step__art"));
+  if (papers) writes.push(["--frieze-l", ax(papers.left)], ["--frieze-r", ax(papers.right)], ["--frieze-t", at(papers.top)], ["--frieze-b", at(papers.bottom)]);
+  const banner = intro?.querySelector(".wall-intro__art");
+  if (banner?.getClientRects().length) {
+    const box = banner.getBoundingClientRect();
+    writes.push(["--banner-l", ax(box.left)], ["--banner-r", ax(box.right)], ["--banner-t", at(box.top)], ["--banner-b", at(box.bottom)]);
   }
   if (story) writes.push(["--story-top", at(story.getBoundingClientRect().top)]);
   if (tube?.getClientRects().length) writes.push(["--tube-at", at(tube.getBoundingClientRect().bottom)]);
@@ -193,6 +208,11 @@ function light() {
     writes.push(["--crew-w", `${(box.width / zoom).toFixed(1)}px`], ["--crew-end", at(box.bottom)]);
   }
   if (join) writes.push(["--join-end", at(join.getBoundingClientRect().bottom)]);
+  // La dernière affiche de la frise : son centre
+  if (fresh?.getClientRects().length) {
+    const box = fresh.getBoundingClientRect();
+    writes.push(["--fresh-x", ax(box.left + box.width / 2)], ["--fresh-y", at(box.top + box.height / 2)]);
+  }
   // Une valeur inchangée n'est pas réécrite (pas de recalcul inutile)
   writes.forEach(([name, value]) => {
     if (page.style.getPropertyValue(name) !== value) page.style.setProperty(name, value);

@@ -53,51 +53,71 @@
   --night:9 6 22;
   --vw:calc(1vw / var(--zoom-units, 1));
   /* L'ambiance : la part de lumière qui reste loin de toute source */
-  --ambient:.11;
+  --ambient:.09;
   position:relative;isolation:isolate;overflow-x:clip;
   background:rgb(var(--night));
 }
 
 /* ---------- La lumière ----------
-   Les trois sources, dans le repère de la page (x en % de la largeur, y en px depuis le haut de la page) :
-   la baladeuse sous le plafond du haut (une flaque presque ronde qui part de l'ampoule, serrée sur le collage et
-   le logo : un plateau, puis sa propre chute, progressive, jusqu'au vrai noir), qui coule plus bas, moins forte,
-   sur la scène de présentation (--intro-top, --intro-end : le texte et la banderole) ; le tube au-dessus de la grappe
-   d'affiches (--tube-at : le bas de sa réglette ; son ellipse est ajustée à la boîte de la grappe, --crew-w et
-   --crew-end) ; la lumière rose, qui monte du dancefloor : pleine sur l'appel final, en bas
-   du mur (--join-end), elle faiblit en remontant jusqu'au haut de la frise (--story-top). Rayons : x en % de la largeur, y en px (une lumière qui déborde sur la section voisine s'y
-   raccorde exactement). */
+   Les trois sources, en ellipses dans le repère des calques (x en px depuis le bord gauche de la fenêtre ou en %
+   de sa largeur, y en px depuis le haut du mur), chacune ajustée à la boîte de son sujet, mesurée par le script :
+   - la baladeuse : sa flaque sur le collage et le logo (--hero-l, --hero-r, --hero-t, --hero-b), puis sa coulée,
+     moins forte, sur la banderole de la présentation (--banner-l, --banner-r, --banner-t, --banner-b) ;
+   - le tube : sur la grappe d'affiches (--tube-at : le bas de sa réglette ; --crew-w, --crew-end) ;
+   - la lumière rose du dancefloor : pleine sur l'appel final (--join-end), elle remonte en faiblissant jusqu'au
+     haut de la frise (--story-top), éclaire tous les papiers de la frise (--frieze-l, --frieze-r, --frieze-t,
+     --frieze-b) et le mieux la dernière affiche (--fresh-x, --fresh-y).
+   Chaque flaque est assez grande pour que les bords de son sujet restent dans la lumière, avec une chute douce
+   jusqu'au vrai noir. */
 .wall{
-  --intro-top:0px;--intro-end:0px;--tube-at:0px;--crew-w:0px;--crew-end:0px;--story-top:0px;--join-end:0px;
-  --lamp-x:46%;--lamp-y:220px;--lamp-rx:min(calc(42vw / var(--zoom-units, 1)),600px);--lamp-ry:520px;
-  /* La flaque de l'ampoule : pleine autour d'elle, puis une chute continue, sans bord */
-  --lamp-fall:#000,#000 10%,rgb(0 0 0 / .9) 20%,rgb(0 0 0 / .74) 31%,rgb(0 0 0 / .54) 43%,rgb(0 0 0 / .34) 55%,rgb(0 0 0 / .18) 67%,rgb(0 0 0 / .08) 79%,rgb(0 0 0 / .025) 90%,transparent;
-  /* La coulée de la baladeuse sur la présentation : moins forte que la flaque, sur le texte et la banderole */
-  --spill-x:50%;--spill-y:calc((var(--intro-top) + var(--intro-end)) / 2);
-  --spill-r:min(calc(48vw / var(--zoom-units, 1)),700px) calc((var(--intro-end) - var(--intro-top)) / 2 + 90px);
-  --spill-fall:rgb(0 0 0 / .86),rgb(0 0 0 / .86) 40%,rgb(0 0 0 / .62) 58%,rgb(0 0 0 / .3) 74%,rgb(0 0 0 / .08) 88%,transparent;
+  --banner-l:0px;--banner-r:0px;--banner-t:0px;--banner-b:0px;--tube-at:0px;--crew-w:0px;--crew-end:0px;--story-top:0px;--join-end:0px;--fresh-x:-2000px;--fresh-y:0px;
+  --hero-l:0px;--hero-r:0px;--hero-t:0px;--hero-b:0px;--frieze-l:0px;--frieze-r:0px;--frieze-t:0px;--frieze-b:0px;
+  /* La flaque de l'ampoule : une ellipse ajustée à la scène qu'elle éclaire (le collage et le logo : --hero-l, --hero-r,
+     --hero-t, --hero-b), assez grande pour que leurs bords restent dans la lumière ; pleine au centre, puis une chute
+     continue, sans bord */
+  --lamp-x:calc((var(--hero-l) + var(--hero-r)) / 2);--lamp-y:calc((var(--hero-t) + var(--hero-b)) / 2);
+  --lamp-rx:calc((var(--hero-r) - var(--hero-l)) / 2 * 1.45 + 40px);--lamp-ry:calc((var(--hero-b) - var(--hero-t)) / 2 * 1.3 + 20px);
+  --lamp-fall:#000,#000 40%,rgb(0 0 0 / .88) 55%,rgb(0 0 0 / .7) 68%,rgb(0 0 0 / .45) 79%,rgb(0 0 0 / .2) 89%,rgb(0 0 0 / .05) 96%,transparent;
+  /* La coulée de la baladeuse sur la présentation : moins forte que la flaque, ajustée à la banderole ; le texte,
+     à côté, reste sur un mur sombre (contraste AA) */
+  --spill-x:calc((var(--banner-l) + var(--banner-r)) / 2);--spill-y:calc((var(--banner-t) + var(--banner-b)) / 2);
+  --spill-r:calc((var(--banner-r) - var(--banner-l)) / 2 * 1.4 + 30px) calc((var(--banner-b) - var(--banner-t)) / 2 * 1.45 + 30px);
+  --spill-fall:rgb(0 0 0 / .92),rgb(0 0 0 / .92) 46%,rgb(0 0 0 / .7) 62%,rgb(0 0 0 / .3) 74%,rgb(0 0 0 / .08) 88%,transparent;
   /* Le tube : une ellipse ajustée à la boîte de la grappe d'affiches (--crew-w, de --tube-at à --crew-end), assez
      grande pour que les coins de la grappe restent dans la lumière, avec une chute douce : aucun bord droit */
   --tube-x:50%;--tube-half:calc(var(--crew-w) / 2);
   --tube-y:calc((var(--tube-at) + var(--crew-end)) / 2);
-  --tube-r:calc(var(--tube-half) * 1.42 + 30px) calc((var(--crew-end) - var(--tube-at)) / 2 * 1.5 + 30px);
+  --tube-r:calc(var(--tube-half) * 1.55 + 30px) calc((var(--crew-end) - var(--tube-at)) / 2 * 1.62 + 30px);
   --tube-fall:#000,#000 52%,rgb(0 0 0 / .86) 62%,rgb(0 0 0 / .6) 73%,rgb(0 0 0 / .32) 84%,rgb(0 0 0 / .1) 93%,transparent;
   /* La lumière rose : une flaque qui monte du dancefloor, son cœur sous l'appel, au bas du mur ; elle faiblit en
      remontant jusqu'à la frise (son haut), plus forte du côté des soirées récentes (à droite). Du vrai noir autour. */
   --pink-x:56%;--pink-y:calc(var(--join-end) - 40px);
   --pink-r:min(calc(48vw / var(--zoom-units, 1)),700px) calc(var(--join-end) - var(--story-top) + 20px);
   --fall:#000,#000 14%,rgb(0 0 0 / .8) 30%,rgb(0 0 0 / .58) 48%,rgb(0 0 0 / .36) 66%,rgb(0 0 0 / .15) 82%,rgb(0 0 0 / .04) 93%,transparent;
+  /* Sur la frise, elle remonte assez pour que toutes les affiches et bandes tapées restent lisibles : une ellipse
+     ajustée à la boîte de leurs papiers (--frieze-l, --frieze-r, --frieze-t, --frieze-b), un peu moins forte que son cœur */
+  --row-x:calc((var(--frieze-l) + var(--frieze-r)) / 2);--row-y:calc((var(--frieze-t) + var(--frieze-b)) / 2);
+  --row-r:calc((var(--frieze-r) - var(--frieze-l)) / 2 * 1.3 + 30px) calc((var(--frieze-b) - var(--frieze-t)) / 2 * 1.35 + 30px);
+  --row-fall:rgb(0 0 0 / .82),rgb(0 0 0 / .82) 50%,rgb(0 0 0 / .62) 74%,rgb(0 0 0 / .3) 88%,rgb(0 0 0 / .08) 96%,transparent;
+  /* Son reflet sur la dernière affiche de la frise (--fresh-x, --fresh-y : son centre) : la plus récente est la mieux
+     éclairée, même loin du cœur de la flaque */
+  --fresh-r:min(calc(22vw / var(--zoom-units, 1)),300px) 250px;
+  --fresh-fall:rgb(0 0 0 / .9),rgb(0 0 0 / .78) 40%,rgb(0 0 0 / .4) 68%,rgb(0 0 0 / .12) 86%,transparent;
   /* Les flaques de lumière (elles creusent l'ombre) */
   --lamp:radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) var(--lamp-y),var(--lamp-fall));
   --spill:radial-gradient(var(--spill-r) at var(--spill-x) var(--spill-y),var(--spill-fall));
   --tube:radial-gradient(var(--tube-r) at var(--tube-x) var(--tube-y),var(--tube-fall));
   --pink:radial-gradient(var(--pink-r) at var(--pink-x) var(--pink-y),var(--fall));
+  --fresh:radial-gradient(var(--fresh-r) at var(--fresh-x) var(--fresh-y),var(--fresh-fall));
+  --row:radial-gradient(var(--row-r) at var(--row-x) var(--row-y),var(--row-fall));
   /* La couleur de chaque lumière sur le béton (en produit : la matière éclairée prend la teinte) */
   --tint:
     radial-gradient(var(--lamp-rx) var(--lamp-ry) at var(--lamp-x) var(--lamp-y),#f7f3ee 30%,transparent 80%),
     radial-gradient(var(--spill-r) at var(--spill-x) var(--spill-y),#efe9e1 40%,transparent 90%),
     radial-gradient(var(--tube-r) at var(--tube-x) var(--tube-y),#675c8f 62%,transparent),
-    radial-gradient(var(--pink-r) at var(--pink-x) var(--pink-y),#c8649f 20%,#8f5a86 60%,transparent);
+    radial-gradient(var(--pink-r) at var(--pink-x) var(--pink-y),#c8649f 20%,#8f5a86 60%,transparent),
+    radial-gradient(var(--row-r) at var(--row-x) var(--row-y),#a8739a 45%,transparent),
+    radial-gradient(var(--fresh-r) at var(--fresh-x) var(--fresh-y),#b9709f 30%,transparent);
   /* Le halo, par-dessus le béton et le papier : léger, pour ne pas ternir les affiches */
   --glow:
     radial-gradient(calc(var(--lamp-rx) * .45) calc(var(--lamp-ry) * .45) at var(--lamp-x) var(--lamp-y),rgb(255 248 238 / .14),transparent 75%),
@@ -122,9 +142,10 @@
     url(../../assets/img/decor/mur/beton.webp) 170px 90px / 1010px 673px,
     url(../../assets/img/decor/mur/beton.webp) 0 0 / 720px 480px,
     url(../../assets/img/decor/mur/beton.webp) 180px 120px / 720px 480px;
-  /* Les quatre teintes (--tint : la flaque et la coulée de la baladeuse, le tube, la lumière rose), puis le gris qui retire toute teinte, l'assombrissement, les
-     traces, le relief, les deux bétons */
-  background-blend-mode:multiply,multiply,multiply,multiply,saturation,multiply,normal,soft-light,lighten,normal;
+  /* Les six teintes (--tint : la flaque et la coulée de la baladeuse, le tube, la lumière rose, sa remontée sur la
+     frise et son reflet sur la dernière affiche), puis le gris qui retire toute teinte, l'assombrissement, les traces,
+     le relief, les deux bétons */
+  background-blend-mode:multiply,multiply,multiply,multiply,multiply,multiply,saturation,multiply,normal,soft-light,lighten,normal;
   opacity:.34;
 }
 /* Le halo des lumières */
@@ -139,9 +160,9 @@
   display:block;
   background:rgb(var(--night) / calc(1 - var(--ambient)));
   /* Les flaques (toutes elliptiques) réunies, puis retirées de l'aplat */
-  -webkit-mask-image:linear-gradient(#000 0 0),var(--lamp),var(--spill),var(--tube),var(--pink);mask-image:linear-gradient(#000 0 0),var(--lamp),var(--spill),var(--tube),var(--pink);
+  -webkit-mask-image:linear-gradient(#000 0 0),var(--lamp),var(--spill),var(--tube),var(--pink),var(--row),var(--fresh);mask-image:linear-gradient(#000 0 0),var(--lamp),var(--spill),var(--tube),var(--pink),var(--row),var(--fresh);
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
-  -webkit-mask-composite:source-out,source-over,source-over,source-over;mask-composite:subtract,add,add,add;
+  -webkit-mask-composite:source-out,source-over,source-over,source-over,source-over,source-over;mask-composite:subtract,add,add,add,add,add;
 }
 /* Le tube néon : un luminaire au-dessus de la grappe d'affiches (réglette, pattes vissées, clips, gaine qui monte
    vers le plafond : association.html) ; seul le tube s'allume */
@@ -301,8 +322,9 @@
 .wall-figures b{font-family:var(--display);font-weight:400;font-size:clamp(1.9rem,calc(3vw / var(--zoom-units, 1)),2.8rem);line-height:.9;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2px 14px rgba(10,7,22,.6)}
 .wall-figures li > span{max-width:16ch;color:rgba(255,255,255,.8);font-size:.66rem;font-weight:700;line-height:1.35;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 6px rgba(10,7,22,.8)}
 
-/* La baladeuse, immobile sous le plafond : la source de lumière du haut du mur (--lamp-x) */
-.wall-lamp{position:absolute;z-index:5;left:var(--lamp-x);top:0;width:0;height:100%;pointer-events:none}
+/* La baladeuse, immobile sous le plafond (--bulb-x) : la source de lumière du haut du mur */
+.wall-hero{--bulb-x:46%}
+.wall-lamp{position:absolute;z-index:5;left:var(--bulb-x);top:0;width:0;height:100%;pointer-events:none}
 .wall-lamp__lamp{position:absolute;left:0;top:-20px;width:clamp(48px,calc(4.6vw / var(--zoom-units, 1)),72px);max-width:none;height:auto;overflow:visible;translate:-50% 0;rotate:1deg;transform-origin:50% 0;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
 /* L'allumage : la nuit couvre le haut du mur puis se retire, l'ampoule éteinte s'efface (deux ratés, puis la pleine
    lumière, environ 1 s). Seules ces deux opacités sont animées, jamais les masques ni les fusions ; sans animation
@@ -659,7 +681,8 @@ body[data-page="association"] .site-footer{margin-top:0}
      sous l'appel final */
   /* La baladeuse pend entre le collage et le logo, qui commencent sous sa cage ; sa flaque les couvre, le reste
      de l'écran garde son noir */
-  .wall{--lamp-x:50%;--lamp-y:190px;--lamp-rx:280px;--lamp-ry:360px;--pink-x:50%;--pink-r:85% calc(var(--join-end) - var(--story-top) + 20px);--spill-r:80% calc((var(--intro-end) - var(--intro-top)) / 2 + 70px)}
+  .wall-hero{--bulb-x:50%}
+  .wall{--pink-x:50%;--pink-r:85% calc(var(--join-end) - var(--story-top) + 20px)}
   .wall-hero{padding-top:calc(78px + var(--safe-top));padding-bottom:28px}
   .wall-hero__inner{
     --sw:min(calc(100vw / var(--zoom-units, 1)),560px);
