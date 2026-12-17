@@ -1565,7 +1565,7 @@ export default {
   "Jour précis (4 décembre 2024)": "Exact day (4 December 2024)",
   "Mois (juin 2023)": "Month (June 2023)",
   "Année (2023)": "Year (2023)",
-  "Étincelles": "Sparks",
+  "Bande de texte": "Text strip",
   "Logo de l'association": "Association logo",
   "Photo de la médiathèque": "Photo from the media library",
   "Notre histoire — Administration TND": "Our story — TND administration",

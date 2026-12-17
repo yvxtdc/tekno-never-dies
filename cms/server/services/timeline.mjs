@@ -11,7 +11,7 @@ import { saveRevision } from "./audit.mjs";
 import { serializeMedia } from "./media.mjs";
 
 export const PRECISIONS = { day: "Jour précis", month: "Mois", year: "Année" };
-export const VISUALS = { decor: "Étincelles", badge: "Logo de l'association", photo: "Photo" };
+export const VISUALS = { decor: "Bande de texte", badge: "Logo de l'association", photo: "Photo" };
 
 const serialize = (db, r) => ({
   id: r.id,

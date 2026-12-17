@@ -12,7 +12,7 @@ import { scheduleChangesDialog, scheduledCounts, changeBadge, visibilityButtons,
 import { locale } from "../lib/i18n.js";
 
 const PRECISIONS = [["day", "Jour précis (4 décembre 2024)"], ["month", "Mois (juin 2023)"], ["year", "Année (2023)"]];
-const VISUALS = [["decor", "Étincelles"], ["badge", "Logo de l'association"], ["photo", "Photo de la médiathèque"]];
+const VISUALS = [["decor", "Bande de texte"], ["badge", "Logo de l'association"], ["photo", "Photo de la médiathèque"]];
 const FORMATS = { day: { day: "numeric", month: "long", year: "numeric" }, month: { month: "long", year: "numeric" }, year: { year: "numeric" } };
 /** Date telle qu'affichée sur le site. */
 const dateLabel = (it) => new Intl.DateTimeFormat(locale, { ...FORMATS[it.datePrecision] || FORMATS.day, timeZone: "UTC" }).format(new Date(`${it.date}T12:00:00Z`));
