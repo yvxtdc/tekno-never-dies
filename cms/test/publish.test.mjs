@@ -107,6 +107,45 @@ describe("mise en ligne (mode commit, dépôt Git temporaire)", { timeout: 300e3
     assert.equal((await editor.post("/api/publications", {})).data.status, "success");
   });
 
+  test("photocopie impossible (photo illisible) : mise en ligne réussie, photo d'origine, avertissement", async () => {
+    // Photo d'un membre remplacée par un fichier illisible : tools/photocopies.mjs ne peut pas la traiter, retire
+    // l'ancienne photocopie (elle montrerait l'ancienne photo) ; l'affiche retombe sur l'original (team.js).
+    const photo = "assets/img/equipe/yannis.webp";
+    const copy = "assets/img/photocopies/equipe/yannis.webp";
+    assert.ok(fs.existsSync(path.join(siteDir, copy)));
+    fs.writeFileSync(path.join(siteDir, photo), "pas une image");
+    git(siteDir, "commit", "-qam", "photo abîmée");
+    const res = await editor.post("/api/publications", {});
+    assert.equal(res.data.status, "success", res.data.log);
+    assert.match(res.data.log, /yannis\.webp : photocopie impossible/);
+    assert.match(res.data.log, /Photocopies : avertissement \(non bloquant/);
+    assert.ok(res.data.validation.warnings.some((w) => w.includes(copy) && /filtre en direct/.test(w)), "signalée par validate en avertissement");
+    assert.equal(res.data.validation.errors.length, 0);
+    assert.equal(fs.existsSync(path.join(siteDir, copy)), false, "pas d'ancienne photocopie");
+    assert.ok(git(siteDir, "show", "--name-only", "--format=", "HEAD").split("\n").includes(copy), "retrait commité");
+    const manifest = JSON.parse(fs.readFileSync(path.join(siteDir, "assets/img/photocopies/sources.json"), "utf8"));
+    assert.equal(copy in manifest.sources, false);
+    // Photo réparée : la mise en ligne suivante refait la photocopie
+    git(siteDir, "checkout", "HEAD~2", "--", photo);
+    git(siteDir, "commit", "-qm", "photo réparée");
+    const again = await editor.post("/api/publications", {});
+    assert.equal(again.data.status, "success", again.data.log);
+    assert.doesNotMatch(again.data.log, /Photocopies : avertissement/);
+    assert.equal(fs.existsSync(path.join(siteDir, copy)), true);
+    assert.equal(git(siteDir, "status", "--porcelain"), "");
+  });
+
+  test("outil des photocopies en échec : la mise en ligne continue avec un avertissement", async () => {
+    const tool = "tools/photocopies.mjs";
+    fs.writeFileSync(path.join(siteDir, tool), "process.exit(1);\n");
+    git(siteDir, "commit", "-qam", "outil cassé");
+    const res = await editor.post("/api/publications", {});
+    assert.equal(res.data.status, "success", res.data.log);
+    assert.match(res.data.log, /Photocopies : avertissement \(non bloquant, code 1\)/);
+    assert.ok(res.data.validation.warnings.some((w) => /photocopies\.mjs --check : échec \(code 1\)/.test(w)));
+    git(siteDir, "revert", "--no-edit", "HEAD");
+  });
+
   test("validation du site en échec : fichiers restaurés, rien n'est commité", async () => {
     // Image du dépôt supprimée alors qu'une soirée l'utilise : validate signale « fichier absent ».
     git(siteDir, "rm", "-q", "assets/img/events/soiree2.webp");

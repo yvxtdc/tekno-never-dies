@@ -14,6 +14,11 @@
 // chaque source et la version du traitement : une photo remplacée dans le CMS ou un traitement modifié (VERSION)
 // refait la photocopie. Un membre sans photocopie (pas encore générée) garde le filtre en direct (team.js).
 // Il faut sharp (npm install).
+//
+// Jamais bloquant : un membre dont la photocopie ne peut pas être faite (photo introuvable ou illisible, sharp absent,
+// dossier en lecture seule…) n'a pas de photocopie (l'ancienne, périmée, est retirée), ce qui laisse sur sa page la
+// photo d'origine avec le filtre en direct ; l'outil continue avec les autres, l'écrit sur la sortie d'erreur et se
+// termine avec le code 2. La mise en ligne du CMS en fait un avertissement, validate un « à compléter ».
 import fs from "node:fs";
 import crypto from "node:crypto";
 import path from "node:path";
@@ -55,12 +60,20 @@ const readManifest = () => {
   }
 };
 
+// Membres sans photocopie : leur affiche garde la photo d'origine avec le filtre en direct (team.js)
+const failed = [];
+const fail = (who, why) => {
+  failed.push(who);
+  console.error(`! ${who} : ${why} ; l'affiche garde la photo d'origine avec le filtre en direct.`);
+};
+
 const wanted = new Map();
 for (const member of TEAM) {
   const out = photocopyPath(member.photo);
   if (!out) continue;
   if (!fs.existsSync(path.join(ROOT, member.photo))) {
-    console.warn(`! ${member.name} : photo introuvable (${member.photo}), pas de photocopie.`);
+    // Sa photocopie éventuelle devient orpheline : retirée plus bas (pas d'ancienne photo sur l'affiche)
+    if (!check) fail(member.name, `photo introuvable (${member.photo}), pas de photocopie`);
     continue;
   }
   wanted.set(member.photo, out);
@@ -89,36 +102,81 @@ if (check) {
   process.exit(0);
 }
 
-let sharp;
+let sharp = null;
 try {
   sharp = (await import("sharp")).default;
 } catch {
-  console.error("sharp absent (lance npm install) : photocopies non créées.");
-  process.exit(1);
+  console.error("! sharp absent (lance npm install) : aucune photocopie ne peut être faite.");
 }
 
-const sources = {};
-for (const [src, out] of wanted) sources[out] = manifest.sources[out];
-for (const [src, out] of stale) {
-  const { data, info } = await sharp(path.join(ROOT, src)).rotate().resize({ width: WIDTH, withoutEnlargement: true })
-    .removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
-  const pixels = Buffer.alloc(info.width * info.height * 3);
-  for (let i = 0, o = 0; i < data.length; i += info.channels, o += 3) {
-    // Gris (luminance sRGB, comme feColorMatrix saturate 0), photocopie, puis l'encre en produit sur le papier
-    const grey = Math.round(.2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2]);
-    const ink = LUT[Math.min(255, grey)];
-    for (let c = 0; c < 3; c++) pixels[o + c] = Math.round(ink * PAPER[c]);
+const outDirError = (() => {
+  try {
+    fs.mkdirSync(path.join(ROOT, OUT_DIR), { recursive: true });
+    return null;
+  } catch (error) {
+    return error;
   }
-  fs.mkdirSync(path.dirname(path.join(ROOT, out)), { recursive: true });
-  await sharp(pixels, { raw: { width: info.width, height: info.height, channels: 3 } }).webp({ quality: 78 }).toFile(path.join(ROOT, out));
-  sources[out] = sha1(path.join(ROOT, src));
-  console.log(`+ ${out}`);
+})();
+
+const sources = {};
+for (const [, out] of wanted) if (manifest.sources[out]) sources[out] = manifest.sources[out];
+let created = 0;
+for (const [src, out] of stale) {
+  const target = path.join(ROOT, out);
+  const tmp = `${target}.tmp`;
+  try {
+    if (!sharp) throw new Error("sharp absent");
+    if (outDirError) throw outDirError;
+    const { data, info } = await sharp(path.join(ROOT, src)).rotate().resize({ width: WIDTH, withoutEnlargement: true })
+      .removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+    const pixels = Buffer.alloc(info.width * info.height * 3);
+    for (let i = 0, o = 0; i < data.length; i += info.channels, o += 3) {
+      // Gris (luminance sRGB, comme feColorMatrix saturate 0), photocopie, puis l'encre en produit sur le papier
+      const grey = Math.round(.2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2]);
+      const ink = LUT[Math.min(255, grey)];
+      for (let c = 0; c < 3; c++) pixels[o + c] = Math.round(ink * PAPER[c]);
+    }
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    // Fichier temporaire puis renommage : jamais de photocopie à moitié écrite
+    await sharp(pixels, { raw: { width: info.width, height: info.height, channels: 3 } }).webp({ quality: 78 }).toFile(tmp);
+    fs.renameSync(tmp, target);
+    sources[out] = sha1(path.join(ROOT, src));
+    created++;
+    console.log(`+ ${out}`);
+  } catch (error) {
+    // Pas d'ancienne photocopie (elle montrerait l'ancienne photo) : la page retombe sur l'original
+    delete sources[out];
+    let removed = true;
+    for (const file of [tmp, target]) {
+      try {
+        fs.rmSync(file, { force: true });
+      } catch {
+        removed = false;
+      }
+    }
+    fail(src, `photocopie impossible (${String(error?.message || error).split("\n")[0]})${removed ? "" : `, et ${out} n'a pas pu être retirée`}`);
+  }
 }
+let removedOrphans = 0;
 for (const file of orphans) {
-  fs.rmSync(path.join(ROOT, file));
-  console.log(`- ${file}`);
+  try {
+    fs.rmSync(path.join(ROOT, file));
+    removedOrphans++;
+    console.log(`- ${file}`);
+  } catch (error) {
+    // Une orpheline n'est affichée nulle part : seulement signalée
+    console.error(`! ${file} : photocopie orpheline impossible à retirer (${error.message}).`);
+  }
 }
-fs.mkdirSync(path.join(ROOT, OUT_DIR), { recursive: true });
-const next = `${JSON.stringify({ version: VERSION, sources: Object.fromEntries(Object.entries(sources).sort()) }, null, 2)}\n`;
-if (next !== (fs.existsSync(path.join(ROOT, MANIFEST)) ? fs.readFileSync(path.join(ROOT, MANIFEST), "utf8") : "")) fs.writeFileSync(path.join(ROOT, MANIFEST), next);
-console.log(`Photocopies de l'équipe : ${stale.length} créée(s), ${orphans.length} supprimée(s), ${wanted.size} au total.`);
+try {
+  const next = `${JSON.stringify({ version: VERSION, sources: Object.fromEntries(Object.entries(sources).sort()) }, null, 2)}\n`;
+  if (next !== (fs.existsSync(path.join(ROOT, MANIFEST)) ? fs.readFileSync(path.join(ROOT, MANIFEST), "utf8") : "")) fs.writeFileSync(path.join(ROOT, MANIFEST), next);
+} catch (error) {
+  // Sans sources.json à jour, les photocopies seront refaites la prochaine fois (et --check le signale)
+  fail(MANIFEST, `impossible à écrire (${error.message})`);
+}
+console.log(`Photocopies de l'équipe : ${created} créée(s), ${removedOrphans} supprimée(s), ${Object.keys(sources).length} au total.`);
+if (failed.length) {
+  console.error(`! Photocopies : ${failed.length} problème(s), non bloquant(s).`);
+  process.exit(2);
+}

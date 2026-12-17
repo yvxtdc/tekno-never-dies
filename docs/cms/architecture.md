@@ -151,6 +151,10 @@ chaque soirée, datés : statistiques)   — voir supervision.md, statistiques.m
   refaite). Chemins gérés (`MANAGED_PATHS`). Sur le site : affiches de la page L'association
   (`js/components/team.js`, `photocopyPath`) ; la fiche du membre garde la photo d'origine. Une photo sans
   photocopie (aperçu du CMS avant mise en ligne) passe par le filtre en direct.
+  Jamais bloquantes : une photocopie impossible (photo introuvable ou illisible, `sharp` absent, dossier en
+  lecture seule) est retirée plutôt que laissée périmée, l'outil continue avec les autres membres et se termine
+  avec le code 2 ; la mise en ligne l'écrit en avertissement dans le journal et `validate` la classe en
+  « à compléter » (non bloquant, sauf `--strict`).
 - **Infos de l'association** (`site_info`, une ligne, migration 008) : e-mail, téléphone, Instagram, siège,
   responsable de publication, hébergeur ; modifiables par les administrateurs seulement (`settings.manage`).
   Exportées dans `js/data/association.js`, lu par `js/data/site.js`. Dans les pages, chaque valeur est un

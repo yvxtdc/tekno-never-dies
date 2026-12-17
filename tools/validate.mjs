@@ -103,8 +103,14 @@ const albumPages = spawnSync(process.execPath, [path.join(root, "tools", "album-
 if (albumPages.status !== 0) errors.push(...albumPages.stderr.trim().split("\n").filter(Boolean));
 
 /* ---------- 2 ter ter. photocopies des affiches de l'équipe à jour ---------- */
+// Avertissement, pas erreur : sans photocopie, l'affiche garde la photo d'origine avec le filtre en direct
+// (js/components/team.js), et la mise en ligne ne doit jamais échouer à cause d'elles.
 const photocopies = spawnSync(process.execPath, [path.join(root, "tools", "photocopies.mjs"), "--check"], { encoding: "utf8" });
-if (photocopies.status !== 0) errors.push(...photocopies.stderr.trim().split("\n").filter(Boolean));
+if (photocopies.status !== 0) {
+  const lines = (photocopies.stderr || "").trim().split("\n").filter(Boolean);
+  if (!lines.length) lines.push(`tools/photocopies.mjs --check : échec (code ${photocopies.status})`);
+  todo.push(...lines.map((line) => `${line} ; en attendant, photo d'origine avec le filtre en direct`));
+}
 
 /* ---------- 2 quater. pages de/ et en/, sitemap à jour ---------- */
 const langPages = spawnSync(process.execPath, [path.join(root, "tools", "langues.mjs"), "--check"], { encoding: "utf8" });

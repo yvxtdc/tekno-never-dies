@@ -470,8 +470,14 @@ export class Publisher {
           const result = await run(process.execPath, [tool], { cwd: config.siteDir, timeout: 600e3 });
           if (result.out) step(result.out.split("\n").slice(-15).join("\n"));
           // Plans : un échec (OpenStreetMap injoignable) n'empêche pas la mise en ligne (voir dropMissingMaps).
-          if (result.code !== 0 && tool !== "tools/maps.mjs") throw new Error(`${label} : échec (code ${result.code}).`);
-          if (result.code !== 0) step("Plans : génération impossible pour l'instant (réseau ?).");
+          // Photocopies : non plus ; un membre sans photocopie garde sa photo d'origine avec le filtre en direct
+          // (tools/photocopies.mjs retire la photocopie périmée, validate le signale en avertissement).
+          const optional = tool === "tools/maps.mjs" || tool === "tools/photocopies.mjs";
+          if (result.code !== 0 && !optional) throw new Error(`${label} : échec (code ${result.code}).`);
+          if (result.code !== 0 && tool === "tools/maps.mjs") step("Plans : génération impossible pour l'instant (réseau ?).");
+          if (result.code !== 0 && tool === "tools/photocopies.mjs") {
+            step(`Photocopies : avertissement (non bloquant, code ${result.code}) : les membres concernés gardent leur photo d'origine avec le filtre en direct.`);
+          }
         }
 
         let commitSha = null;

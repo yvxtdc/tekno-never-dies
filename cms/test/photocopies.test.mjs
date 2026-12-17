@@ -1,6 +1,7 @@
 // Photocopies des affiches de l'équipe (tools/photocopies.mjs), lancées par la mise en ligne et contrôlées par
 // validate : une photo remplacée refait sa photocopie, une photocopie orpheline est signalée puis retirée, et une
-// photocopie à jour n'est pas réécrite. Sur une copie du site (dossier temporaire).
+// photocopie à jour n'est pas réécrite ; une photo illisible ou introuvable n'arrête pas l'outil (code 2) et sa
+// photocopie est retirée (photo d'origine avec le filtre en direct). Sur une copie du site (dossier temporaire).
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -66,5 +67,45 @@ describe("photocopies de l'équipe", { timeout: 120e3 }, () => {
     assert.equal(res.status, 0);
     assert.match(res.stdout, /0 créée\(s\), 0 supprimée\(s\)/);
     assert.equal(fs.statSync(path.join(dir, copy)).mtimeMs, stat);
+  });
+
+  it("une photo illisible : les autres sont faites, la sienne est retirée (photo d'origine), code 2", async () => {
+    const { TEAM } = await import(path.join(dir, "js/data/equipe.js"));
+    const { photocopyPath } = await import(path.join(dir, "js/pages/helpers.js"));
+    const other = photocopyPath(TEAM.map((m) => m.photo).find((p) => photocopyPath(p) && p !== photo));
+    const otherBytes = fs.readFileSync(path.join(dir, other));
+    const original = fs.readFileSync(path.join(dir, photo));
+    fs.writeFileSync(path.join(dir, photo), "pas une image");
+    // Version du traitement changée : toutes sont à refaire, une seule échoue
+    const manifestFile = path.join(dir, "assets/img/photocopies/sources.json");
+    fs.writeFileSync(manifestFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(manifestFile, "utf8")), version: 0 }));
+    const res = tool(dir);
+    assert.equal(res.status, 2, res.stderr);
+    assert.match(res.stderr, /photocopie impossible.*filtre en direct/);
+    assert.equal(fs.existsSync(path.join(dir, copy)), false, "pas d'ancienne photocopie");
+    assert.equal(fs.existsSync(`${path.join(dir, copy)}.tmp`), false);
+    assert.ok(fs.existsSync(path.join(dir, other)), "les autres membres ont leur photocopie");
+    assert.notEqual(fs.statSync(path.join(dir, other)).size, 0);
+    assert.ok(otherBytes.length > 0);
+    const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+    assert.equal(manifest.version, 1);
+    assert.equal(copy in manifest.sources, false);
+    assert.ok(other in manifest.sources);
+    assert.equal(tool(dir, "--check").status, 1, "--check la signale (validate : avertissement)");
+    // Photo réparée : refaite, tout redevient à jour
+    fs.writeFileSync(path.join(dir, photo), original);
+    assert.equal(tool(dir).status, 0);
+    assert.equal(tool(dir, "--check").status, 0);
+  });
+
+  it("une photo introuvable : sa photocopie est retirée, code 2", () => {
+    const original = fs.readFileSync(path.join(dir, photo));
+    fs.rmSync(path.join(dir, photo));
+    const res = tool(dir);
+    assert.equal(res.status, 2);
+    assert.match(res.stderr, /photo introuvable/);
+    assert.equal(fs.existsSync(path.join(dir, copy)), false);
+    fs.writeFileSync(path.join(dir, photo), original);
+    assert.equal(tool(dir).status, 0);
   });
 });

@@ -95,7 +95,9 @@ enregistrées demande confirmation.
    `galerie-<album>.html` et leurs images d'aperçu), `photocopies` (photocopies des photos de l'équipe pour
    les affiches de la page L'association, `assets/img/photocopies/`), `generate-calendar`
    (agenda), `maps` (plans des nouveaux lieux, si `CMS_RUN_MAPS=1`), `langues` (pages `de/`, `en/`,
-   sitemap), puis `validate`.
+   sitemap), puis `validate`. `maps` et `photocopies` ne bloquent jamais la mise en ligne : en cas d'échec,
+   le journal porte un avertissement (un membre sans photocopie garde sa photo d'origine avec le filtre en
+   direct, et `validate` le signale parmi les avertissements).
 3. Selon `CMS_PUBLISH_MODE` : rien de plus (`files`), commit des seuls fichiers gérés (`commit`), ou
    commit puis push vers GitHub, qui déploie le site (`push`).
 

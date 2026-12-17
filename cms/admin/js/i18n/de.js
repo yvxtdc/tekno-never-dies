@@ -2531,6 +2531,7 @@ export default {
   "Validation OK : {1} fichiers, {2} pages.": "Prüfung OK: {1} Dateien, {2} Seiten.",
   "{1} : échec (code {2}).": "{1}: fehlgeschlagen (Code {2}).",
   "Plans : génération impossible pour l'instant (réseau ?).": "Pläne: Erzeugung derzeit unmöglich (Netzwerk?).",
+  "Photocopies : avertissement (non bloquant, code {1}) : les membres concernés gardent leur photo d'origine avec le filtre en direct.": "Fotokopien: Warnung (nicht blockierend, Code {1}): Die betroffenen Mitglieder behalten ihr Originalfoto mit dem Live-Filter.",
   "Site mis à jour (fichiers écrits).": "Website aktualisiert (Dateien geschrieben).",
   "contenu: mise en ligne depuis le CMS": null,
   "programmée": "geplant",

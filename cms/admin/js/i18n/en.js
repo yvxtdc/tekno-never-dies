@@ -2531,6 +2531,7 @@ export default {
   "Validation OK : {1} fichiers, {2} pages.": "Validation OK: {1} files, {2} pages.",
   "{1} : échec (code {2}).": "{1}: failed (code {2}).",
   "Plans : génération impossible pour l'instant (réseau ?).": "Maps: generation impossible for now (network?).",
+  "Photocopies : avertissement (non bloquant, code {1}) : les membres concernés gardent leur photo d'origine avec le filtre en direct.": "Photocopies: warning (non-blocking, code {1}): the members concerned keep their original photo with the live filter.",
   "Site mis à jour (fichiers écrits).": "Website updated (files written).",
   "contenu: mise en ligne depuis le CMS": null,
   "programmée": "scheduled",
