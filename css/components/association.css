@@ -34,10 +34,16 @@
   font-family:"Big Shoulders Stencil";font-style:normal;font-weight:800;font-display:swap;
   src:url(../../assets/fonts/big-shoulders-stencil-display-latin-800-normal.woff2) format("woff2");
 }
-/* Le marqueur de l'appel final (.wall-join) : Permanent Marker, licence Apache 2.0 (assets/fonts/) */
+/* Le marqueur de l'appel final (.wall-join) : Permanent Marker, licence Apache 2.0 (assets/fonts/). Elle n'a que des
+   capitales : elle rend ß en « SS » (et œ en « OE ») ; à revoir si une traduction de l'appel en contient un. */
 @font-face{
   font-family:"Permanent Marker";font-style:normal;font-weight:400;font-display:swap;
   src:url(../../assets/fonts/permanent-marker-latin-400-normal.woff2) format("woff2");
+}
+/* La machine à écrire des bandes de la frise (.wall-step__type) : Courier Prime, licence OFL (assets/fonts/) */
+@font-face{
+  font-family:"Courier Prime";font-style:normal;font-weight:400;font-display:swap;
+  src:url(../../assets/fonts/courier-prime-latin-400-normal.woff2) format("woff2");
 }
 
 .wall{
@@ -152,7 +158,7 @@
   text-shadow:0 2px 18px rgba(10,7,22,.55);
 }
 .wall h2 span{color:var(--spray)}
-.wall-kicker{margin:0 0 14px;color:#c9b6ff;font-size:.74rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 8px rgba(10,7,22,.7)}
+.wall-kicker{margin:0 0 14px;color:#ddd2ff;font-size:.74rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 8px rgba(10,7,22,.7)}
 /* Les textes passent devant les traits ; les dessins de la même zone restent derrière */
 .wall-head > :not(.wall-paint),
 .wall-intro__text,
@@ -272,9 +278,10 @@
 /* Le flyer frais : couleurs et contraste de l'impression, la texture du papier en produit (elle n'éclaircit pas) */
 .wall-shot--flyer .poster__sheet > img{filter:saturate(1.12) contrast(1.06)}
 .wall-shot--flyer .poster__sheet::before{mix-blend-mode:multiply;opacity:.6}
-/* La photo, tirée avec une marge claire où la mention du photographe est imprimée, en très petit : en haut, du côté
-   de la baladeuse, là où le papier reçoit le plus de lumière (contraste AA) */
-.wall-shot--photo .poster__sheet{aspect-ratio:auto;padding:max(18px,10cqw) 3.5cqw 3.5cqw;background:#e8e4dc}
+/* La photo, tirée avec une seule marge claire, en haut, où la mention du photographe est imprimée en très petit :
+   du côté de la baladeuse, là où le papier reçoit le plus de lumière (contraste AA). L'image va jusqu'aux autres
+   bords. */
+.wall-shot--photo .poster__sheet{aspect-ratio:auto;padding:max(18px,10cqw) 0 0;background:#e8e4dc}
 .wall-shot--photo .poster__sheet > img{height:auto;aspect-ratio:3 / 2}
 .poster__mention{position:absolute;z-index:3;left:4%;right:4%;top:0;display:flex;align-items:center;justify-content:flex-start;height:max(18px,10cqw);color:#1f1c26;font-size:.5rem;font-weight:700;letter-spacing:.04em;line-height:1;white-space:nowrap}
 
@@ -350,8 +357,10 @@
      que les affiches : la dernière déborde de sa colonne, compensée à droite. */
   width:fit-content;margin:calc(var(--sf) * -.5) auto 0;padding:0 calc(var(--w) - var(--col)) 0 0;list-style:none;
 }
-/* Le tag du crew à la bombe, en bas à droite de la grappe (les dernières affiches le recouvrent) */
-.wall-crewtag{position:absolute;right:-2%;bottom:clamp(30px,calc(4vw / var(--zoom-units, 1)),60px);width:clamp(260px,calc(26vw / var(--zoom-units, 1)),380px);aspect-ratio:900 / 440;pointer-events:none;rotate:-5deg}
+/* Le tag du crew à la bombe, en bas à droite de la grappe (les dernières affiches le recouvrent), calé sur le bord
+   droit de la grappe (sa largeur : --cols colonnes, plus le débord de la dernière affiche), donc dans la lumière du
+   tube, jamais coupé par l'ombre */
+.wall-crewtag{position:absolute;right:max(0px,calc((100% - var(--col) * var(--cols) - var(--w) + var(--col)) / 2 - var(--w) * .25));bottom:clamp(30px,calc(4vw / var(--zoom-units, 1)),60px);width:clamp(260px,calc(26vw / var(--zoom-units, 1)),380px);aspect-ratio:900 / 440;pointer-events:none;rotate:-5deg}
 .wall-paint--tag{left:0;top:0;width:100%}
 .wall-poster{position:relative;width:var(--w);margin:var(--dy,0px) 0 0 var(--dx,0px)}
 .wall-poster__btn,
@@ -422,8 +431,9 @@
    Dans le haut de la lumière rose. Chaque affiche, plus large que sa colonne, est collée par-dessus la précédente
    (elle en recouvre une bonne part et y porte son ombre), à sa hauteur (--sy) : le temps se lit en couches, de la
    plus ancienne, délavée (--age, posé par le script), à la plus récente, fraîche. Les années sont peintes au pochoir
-   sur le papier, comme le nom du crew. Les textes restent dans leur colonne, dans l'ordre des dates.
-   --n : nombre d'étapes (le script) ; --per : étapes par rangée. */
+   sur le papier, comme le nom du crew. Les étapes sans affiche sont des bandes de papier tapées à la machine. Les
+   textes restent dans leur colonne, dans l'ordre des dates. Jusqu'à la tablette : une seule colonne de papiers
+   qui se recouvrent, les textes à côté (« Tablette »). --n : nombre d'étapes (le script) ; --per : étapes par rangée. */
 .wall-history{padding-bottom:clamp(20px,calc(2vw / var(--zoom-units, 1)),40px)}
 .wall-history .wall-head{margin-bottom:clamp(28px,calc(3vw / var(--zoom-units, 1)),44px)}
 .wall-story{
@@ -448,16 +458,45 @@
 .wall-step__art .poster,
 .wall-step__art .wall-step__blank{width:100%}
 /* L'âge : la plus ancienne délavée et jaunie, la plus récente aux couleurs de l'impression */
-.wall-step__art .poster__sheet > img,
-.wall-step__sticker{filter:saturate(calc(1 - var(--age,0) * .55)) brightness(calc(1 - var(--age,0) * .2)) sepia(calc(var(--age,0) * .3)) contrast(calc(1.1 - var(--age,0) * .14))}
+.wall-step__art .poster__sheet > img{filter:saturate(calc(1 - var(--age,0) * .55)) brightness(calc(1 - var(--age,0) * .2)) sepia(calc(var(--age,0) * .3)) contrast(calc(1.1 - var(--age,0) * .14))}
 /* La matière (usure, plis, ternissure) s'accumule avec l'âge : l'affiche du dernier collage est presque neuve */
 .wall-step__art .poster__sheet::before{opacity:calc(.3 + var(--age,0) * .7)}
 .wall-step__art .poster__sheet::after{opacity:calc(.45 + var(--age,0) * .55)}
 .wall-step__art .poster__sheet{aspect-ratio:4 / 5}
 .wall-step:nth-child(3n) .poster{--wear:180px 60px}
 .wall-step:nth-child(3n+1) .poster{--wear:350px 400px}
-.wall-step__sticker{display:block;width:72%;height:auto;margin:0 0 10% 8%;outline:3px solid rgb(242 239 248 / calc(1 - var(--age,0) * .4));outline-offset:-1px}
-.wall-step--badge .wall-step__sticker{border-radius:50%;background:var(--violet)}
+/* Les étapes sans affiche : une bande de papier tapée à la machine (la date, puis le titre), jaunie par l'âge, collée
+   de travers. « decor » : une languette étroite, déchirée aux deux bouts ; « badge » : un feuillet plus haut, coupé
+   aux ciseaux, tamponné du logo de l'association à l'encre violette. */
+.wall-step__strip{
+  --aged:calc(var(--age,0) * 100%);
+  position:relative;display:block;width:92%;margin:0 0 16% 2%;padding:14px 16px 15px;
+  background:
+    var(--paper) var(--wear,0 0) / 512px 512px,
+    linear-gradient(178deg,rgb(255 255 255 / .18),transparent 45%,rgb(90 70 30 / .1)),
+    color-mix(in srgb,#cfc2a1 var(--aged),#ebe6da);
+  background-blend-mode:overlay,normal,normal;
+  color:#24201c;
+  clip-path:polygon(0 8%,3% 0,9% 6%,16% 1%,24% 4%,100% 0,98.6% 30%,100% 62%,98.4% 100%,72% 98%,46% 100%,22% 97%,0 100%,1.6% 55%);
+  filter:drop-shadow(-3px 3px 4px rgb(0 0 0 / .45));
+}
+.wall-step--decor .wall-step__strip{rotate:-3.5deg}
+.wall-step--badge .wall-step__strip{
+  width:84%;margin-left:6%;padding:16px 18px 34px;rotate:2deg;
+  clip-path:polygon(0 0,100% 1.5%,99.2% 100%,.8% 98.5%);
+}
+/* Grand écran : la bande et le feuillet sont collés en haut de leur place, l'année au pochoir peinte sur leur bord ;
+   le feuillet a la hauteur d'une demi-feuille */
+@media (min-width:1024px){
+  .wall-step--decor .wall-step__art,
+  .wall-step--badge .wall-step__art{align-items:flex-start;padding-top:1.9rem}
+  .wall-step--badge .wall-step__strip{aspect-ratio:1 / 1.08}
+}
+.wall-step__type{display:block;font-family:"Courier Prime","Courier New",Courier,monospace;font-size:.9rem;line-height:1.35;letter-spacing:.02em;text-transform:uppercase;overflow-wrap:break-word;text-shadow:0 0 .6px rgb(36 32 28 / .55)}
+.wall-step__type > span{display:block;margin-bottom:.35em;font-size:.72rem;letter-spacing:.08em;opacity:.78}
+/* Le tampon : le logo de l'association à l'encre violette, mal encré (tampon.webp, tiré du badge), en produit sur
+   le papier */
+.wall-step__stamp{position:absolute;right:4%;bottom:4%;width:36%;aspect-ratio:1;rotate:-12deg;background:url(../../assets/img/decor/mur/tampon.webp) center / contain no-repeat;opacity:.9;mix-blend-mode:multiply}
 .wall-step__blank{display:grid;place-items:center;width:82%;aspect-ratio:4 / 5;padding:12px;background:linear-gradient(135deg,#4226b6,#b6269a);font-family:var(--display);font-size:1.05rem;line-height:1.05;text-transform:uppercase;text-align:center;color:#fff}
 .wall-step__next{position:absolute;right:2%;top:8%;z-index:4;padding:.25em .5em;border:2px solid var(--spray);background:rgba(14,9,35,.78);color:var(--spray);font-family:var(--display);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;rotate:-6deg}
 /* La prochaine soirée, entourée au marqueur */
@@ -499,11 +538,12 @@
 .wall-join__patch{position:relative;display:grid;justify-items:center;gap:clamp(14px,calc(1.6vw / var(--zoom-units, 1)),22px);padding:clamp(28px,calc(3vw / var(--zoom-units, 1)),42px) clamp(26px,calc(3.6vw / var(--zoom-units, 1)),56px) clamp(24px,calc(2.6vw / var(--zoom-units, 1)),36px)}
 .wall-join__patch::before{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-  /* Peinture blanche mate sous la lumière rose : les passes du rouleau à peine visibles */
+  /* Une sous-couche fraîche, blanc cassé tirant sur le gris, mate : les passes du rouleau à peine visibles, un
+     peu plus chargée d'un côté. La lumière rose la touche par-dessus (le halo), sa couleur n'est pas dans la peinture. */
   background:
-    repeating-linear-gradient(90deg,rgb(0 0 0 / .022) 0 2px,transparent 2px 34px,rgb(255 255 255 / .035) 34px 36px,transparent 36px 61px),
-    linear-gradient(176deg,rgb(255 255 255 / .05),transparent 40%,rgb(60 10 50 / .06)),
-    #e3d5df;
+    repeating-linear-gradient(90deg,rgb(0 0 0 / .025) 0 2px,transparent 2px 34px,rgb(255 255 255 / .04) 34px 36px,transparent 36px 61px),
+    linear-gradient(176deg,rgb(255 255 255 / .06),transparent 40%,rgb(0 0 0 / .05)),
+    #d8d6d1;
   /* Les bords du rouleau : nets, avec ses reprises et ses manques */
   clip-path:polygon(.8% 3.2%,7% 1.6%,7.6% 0,19% .8%,33% 0,34% 1.4%,52% .6%,68% 1.8%,69% .2%,86% .9%,99.2% 2.4%,98.6% 18%,100% 21%,99.4% 47%,98.8% 49%,99.6% 78%,98.9% 97.6%,88% 99.2%,87% 100%,63% 98.8%,41% 99.6%,40% 98.2%,21% 99.5%,4% 98.6%,.3% 99.8%,1.1% 74%,0 71%,.9% 40%,.2% 22%);
   rotate:-1deg;
@@ -512,7 +552,8 @@
 .wall-join__title{
   display:block;font-family:var(--tag);font-weight:400;font-size:clamp(2.1rem,calc(6.2vw / var(--zoom-units, 1)),4rem);line-height:1.02;text-wrap:balance;max-width:13ch;
   color:var(--ink);rotate:-2.5deg;
-  text-shadow:0 0 1.5px rgb(26 16 36 / .35),0 0 4px rgb(26 16 36 / .12);
+  /* Le brouillard de bombe : autour du trait seulement (le cœur des lettres reste net), visible sur la sous-couche */
+  text-shadow:0 0 1px rgb(26 16 36 / .45),0 0 5px rgb(26 16 36 / .22),0 0 12px rgb(26 16 36 / .14),1px 2px 18px rgb(26 16 36 / .08);
 }
 /* Les coulures partent du point final (la bombe a insisté) : une longue, une courte, sous la pointe du point */
 .wall-join__title span{position:relative;color:#8f1f6e}
@@ -577,19 +618,35 @@ body[data-page="association"] .site-footer{margin-top:0}
 /* ---------- Tablette ---------- */
 @media (max-width:1023px){
   .wall-hero__inner{--lw:clamp(240px,calc(32vw / var(--zoom-units, 1)),320px);min-height:clamp(560px,calc(72vw / var(--zoom-units, 1)),680px)}
-  .wall{--lamp-ry:440px}
-  .wall-hero__inner{--ch:52cqw}
-  .wall-shot--old1{left:-3%;width:18%}
-  .wall-shot--old2{left:6%;top:47%;width:17%}
-  .wall-shot--duo{left:4%;top:15%;width:32%}
-  .wall-shot--photo{left:17%;top:52%;width:24%}
-  .wall-shot--flyer{left:24.5%;top:2%;width:18%}
+  /* Le collage, plus grand, occupe toute la moitié gauche (la flaque de la baladeuse suit sa boîte) */
+  .wall-hero__inner{--ch:64cqw}
+  .wall-shot--old1{left:-3%;top:4%;width:21%}
+  .wall-shot--old2{left:4%;top:50%;width:20%}
+  .wall-shot--duo{left:2%;top:17%;width:38%}
+  .wall-shot--photo{left:15%;top:53%;width:29%}
+  .wall-shot--flyer{left:24%;top:1%;width:21%}
   .wall-team{--w:clamp(150px,calc(21vw / var(--zoom-units, 1)),190px);--cols:4}
-  .wall-story{--per:min(var(--n,6),3)}
   /* Le pan de l'appel occupe plus de largeur : la lumière rose s'élargit d'autant pour éclairer ses bords */
   .wall{--pink-r:calc(64vw / var(--zoom-units, 1)) calc(var(--join-end) - var(--story-top) + 20px)}
   /* La présentation sur une colonne : la banderole, puis le texte juste dessous */
   .wall-intro{grid-template-columns:minmax(0,1fr);gap:0}
+  /* La frise : une seule colonne de flyers qui se recouvrent (chacun remonte sur le bas du précédent, --aw : leur
+     largeur), les textes à côté ; aucun passage à la ligne ne coupe les strates */
+  .wall-history .wall-head{margin-bottom:62px}
+  .wall-story{--aw:min(calc((calc(100vw / var(--zoom-units, 1)) - 2 * var(--pad)) * .44),250px);display:grid;grid-template-columns:minmax(0,1fr);row-gap:0}
+  .wall-step{display:grid;grid-template-columns:var(--aw) minmax(0,1fr);column-gap:clamp(16px,calc(3vw / var(--zoom-units, 1)),32px);align-content:start;padding-right:0;padding-bottom:18px}
+  /* --rise : de combien l'affiche remonte sur la précédente (une bande tapée, basse, n'est recouverte que de son bord) */
+  .wall-step{--rise:calc(var(--aw) * -.4)}
+  .wall-step:first-child{--rise:0px}
+  .wall-step:is(.wall-step--decor,.wall-step--badge) + .wall-step{--rise:-18px}
+  .wall-step__art{grid-column:1;grid-row:1 / span 4;top:0;left:calc(var(--sy,0px) * .4);width:100%;margin:var(--rise) 0 0}
+  /* Une bande tapée n'a pas la hauteur d'une affiche : sa boîte la suit */
+  .wall-step--decor .wall-step__art,
+  .wall-step--badge .wall-step__art{aspect-ratio:auto;padding-top:8px}
+  .wall-step__strip{margin-bottom:10px}
+  .wall-step > :not(.wall-step__art){grid-column:2;max-width:46ch}
+  .wall-step > time{padding-top:10px}
+  .wall-step[data-year]::before{font-size:2.3rem;top:calc(var(--rise) - .1em)}
   .wall-intro__art{grid-row:1;grid-column:1;justify-self:end;width:min(84%,620px);margin-left:0}
   .wall-intro__text{grid-row:2;max-width:620px;margin-top:22px;padding-bottom:0}
 }
@@ -639,17 +696,11 @@ body[data-page="association"] .site-footer{margin-top:0}
   .wall-poster--dup:has(~ .wall-poster--dup){display:none}
   .wall-poster__band b{font-size:clamp(.9rem,calc(4.6vw / var(--zoom-units, 1)),1.06rem)}
 
-  .wall-history .wall-head{margin-bottom:62px}
-  /* Une seule colonne de flyers qui se recouvrent (chacun remonte sur le bas du précédent), les textes à côté */
-  .wall-story{display:grid;grid-template-columns:minmax(0,1fr);row-gap:0}
-  .wall-step{display:grid;grid-template-columns:44% minmax(0,1fr);column-gap:16px;align-content:start;padding-right:0;padding-bottom:18px}
-  .wall-step__art{grid-column:1;grid-row:1 / span 4;top:0;left:calc(var(--sy,0px) * .4);width:100%;margin-bottom:0}
-  .wall-step:not(:first-child) .wall-step__art{margin-top:-58px}
-  .wall-step > :not(.wall-step__art){grid-column:2}
-  .wall-step > time{padding-top:10px}
-  .wall-step[data-year]::before{font-size:2.3rem;top:-.1em}
-  .wall-step:not(:first-child)[data-year]::before{top:calc(-58px - .1em)}
   .wall-step h3{margin-top:12px;font-size:.98rem}
+  .wall-step__strip{padding:10px 10px 11px}
+  .wall-step--badge .wall-step__strip{padding:12px 10px 30px}
+  .wall-step__type{font-size:.74rem;letter-spacing:0;hyphens:manual}
+  .wall-step__type > span{font-size:.64rem}
   .wall-step p{font-size:.82rem}
 
   .wall-join{padding-block:64px 72px}

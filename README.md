@@ -220,4 +220,4 @@ La liste des informations manquantes (adresses, fréquentation, photos de soiré
 
 ## Licences
 
-Polices Archivo Black, Montserrat et Big Shoulders Stencil Display (pochoir de la page Association) : licence OFL ; Permanent Marker (appel final de la page Association) : licence Apache 2.0 (toutes hébergées dans `assets/fonts/`). Three.js : licence MIT.
+Polices Archivo Black, Montserrat, Big Shoulders Stencil Display (pochoir de la page Association) et Courier Prime (bandes tapées de la frise) : licence OFL ; Permanent Marker (appel final de la page Association) : licence Apache 2.0 (toutes hébergées dans `assets/fonts/`). Three.js : licence MIT.

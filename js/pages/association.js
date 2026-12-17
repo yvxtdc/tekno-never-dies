@@ -5,7 +5,8 @@
 //     (association.html, images assets/img/decor/mur/, css/components/association.css).
 //   - Les affiches de l'équipe : js/components/team.js.
 //   - L'histoire : les étapes clés (CMS, « Notre histoire ») et les soirées, dans l'ordre des dates, en une
-//     frise compacte ; l'année au pochoir au-dessus de la première étape de chaque année.
+//     frise en strates (chaque affiche collée sur la précédente) ; l'année au pochoir sur la première étape de
+//     chaque année.
 //   - La lumière : trois sources ; le béton, les affiches et la peinture n'apparaissent que là où elles éclairent.
 import { EVENTS } from "../data/events.js";
 import { TEAM } from "../data/equipe.js";
@@ -83,9 +84,9 @@ if (heroPhoto && photo) {
 /* ---------- L'histoire ---------- */
 
 const DATE_FORMATS = { day: { day: "numeric", month: "long", year: "numeric" }, month: { month: "long", year: "numeric" }, year: { year: "numeric" } };
-// Étape clé : logo de l'association en autocollant, ou photo de la médiathèque en affiche. « decor » (sans
-// image) prend l'autocollant en attendant sa bande de texte.
-const VISUALS = { badge: "assets/img/badge-white.webp" };
+// Étape clé : photo de la médiathèque en affiche ; sans photo, une bande de papier tapée à la machine (la date et
+// le titre), « decor » (CMS : bande de texte) en languette déchirée, « badge » (logo de l'association) en feuillet
+// tamponné du logo.
 const CUTS = ["cut-1", "cut-2", "cut-3", "cut-flap"];
 
 /** Une affiche collée : bords francs, coin arraché ou décollé selon la coupe. */
@@ -95,12 +96,14 @@ function milestone(it) {
   const precision = DATE_FORMATS[it.datePrecision] ? it.datePrecision : "day";
   const label = fmt(DATE_FORMATS[precision]).format(dateOf(it.date));
   const datetime = precision === "year" ? it.date.slice(0, 4) : precision === "month" ? it.date.slice(0, 7) : it.date;
-  const visual = it.visual === "photo" && it.image ? "photo" : "badge";
+  const visual = it.visual === "photo" && it.image ? "photo" : it.visual === "badge" ? "badge" : "decor";
+  // La bande tapée reprend la date et le titre, déjà lus à côté : décor, cachée aux lecteurs d'écran
+  const typed = `<span class="wall-step__strip"><span class="wall-step__type"><span>${esc(label)}</span> ${esc(tr(it.title))}</span>${visual === "badge" ? `<i class="wall-step__stamp"></i>` : ""}</span>`;
   return {
     date: it.date,
     html: (attrs, cut) => `
       <li class="wall-step wall-step--${visual}" ${attrs}>
-        <span class="wall-step__art">${visual === "photo" ? poster(it.image, cut) : `<img class="wall-step__sticker" src="${esc(VISUALS[visual])}" alt="" loading="lazy" decoding="async" />`}</span>
+        <span class="wall-step__art" aria-hidden="true">${visual === "photo" ? poster(it.image, cut) : typed}</span>
         <time datetime="${esc(datetime)}">${esc(label)}</time>
         <h3>${esc(tr(it.title))}</h3>
         ${it.text ? `<p>${esc(tr(it.text))}</p>` : ""}
