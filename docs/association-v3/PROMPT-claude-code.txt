@@ -1,0 +1,9 @@
+On reprend la page Association avec une nouvelle direction validée : « Affichage sauvage ».
+Tout est dans docs/association-v3/ : lis d'abord BRIEF.md en entier, puis regarde les captures de reference/ecrans/ et les maquettes de reference/maquette/.
+
+1. Installe les images de docs/association-v3/assets/ dans assets/img/association/ (mêmes sous-dossiers). Les dossiers reference/ et outils/ restent dans docs/.
+2. Fais l'étape 0 du brief (remettre la branche au propre) et montre-moi git status.
+3. Propose-moi ton plan détaillé (fichiers, structure HTML, système de décor, composant affiche, données) avant d'écrire la page.
+
+On avance étape par étape (§13 du brief) : arrête-toi après chaque étape pour que je vérifie dans Live Server.
+Rappels : ni commit ni push sans ma demande ; ne touche pas aux fichiers exportés par le CMS ; pas d'update-cms sans mon accord.
