@@ -10,7 +10,8 @@ quoi**. Le brief, les maquettes et les scripts qui ont produit les images sont d
 | Modifier une étape clé (chapitres I, II…) | CMS → **Notre histoire** (+ **Traductions**) | CMS → **Mettre en ligne** |
 | Ajouter une soirée dans l'histoire | rien : une soirée passée du CMS apparaît seule | CMS → **Mettre en ligne** |
 | Rédiger le titre d'une année ou la phrase d'une soirée | `js/pages/association/histoire.js` (+ `de.js`, `en.js`) | commit, PR vers `main` |
-| Ajouter une photo, un tag ou un objet sur le mur | `js/pages/association/decor.js` | commit, PR vers `main` |
+| Ajouter ou retirer une photo du mur | `media-sources/association-mur/` puis `npm run mur-photos` (« Photos du mur ») | commit, PR vers `main` |
+| Ajouter un emplacement photo, un tag ou un objet sur le mur | `js/pages/association/decor.js` | commit, PR vers `main` |
 | Régénérer un visuel (logo bombé, photo riso, tag…) | `docs/association-v3/outils/` | commit, PR vers `main` |
 
 Les fichiers `js/data/*.js` (équipe, soirées, étapes clés) sont **écrits par le CMS** : ne jamais les modifier
@@ -25,7 +26,9 @@ Les fichiers `js/data/*.js` (équipe, soirées, étapes clés) sont **écrits pa
 | `css/components/affiche.css`, `js/components/affiche.js` | L'affiche de rue d'un membre du crew (photo du CMS vieillie en CSS). |
 | `js/pages/association.js` | Remplit la page : affiches des soirées du haut de page, crew, histoire, décor. |
 | `js/pages/association/decor.js` | **Le décor du mur, en données seulement.** |
-| `js/pages/association/mur.js` | Rendu du décor (à ne pas modifier pour ajouter un élément). |
+| `js/pages/association/mur.js` | Rendu du décor et répartition des photos du mur (à ne pas modifier pour ajouter un élément). |
+| `js/pages/association/mur-photos.js` | **Généré** par `tools/mur-photos.mjs` : manifeste des photos du mur. Ne pas le modifier. |
+| `tools/mur-photos.mjs` | Prépare les photos du mur (WebP sans métadonnées, manifeste) ; `--check` est lancé par `npm run validate`. |
 | `js/pages/association/chapitres.js` | Calcul des chapitres de l'histoire et tracé du trait. |
 | `js/pages/association/histoire.js` | Titres et phrases rédigés de l'histoire, par année. |
 | `assets/img/association/` | Images de la page : `logo/`, `crew/`, `mur/` (sprite, `photos/`, `tags/`), `collectif/`, `textures/`, `riso/`. |
@@ -100,7 +103,8 @@ clic ni focus).
 |---|---|
 | `type` | `objet` (dessin au trait du sprite), `plan` (plan 3D du sprite), `photo`, `tag`, `trace` (reste d'une affiche arrachée : coins sous le scotch et lambeaux de papier clair), `goulotte` (gaine verticale), `texte` (inscription au trait, jamais traduite) |
 | `ref` | objet ou plan : nom du symbole dans `assets/img/association/mur/sprite-mur.svg` (`sub`, `top`, `case`, `caseT`, `crate`, `ladder`, `truss`, `cable`, `stack`, `clock`, `cee`, `plan-portique-stacks`…) |
-| `src` | photo ou tag : chemin depuis la racine du site |
+| `src` | tag : chemin depuis la racine du site |
+| `slot`, `orientation`, `photo`, `sizes` | photo : un emplacement (« Photos du mur », ci-dessous) |
 | `srcset` | tag : fichiers à la taille d'affichage et au double (`"…-600.webp 600w, …-1200.webp 1200w"`), pour un grand tag net sur écran haute densité |
 | `x` ou `right` | depuis la gauche ou la droite de la section : nombre en px, ou texte CSS (`"calc(50% + 40px)"`) |
 | `top` ou `bottom` | depuis le haut ou le bas de la section (un élément en `bottom` suit le bas quand la section grandit) |
@@ -132,8 +136,8 @@ Un élément qui doit exister partout mais à une autre place s'écrit deux fois
 ### Exemples
 
 ```js
-// Une photo backstage, punaisée, à droite d'une section, seulement sur grand écran
-{ type: "photo", src: "assets/img/association/mur/photos/soiree2.webp", right: 120, top: 200, w: 130, rot: 3, attache: "punaise", op: 0.75, bp: "xl" },
+// Un emplacement photo en portrait, punaisé, à droite d'une section, seulement sur grand écran
+{ type: "photo", slot: true, orientation: "portrait", right: 120, top: 200, w: 100, rot: 3, attache: "punaise", bp: "xl" },
 
 // Un tag en bas à gauche, sur téléphone
 { type: "tag", src: "assets/img/association/mur/tags/tag-67.webp", x: 10, bottom: 30, w: 60, rot: -4, op: 0.34, bp: "mobile" },
@@ -197,7 +201,8 @@ tranche claire le long des déchirures : jamais un aplat gris ni un cadre vide.
    largeurs. Vérifier en 1920, 1440, 1366, 1280, 1024, 768, 430, 390, 360 et 320 px, en français **et**
    en allemand (textes plus longs), et avec un zoom du navigateur à 200 %. Si un élément gêne à une
    largeur, le réserver à un seuil plus grand (`xl`) plutôt que de le rapetisser jusqu'à l'illisible.
-2. Une photo très sombre ne prend pas l'attache `quatre-scotchs` (on ne verrait qu'un cadre noir).
+2. Une photo très sombre ne prend pas l'attache `quatre-scotchs` (on ne verrait qu'un cadre noir) : `mur.js`
+   la remplace par `diagonale` quand la luminosité du manifeste est sous .3.
 3. Images : WebP, pas plus de deux fois la largeur affichée (une photo de 130 px : 260 à 300 px de
    large). `npm run validate` signale une image du dossier qui n'est plus utilisée.
 4. Nouveau symbole dans le sprite : ajouter sa `viewBox` dans `SYMBOLES` (`mur.js`), sinon l'objet n'est
@@ -216,6 +221,79 @@ tranche claire le long des déchirures : jamais un aplat gris ni un cadre vide.
 9. Contrôle **à l'œil** en plus des scripts : capture de la page entière et zoom ×2 de chaque objet
    modifié, en Chromium et Firefox ; un recouvrement absent ne prouve pas qu'un dessin est juste.
 
+## Photos du mur
+
+Les photos du mur sont des « relevés » du local : vues de scène, structures, truss, matériel. Les originaux
+sont dans `media-sources/association-mur/`, à la racine du dépôt : ce dossier est **ignoré par Git**
+(`.gitignore`), les originaux ne sont jamais publiés. Ils restent sur le poste de la personne qui prépare
+les photos (en garder une copie dans le dossier partagé de l'association). Le site n'utilise que les WebP
+et le manifeste produits par `tools/mur-photos.mjs`, qui sont commités : la page marche après un clone sans
+rien lancer.
+
+**Le dépôt est public : aucune photo où une personne est reconnaissable (visage net) sans son accord.**
+Les photos en attente d'accord vont dans le sous-dossier `media-sources/association-mur/en-attente/`, que
+l'outil ignore.
+
+### Ajouter ou retirer une photo
+
+1. Déposer la photo (JPEG, PNG ou WebP ; HEIC à exporter d'abord en JPEG) dans
+   `media-sources/association-mur/`, ou l'en retirer.
+2. `npm run mur-photos` : pour chaque photo, orientation EXIF appliquée puis **toutes les métadonnées
+   supprimées** (GPS compris), deux WebP (480 et 960 px de large) dans `assets/img/association/mur/photos/`
+   (`<nom>-480.webp`, `<nom>-960.webp` : le nom de l'original en minuscules, sans accent), et une ligne du
+   manifeste `js/pages/association/mur-photos.js` (taille, orientation, luminosité moyenne). Les WebP d'une
+   photo retirée sont supprimés. Ce dossier `photos/` est géré par l'outil seul.
+3. Recharger la page (Live Server) : les photos se répartissent dans les emplacements.
+4. `npm run validate` vérifie que les originaux, le manifeste et les WebP correspondent (sans les originaux,
+   par exemple après un clone, seulement le manifeste et les WebP).
+
+L'ordre des photos est celui des noms des originaux (`image2` avant `image10`) : renommer un original change
+sa place, et le nom de ses WebP.
+
+### Les emplacements
+
+Un emplacement est une entrée `photo` de `decor.js` avec `slot: true` :
+
+```js
+{ type: "photo", slot: true, orientation: "portrait", right: 120, top: 200, w: 100, rot: 3, attache: "punaise", bp: "xl" },
+```
+
+- `orientation` : `paysage` (cadre 4/3), `portrait` (cadre 3/4) ou `any` (cadre carré, toute photo). La
+  hauteur du cadre ne dépend que de l'emplacement, jamais de la photo (elle est recadrée) : un emplacement
+  vérifié le reste quelle que soit la photo qu'il reçoit.
+- `w` en px ; dans le haut de page (repère de la scène, `u(…)`), ajouter `sizes` (largeur approximative en
+  px, pour que le navigateur choisisse le bon fichier).
+- Les mêmes règles que tout le décor : rien sous un texte, rien derrière une affiche, une attache
+  (rien ne flotte), vérifié en français, allemand et anglais.
+
+Répartition (`attribuerPhotos`, `mur.js`) : d'abord les photos épinglées, puis les emplacements `paysage` et
+`portrait` (dans l'ordre de `decor.js` : les sections, puis les chapitres), puis les emplacements `any`, chacun
+avec la première photo libre de son orientation. Le téléphone (`bp: "mobile"`) et l'ordinateur puisent
+chacun dans toutes les photos : une photo peut servir aux deux, jamais deux fois sur le même écran. Un
+emplacement sans photo libre ne s'affiche pas. Aujourd'hui : 16 emplacements sur ordinateur, 5 sur
+téléphone. L'image d'un emplacement n'est créée (donc téléchargée) que si la largeur correspond à son `bp`,
+et elle est ajoutée ou retirée au passage d'un seuil : les largeurs sont recopiées des règles `is-<bp>`
+d'`association.css` dans `BP_MASQUE` (`mur.js`), à modifier ensemble.
+
+**Ajouter un emplacement** : une ligne dans la section voulue de `decor.js` (ou dans `decor.chapitres`), puis
+vérifier la page à toutes les largeurs avec **tous** les emplacements remplis (un emplacement vide ne
+s'affiche pas : il ne se contrôle pas tout seul).
+
+**Épingler une photo** : ajouter `photo: "image12"` (le nom du manifeste) à l'emplacement. Elle n'est plus
+donnée à un autre emplacement du même écran. Une photo épinglée absente du manifeste est signalée dans la
+console.
+
+**Rotation** : `ROTATION = true` en tête de `decor.js` tire la répartition au hasard à chaque visite, pour
+que les photos en trop (plus de photos que d'emplacements) soient vues aussi ; les photos épinglées ne
+bougent pas. Par défaut `false` : même rendu à chaque chargement (contrôles, captures).
+
+### Le rendu « relevé »
+
+Une seule règle dans `association.css` (`.as-deco--photo`) : marge papier claire, photo désaturée,
+contraste remonté, teinte violet nuit et ombres éclaircies (deux voiles en `color` et `lighten`). La
+luminosité du manifeste (`--as-lum`) règle l'éclaircissement : une photo sombre est éclaircie davantage
+(jusqu'à ×2), pour que toutes aient la même présence. Ne pas ajouter de réglage propre à une section.
+
 ## Régénérer un visuel
 
 Les images de la page ont été produites par les scripts Python de `docs/association-v3/outils/` (numpy,
@@ -229,7 +307,7 @@ maquette (`/home/claude/mock/…`) : les adapter avant de les lancer.
 | Photos riso (cartes « Ce qu'on fait ») | `riso.py` | `riso/*.webp` |
 | Tags (relevé de la bâche ICE BOILER, tags TND…) | `tags.py` | `mur/tags/*.webp` |
 | Plans 3D (structure anneau, portique, salle) | `plans.py` | symboles `plan-*` de `mur/sprite-mur.svg` |
-| Photos backstage assombries en violet | `bgproc.py` | `mur/photos/*.webp` |
+| Photos backstage assombries en violet (remplacées par les photos du mur) | `bgproc.py` | aucune |
 | Affiches « cuites » de la maquette | `poster.py` | aucune : référence visuelle seulement |
 
 Les images d'origine livrées avec la maquette (`docs/association-v3/assets/`, `reference/affiches-maquette/`

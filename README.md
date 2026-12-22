@@ -68,6 +68,7 @@ vendor/three/                     Three.js
 | Adresse, plan d'un lieu | CMS → **Lieux** |
 | Modifier la FAQ | CMS → **FAQ** (sans CMS : `js/data/faq.js`) |
 | Modifier l'équipe | CMS → **Équipe** (sans CMS : `js/data/equipe.js`) |
+| Photos du mur de la page L'association | `media-sources/association-mur/` puis `npm run mur-photos` (`docs/association.md`, « Photos du mur ») |
 | Traduire les textes des soirées, FAQ, équipe | CMS → **Traductions** (exportées dans `js/i18n/contenus-de.js` et `contenus-en.js`) |
 | Traduire un texte (allemand, anglais) | `js/i18n/de.js` et `en.js` : `"texte français": "traduction"`, puis `npm run langues` (voir « Langues ») |
 | Modifier le header, le menu ou le footer | `partials/header.html` ou `footer.html`, puis `npm run partials` |
@@ -116,6 +117,7 @@ langues (nom, adresse) s'ajoute aussi au dictionnaire, sous la forme `"FAQ": "FA
 | `partials` | Recopie header et footer dans toutes les pages (puis `langues`). |
 | `calendar` | Régénère `calendar/events.ics`, les fiches `evenement-<slug>.html` (titre, flyer et données structurées en dur, pour les aperçus WhatsApp / Instagram et Google), leur image d'aperçu `assets/img/events/og/<slug>.jpg` (il faut `npm install`) depuis `js/data/events.js`, les pages des albums `galerie-<album>.html` et leur image d'aperçu `assets/img/gallery/og/` (`tools/album-pages.mjs`, depuis `js/data/galerie.js`), puis les pages `de/`, `en/` et `sitemap.xml` (`langues`). |
 | `photos` | Convertit un dossier de photos (WebP + JPEG) et met à jour la galerie. |
+| `mur-photos` | Convertit les photos du mur de la page L'association (`media-sources/association-mur/`, hors Git) en WebP sans métadonnées et réécrit `js/pages/association/mur-photos.js` (voir `docs/association.md`, « Photos du mur »). |
 | `langues` | Génère les pages `de/` et `en/` et `sitemap.xml` (avec les liens entre les langues). À relancer après toute modification d'une page française ou d'un dictionnaire. |
 | `traductions` | Liste les textes des pages HTML sans traduction allemande ou anglaise (le nombre apparaît aussi dans `validate`). |
 | `artistes` | Convertit les photos de `import/artistes/` (carrés WebP) et met à jour `js/data/artistes-photos.js`. |

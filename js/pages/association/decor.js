@@ -4,7 +4,7 @@
  *
  * Un élément :
  *   type     'objet' (symbole du sprite, trait violet) | 'plan' (plan 3D du sprite, trait lavande)
- *            | 'photo' (photo backstage) | 'tag' | 'trace' (reste d'une affiche arrachée : coins de
+ *            | 'photo' (emplacement d'une photo du mur, ci-dessous) | 'tag' | 'trace' (reste d'une affiche arrachée : coins de
  *            papier sous leur scotch, lambeaux déchirés) | 'goulotte' (gaine électrique verticale, 7 px de
  *            large) | 'texte' (marquage au trait : plaque ; jamais traduit)
  *   ref      objet ou plan : identifiant du symbole dans assets/img/association/mur/sprite-mur.svg
@@ -27,6 +27,16 @@
  *            tablette) | 'xl' (1280 px et plus) | 'tablette' (761 à 1023 px) | 'moyen' (761 à 1279 px :
  *            là où le décor 'xl' manque) | 'mobile' (760 px et moins) | 'all' (par défaut)
  *   attache  photo : 'scotch' | 'punaise' | 'deux-punaises' | 'diagonale' | 'quatre-scotchs' | null
+ *            (quatre scotchs : remplacés par la diagonale sur une photo sombre, mur.js)
+ *
+ * Un emplacement photo : { type: 'photo', slot: true, orientation, w, x | right, top | bottom, rot, attache,
+ * bp } ; il reçoit une photo du manifeste js/pages/association/mur-photos.js (généré par
+ * npm run mur-photos à partir de media-sources/association-mur/), répartie par mur.js :
+ *   orientation 'paysage' (cadre 4/3) | 'portrait' (cadre 3/4) | 'any' (cadre carré, toute photo) : la
+ *            hauteur du cadre ne dépend que de l'emplacement, jamais de la photo (la photo est recadrée)
+ *   photo    facultatif : id d'une photo du manifeste (ex. 'image12'), épinglée à cet emplacement
+ *   sizes    facultatif : largeur d'affichage pour le navigateur quand w n'est pas un nombre (ex. u(70))
+ * Plus d'emplacements que de photos : ceux qui restent vides ne s'affichent pas.
  *
  * Règles (docs/association.md, « Règles du décor ») : aucun élément ne passe sous un texte ; aucun trait
  * (gaine, câble, trait de l'histoire) ne traverse un objet ; aucun objet ne flotte sans attache (clou,
@@ -64,6 +74,11 @@ const ICEBOILER = {
   srcset: "assets/img/association/mur/tags/iceboiler-600.webp 600w, assets/img/association/mur/tags/iceboiler-1200.webp 1200w"
 };
 
+// Photos du mur : false = même répartition à chaque chargement (contrôles, captures) ; true = répartition
+// tirée au hasard à chaque visite, pour que les photos en trop (plus de photos que d'emplacements) soient
+// vues aussi. Les photos épinglées (photo: 'id') ne bougent pas.
+export const ROTATION = false;
+
 export const decor = {
   // Haut de page. Le titre et le texte sont en bas de la section (sa hauteur suit l'écran) : ce qui est
   // près d'eux est ancré en bas (bottom) ; ce qui entoure le logo est dans le repère de la scène (scene, u),
@@ -79,8 +94,9 @@ export const decor = {
     { type: "objet", ref: "drape", right: 80, bottom: 231, w: 200, bp: "xl" },
     { type: "objet", ref: "cee", right: 90, bottom: 0, w: 70, bp: "large" },
     { type: "objet", ref: "stick", x: 40, bottom: 36, w: 44, bp: "desktop" },
-    { type: "photo", src: "assets/img/association/mur/photos/anneau.webp", x: scene(-680), top: u(440), w: u(70), rot: -3, attache: "scotch", bp: "xl" },
-    { type: "photo", src: "assets/img/association/mur/photos/booth-vue-haute.webp", x: scene(525), top: u(130), w: u(100), rot: 4, attache: "punaise", bp: "desktop" },
+    { type: "photo", slot: true, orientation: "portrait", x: scene(-680), top: u(440), w: u(70), sizes: "70px", rot: -3, attache: "scotch", bp: "xl" },
+        // 1024 px et plus : en dessous, la scène est trop basse, la photo toucherait le câble du plafond
+    { type: "photo", slot: true, orientation: "portrait", x: scene(500), top: u(140), w: u(100), sizes: "100px", rot: 4, attache: "punaise", bp: "large" },
     { type: "tag", src: "assets/img/association/mur/tags/tag-67.webp", x: "calc(50% - 120px)", bottom: 2, w: 80, rot: 6, op: 0.34, bp: "desktop" },
     { type: "tag", src: "assets/img/association/mur/tags/tag-nosleep.webp", x: "calc(50% + 140px)", bottom: 4, w: 156, rot: 3, bp: "desktop" },
     { type: "tag", src: "assets/img/association/mur/tags/tag-tnd-big-320.webp", right: 30, bottom: 0, w: 120, rot: -5, bp: "mobile" },
@@ -99,8 +115,10 @@ export const decor = {
   collectif: [
     { type: "trace", right: 110, top: 10, w: 120, h: 140, rot: 3, bp: "large" },
     { type: "tag", src: "assets/img/association/mur/tags/tag-25tnd.webp", x: 24, top: 20, w: 140, rot: -6, bp: "desktop" },
-    { type: "photo", src: "assets/img/association/mur/photos/bache-iceboiler.webp", x: 110, bottom: 26, w: 250, rot: -3, attache: "scotch", bp: "large" },
-    { type: "photo", src: "assets/img/association/mur/photos/stack.webp", x: 400, bottom: 34, w: 104, rot: 4, attache: "diagonale", bp: "xl" },
+    { type: "photo", slot: true, orientation: "paysage", x: colonne(470), top: 22, w: 120, rot: -2, attache: "scotch", bp: "xl" },
+    { type: "photo", slot: true, orientation: "portrait", right: 262, top: 18, w: 92, rot: 3, attache: "punaise", bp: "xl" },
+    { type: "photo", slot: true, orientation: "paysage", x: 110, bottom: 26, w: 250, rot: -3, attache: "scotch", bp: "large" },
+    { type: "photo", slot: true, orientation: "portrait", x: 400, bottom: 34, w: 104, rot: 4, attache: "diagonale", bp: "xl" },
     { type: "objet", ref: "tapes", x: 560, bottom: 30, w: 96, bp: "xl" },
     { type: "objet", ref: "shelf", right: 60, bottom: 2, w: 560, bp: "large" },
     { type: "objet", ref: "case", right: 360, bottom: 34, w: 200, etiquette: "TND6TEM · LIGHT", bp: "large" },
@@ -113,8 +131,12 @@ export const decor = {
   // de truss et ses trois projecteurs, tenue par le truss vertical sur son pied.
   crew: [
     // Les affiches occupent toute la largeur : les photos sont entre l'en-tête et la première rangée
-    { type: "photo", src: "assets/img/association/mur/photos/platines.webp", x: -30, top: 176, w: 136, rot: 4, bp: "large" },
-    { type: "photo", src: "assets/img/association/mur/photos/enceinte-accrochee.webp", right: 100, top: 160, w: 100, rot: 3, bp: "large" },
+    { type: "photo", slot: true, orientation: "paysage", x: -30, top: 176, w: 136, rot: 4, attache: "scotch", bp: "large" },
+    { type: "photo", slot: true, orientation: "portrait", right: 100, top: 160, w: 100, rot: 3, attache: "punaise", bp: "large" },
+    // Sous le titre (quelle que soit sa langue) et au-dessus de la barre lumineuse
+    { type: "photo", slot: true, orientation: "paysage", x: colonne(400), top: 166, w: 92, rot: -3, attache: "scotch", bp: "xl" },
+    // Téléphone : sous les affiches, entre l'extincteur et le truss
+    { type: "photo", slot: true, orientation: "any", x: 118, bottom: 26, w: 100, rot: 2, attache: "scotch", bp: "mobile" },
     { type: "objet", ref: "cee", x: 50, bottom: 340, w: 70, bp: "large" },
     { type: "texte", texte: "EXTINCT.", cadre: true, x: 60, bottom: 266, taille: 10, bp: "large" },
     { type: "objet", ref: "ext", x: 72, bottom: 92, w: 60, bp: "large" },
@@ -143,6 +165,8 @@ export const decor = {
   // quand l'introduction change de hauteur. Ici : le pass CREW au clou, à droite de l'introduction.
   histoire: [
     { type: "objet", ref: "pass", x: colonne(600), top: 250, w: 74, bp: "xl" },
+    // Sous le pass, entre l'introduction et le plan de l'anneau, au-dessus du départ du trait
+    { type: "photo", slot: true, orientation: "any", x: colonne(480), top: 350, w: 112, rot: -2, attache: "scotch", bp: "xl" },
     // Tablette et petit ordinateur (761 à 1279 px) : le tag « sound system » en bas à gauche, à côté du
     // dernier chapitre
     { type: "tag", src: "assets/img/association/mur/tags/tag-soundsys.webp", x: 40, bottom: 30, w: 240, rot: 2, bp: "moyen" },
@@ -165,19 +189,27 @@ export const decor = {
     [
       { type: "plan", ref: "plan-structure-anneau", x: 20, top: -350, w: 400, rot: -1.5, op: 0.45, bp: "xl" },
       { type: "tag", ...ICEBOILER, right: 0, top: 70, w: 400, rot: -3, op: 0.29, bp: "xl" },
-      { type: "photo", src: "assets/img/association/mur/photos/soiree2.webp", x: 4, top: -60, w: 70, rot: -3, attache: "scotch", op: 0.75, bp: "mobile" }
+      { type: "photo", slot: true, orientation: "paysage", x: 4, top: -60, w: 70, rot: -3, attache: "scotch", bp: "mobile" },
+      // En face (retourné : à gauche), sous le chapitre I et à gauche du trait, une photo de la salle
+      { type: "photo", slot: true, orientation: "portrait", right: 494, top: 155, w: 100, rot: -3, attache: "punaise", bp: "xl" }
     ],
     // Chapitre III (2025), à gauche : en face, sous le chapitre II et hors du trait, le plan du portique
     [
       // 370 px en 1440, 380 au-delà ; plus étroit en dessous, pour rester à droite du trait qui arrive sur la feuille
-      { type: "plan", ref: "plan-portique-stacks", right: 10, top: 36, w: "calc(min(380px, 50vw - 350px))", rot: -1, op: 0.45, bp: "xl" }
+      { type: "plan", ref: "plan-portique-stacks", right: 10, top: 36, w: "calc(min(380px, 50vw - 350px))", rot: -1, op: 0.45, bp: "xl" },
+      // Entre la feuille et le plan, à l'écart du trait qui descend de la feuille
+      { type: "photo", slot: true, orientation: "portrait", right: 404, top: 180, w: 100, rot: 3, attache: "scotch", bp: "xl" },
+      // Téléphone : au-dessus du chapitre III, à droite du trait, sous le tampon du chapitre II
+      { type: "photo", slot: true, orientation: "any", right: 4, top: -52, w: 66, rot: 3, attache: "punaise", bp: "mobile" }
       // Sur téléphone, rien : à côté de l'année, un élément toucherait la flèche qui arrive sur la feuille
     ],
     // Chapitre IV (2026), à droite : en face, sous les flyers du chapitre précédent et hors du trait, le
     // plan de salle d'ICE BOILER et une photo du montage
     [
       { type: "plan", ref: "plan-salle", right: 14, top: 134, w: 400, rot: 1, op: 0.45, bp: "xl" },
-      { type: "photo", src: "assets/img/association/mur/photos/structure.webp", right: 450, top: 170, w: 110, rot: 4, attache: "quatre-scotchs", op: 0.75, bp: "xl" }
+      { type: "photo", slot: true, orientation: "any", right: 452, top: 160, w: 104, rot: 4, attache: "quatre-scotchs", bp: "xl" },
+      // Téléphone (retourné : à droite) : au-dessus du chapitre IV, à droite du trait, sous les flyers
+      { type: "photo", slot: true, orientation: "portrait", x: 4, top: -86, w: 70, rot: 3, attache: "scotch", bp: "mobile" }
       // Sur téléphone, rien : le décor y est aussi retourné, il tomberait sous l'année géante
     ]
   ],
@@ -185,6 +217,8 @@ export const decor = {
   // comme dans la maquette)
   actions: [
     { type: "tag", src: "assets/img/association/tag-tnd.webp", right: 70, top: 22, w: 250, rot: -8, op: 0.92, bp: "large" },
+    // Après le titre (le plus long : « Was wir machen. ») et avant le tag
+    { type: "photo", slot: true, orientation: "any", x: colonne(752), top: 34, w: 96, rot: 3, attache: "deux-punaises", bp: "xl" },
     // Tablette (cartes en une colonne à gauche) : plus petit, dans la marge droite
     { type: "tag", src: "assets/img/association/tag-tnd.webp", right: 16, top: 10, w: 170, rot: -8, op: 0.92, bp: "tablette" },
     { type: "tag", src: "assets/img/association/tag-tnd.webp", right: 8, top: 4, w: 104, rot: -8, op: 0.92, bp: "mobile" },
@@ -207,7 +241,11 @@ export const decor = {
     { type: "objet", ref: "cable", x: 380, bottom: 10, w: 70, bp: "large" },
     { type: "objet", ref: "case", x: 430, bottom: 18, w: 200, etiquette: "TND6TEM · SUB L", bp: "large" },
     { type: "objet", ref: "caseT", x: 466, bottom: 145, w: 118, etiquette: "RACK 02\nFRAGILE", bp: "large" },
-    { type: "photo", src: "assets/img/association/mur/photos/salle-vide-1.webp", x: 470, top: 16, w: 120, rot: 3, attache: "punaise", op: 0.75, bp: "large" },
+    { type: "photo", slot: true, orientation: "paysage", x: 470, top: 16, w: 120, rot: 3, attache: "punaise", bp: "large" },
+    // Entre la photo de la salle et le tag TND6TEM, au-dessus du rack
+    { type: "photo", slot: true, orientation: "portrait", x: 598, top: 4, w: 76, rot: -3, attache: "scotch", bp: "xl" },
+    // Téléphone : au-dessus du stack
+    { type: "photo", slot: true, orientation: "any", x: 26, top: 2, w: 48, rot: -3, attache: "punaise", bp: "mobile" },
     // Deux caisses empilées d'aplomb (celle du dessus pleine : elle cache ce qui dépasse de celle du
     // dessous) ; à côté, le touret de câble posé au sol, son câble qui file vers la gauche
     { type: "objet", ref: "crate", right: avantAffichette(30), bottom: 18, w: 120, bp: "xl" },

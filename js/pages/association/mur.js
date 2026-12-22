@@ -1,6 +1,7 @@
 /**
  * Page L'association : rendu du décor du mur (objets au trait, plans, photos, tags) à partir de la
- * configuration js/pages/association/decor.js. Chaque section de la page porte son calque
+ * configuration js/pages/association/decor.js. Les photos viennent du manifeste généré
+ * js/pages/association/mur-photos.js (tools/mur-photos.mjs), réparties dans les emplacements (slot) du décor. Chaque section de la page porte son calque
  * <div class="as-mur" data-mur="nom"> : ses éléments y sont posés en absolu dans sa scène
  * (.as-mur__scene : toute la hauteur de la section, centrée, 1720 px de large au plus, association.css).
  * Un élément ancré en bas (bottom) suit donc le bas de sa section quand elle grandit ; ancré à gauche ou
@@ -39,6 +40,31 @@ const ATTACHES = {
   diagonale: ["scotch scotch--hg", "scotch scotch--bd"],
   "quatre-scotchs": ["scotch scotch--hg", "scotch scotch--hd", "scotch scotch--bg", "scotch scotch--bd"]
 };
+
+// Photo sombre (luminosité du manifeste sous ce seuil) : pas de quatre scotchs (on ne verrait qu'un cadre
+// noir), deux en diagonale à la place
+const SOMBRE = 0.3;
+
+// Format du cadre d'un emplacement photo (association.css, .as-deco--releve) : la photo le remplit (recadrée)
+const FORMATS = ["paysage", "portrait", "any"];
+
+// Largeurs où un élément d'un bp est masqué : copie exacte des règles .as-deco.is-<bp> d'association.css
+// (à garder en phase). Une photo n'a son image que si son cadre n'est pas masqué.
+const BP_MASQUE = {
+  desktop: "(max-width:760px)",
+  large: "(max-width:1023px)",
+  xl: "(max-width:1279px)",
+  mobile: "(min-width:761px)",
+  tablette: "(max-width:760px),(min-width:1024px)",
+  moyen: "(max-width:760px),(min-width:1280px)"
+};
+const requetes = new Map();
+/** MediaQueryList des largeurs où le bp est masqué (partagée par ses éléments), ou null pour « all ». */
+function masqueBp(bp) {
+  if (!BP_MASQUE[bp]) return null;
+  if (!requetes.has(bp)) requetes.set(bp, matchMedia(BP_MASQUE[bp]));
+  return requetes.get(bp);
+}
 
 // Opacité par défaut de chaque type (brief : objets .55-.6, plans .5-.55, photos .55, tags .3-.35).
 // Trace : le papier de ses lambeaux a sa propre transparence (.15 à .2, association.css).
@@ -118,6 +144,49 @@ export function decorItem(item) {
       node.setAttribute("translate", "no");
       node.append(texte);
     }
+  } else if (type === "photo" && item.slot) {
+    // Emplacement rempli par une photo du manifeste (attribuerPhotos) : relevé du local, cadre papier
+    const photo = item.photo;
+    if (!photo) return null;
+    if (!FORMATS.includes(item.orientation)) return avertir(`orientation inconnue « ${item.orientation} »`, item), null;
+    const creerImage = () => {
+      // loading et sizes avant srcset et src : sinon WebKit télécharge tout de suite, et le 960 en plus
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.alt = "";
+      img.width = photo.w;
+      img.height = photo.h;
+      img.sizes = typeof w === "number" ? `${w}px` : item.sizes || "200px";
+      img.srcset = `${photo.src480} 480w, ${photo.src960} 960w`;
+      img.src = photo.src480;
+      return img;
+    };
+    node = document.createElement("div");
+    node.classList.add("as-deco--releve", `as-deco--${item.orientation}`);
+    node.style.setProperty("--as-lum", String(Math.max(0.05, photo.luminosite)));
+    node.dataset.photo = photo.id;
+    // Pas d'image (donc pas de téléchargement) tant que la largeur ne correspond pas au bp de
+    // l'emplacement : ajoutée ou retirée au passage du seuil. Le cadre reste masqué par la CSS (is-<bp>).
+    const masque = masqueBp(bp);
+    if (!masque) node.append(creerImage());
+    else {
+      const cadre = node;
+      const maj = () => {
+        const img = cadre.querySelector(":scope > img");
+        if (!masque.matches && !img) cadre.prepend(creerImage());
+        else if (masque.matches && img) img.remove();
+      };
+      maj();
+      masque.addEventListener("change", maj);
+    }
+    const tenue = attache === "quatre-scotchs" && photo.luminosite < SOMBRE ? "diagonale" : attache;
+    for (const cls of ATTACHES[tenue] || []) {
+      const span = document.createElement("span");
+      span.className = cls;
+      node.append(span);
+    }
+    if (attache && !ATTACHES[attache]) avertir(`attache inconnue « ${attache} »`, item);
   } else {
     if (!item.src) return avertir("il faut src", item), null;
     const img = document.createElement("img");
@@ -157,10 +226,75 @@ export function decorItem(item) {
   return node;
 }
 
+/* ---------- Photos du mur : manifeste (mur-photos.js) → emplacements (decor.js, slot: true) ---------- */
+
+// Réserve d'un emplacement : téléphone ou ordinateur (jamais affichés ensemble : une photo peut servir aux
+// deux) ; « all » puise dans les deux.
+const reserves = (bp = "all") => (bp === "mobile" ? ["mobile"] : bp === "all" ? ["mobile", "ordi"] : ["ordi"]);
+const convient = (slot, photo) => slot.orientation === "any" || photo.orientation === "carre" || photo.orientation === slot.orientation;
+
+/** Mélange de Fisher-Yates (rotation à chaque visite). */
+function melanger(liste) {
+  const l = [...liste];
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [l[i], l[j]] = [l[j], l[i]];
+  }
+  return l;
+}
+
+/**
+ * Répartit les photos du manifeste dans les emplacements du décor ; rend la fonction qui donne la photo
+ * d'un emplacement (ou null : l'emplacement ne s'affiche pas). Déterministe par défaut (ordre du manifeste,
+ * emplacements dans l'ordre de decor.js : les sections, puis les chapitres) ; avec rotation, l'ordre des
+ * photos est tiré au hasard à chaque visite. Dans l'ordre : les photos épinglées (photo: 'id'), puis les
+ * emplacements d'une orientation donnée, puis ceux qui acceptent tout (any). Un emplacement répété (décor
+ * des chapitres repris en boucle) reçoit la photo libre suivante.
+ */
+export function attribuerPhotos(photos, decor, { rotation = false } = {}) {
+  const parId = new Map(photos.map((p) => [p.id, p]));
+  const ordre = rotation ? melanger(photos) : photos;
+  const slots = [...Object.entries(decor).filter(([nom]) => nom !== "chapitres").flatMap(([, items]) => items), ...(decor.chapitres || []).flat()]
+    .filter((it) => it.type === "photo" && it.slot);
+  const prises = { mobile: new Set(), ordi: new Set() };
+  const plan = new Map();
+  const libre = (slot, photo) => reserves(slot.bp).every((r) => !prises[r].has(photo.id));
+  const donner = (slot, photo) => {
+    plan.set(slot, photo);
+    for (const r of reserves(slot.bp)) prises[r].add(photo.id);
+  };
+  for (const slot of slots.filter((s) => s.photo)) {
+    const photo = parId.get(slot.photo);
+    if (!photo) avertir(`photo épinglée « ${slot.photo} » absente du manifeste (npm run mur-photos)`, slot);
+    else if (!libre(slot, photo)) avertir(`photo « ${slot.photo} » épinglée deux fois`, slot);
+    else donner(slot, photo);
+  }
+  const remplir = (slot) => {
+    const photo = ordre.find((p) => convient(slot, p) && libre(slot, p));
+    if (photo) donner(slot, photo);
+  };
+  slots.filter((s) => !s.photo && s.orientation !== "any").forEach(remplir);
+  slots.filter((s) => !s.photo && s.orientation === "any").forEach(remplir);
+  const vus = new Set();
+  return (slot) => {
+    if (!vus.has(slot)) {
+      vus.add(slot);
+      return plan.get(slot) || null;
+    }
+    remplir(slot);
+    const photo = plan.get(slot) || null;
+    plan.delete(slot);
+    return photo;
+  };
+}
+
+/** Un emplacement photo avec sa photo (ou tel quel s'il n'en est pas un). */
+const avecPhoto = (item, photoDe) => (item.type === "photo" && item.slot && photoDe ? { ...item, photo: photoDe(item) } : item);
+
 /** Pose le décor de chaque section : decor = { nomDeSection: [éléments] } (decor.js). */
-export function renderMurs(decor, root = document) {
+export function renderMurs(decor, root = document, photoDe = null) {
   for (const mur of root.querySelectorAll(".as-mur[data-mur]")) {
-    const items = decor[mur.dataset.mur] || [];
+    const items = (decor[mur.dataset.mur] || []).map((it) => avecPhoto(it, photoDe));
     const scene = document.createElement("div");
     scene.className = "as-mur__scene";
     scene.append(...items.map(decorItem).filter(Boolean));
@@ -180,12 +314,15 @@ const miroir = ({ x, right, rot, ...item }) => ({
  * pour un chapitre à gauche (x / right depuis les bords de la liste des chapitres, top depuis le haut du
  * chapitre) ; retournées pour un chapitre à droite.
  */
-export function renderChapitres(ol, emplacements = []) {
+export function renderChapitres(ol, emplacements = [], photoDe = null) {
   if (!ol || !emplacements.length) return;
   [...ol.querySelectorAll(":scope > .as-chap")].forEach((chap, i) => {
     if (i === 0) return;
     const droite = chap.classList.contains("as-chap--droite");
-    const items = emplacements[(i - 1) % emplacements.length].map((it) => decorItem(droite ? miroir(it) : it)).filter(Boolean);
+    const items = emplacements[(i - 1) % emplacements.length]
+      .map((it) => avecPhoto(it, photoDe))
+      .map((it) => decorItem(droite ? miroir(it) : it))
+      .filter(Boolean);
     if (!items.length) return;
     const mur = document.createElement("div");
     mur.className = "as-chap__mur";

@@ -104,10 +104,27 @@
 svg.as-deco{fill:none;stroke:currentColor;stroke-width:1.15;overflow:visible}
 .as-deco--objet{color:var(--as-trait)}
 .as-deco--plan{color:var(--as-trait-clair)}
-.as-deco--photo img{display:block;width:100%;height:auto;filter:brightness(.72);box-shadow:0 6px 16px rgba(0,0,0,.5)}
-/* Attaches des photos : scotch, punaises (toujours discrètes) */
+/* Photos du mur (js/pages/association/mur-photos.js, emplacements de decor.js) : des « relevés » du local,
+   comme des tirages de repérage scotchés, une seule règle pour toutes. Marge papier claire ; photo
+   désaturée, contraste remonté, éclaircie selon sa luminosité (--as-lum, du manifeste : une photo sombre
+   l'est davantage, pour que toutes aient la même présence) ; deux voiles sur la photo seule : ombres
+   éclaircies (lighten), teinte violet nuit (color). Le cadre a la forme de l'emplacement (paysage 4/3,
+   portrait 3/4, any carré) : la photo est recadrée, la hauteur ne dépend jamais de la photo. */
+.as-deco--photo{padding:4px;background:#e2daee;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.as-deco--photo img{
+  display:block;width:100%;height:auto;object-fit:cover;
+  filter:grayscale(1) brightness(clamp(.95,calc(.46 / var(--as-lum,.46)),2)) contrast(1.14)
+}
+.as-deco--paysage img{aspect-ratio:4 / 3}
+.as-deco--portrait img{aspect-ratio:3 / 4}
+.as-deco--any img{aspect-ratio:1}
+.as-deco--photo::before,
+.as-deco--photo::after{content:"";position:absolute;inset:4px;pointer-events:none}
+.as-deco--photo::before{background:#2a1f4d;mix-blend-mode:lighten}
+.as-deco--photo::after{background:#6a52c4;mix-blend-mode:color}
+/* Attaches des photos : scotch, punaises (toujours discrètes), au-dessus des voiles */
 .as-deco .scotch{
-  position:absolute;width:clamp(34px,42%,72px);height:18px;
+  position:absolute;z-index:1;width:clamp(34px,42%,72px);height:18px;
   background:rgba(236,230,246,.32);box-shadow:0 1px 2px rgba(0,0,0,.3)
 }
 .as-deco .scotch--haut{top:-9px;left:50%;translate:-50% 0;rotate:-3deg}
@@ -116,7 +133,7 @@ svg.as-deco{fill:none;stroke:currentColor;stroke-width:1.15;overflow:visible}
 .as-deco .scotch--bg{bottom:-6px;left:-14px;rotate:32deg}
 .as-deco .scotch--bd{bottom:-6px;right:-14px;rotate:-32deg}
 .as-deco .punaise{
-  position:absolute;top:6px;width:9px;height:9px;border-radius:50%;
+  position:absolute;z-index:1;top:6px;width:9px;height:9px;border-radius:50%;
   background:radial-gradient(circle at 35% 35%,#ff9bdc,var(--as-rose) 55%,#7a1660);box-shadow:0 2px 3px rgba(0,0,0,.55)
 }
 .as-deco .punaise--haut{left:50%;translate:-50% 0}
@@ -155,6 +172,7 @@ svg.as-deco.as-deco--plein{fill:#120b30;color:color-mix(in srgb,var(--as-trait) 
 .as-deco--cadre{padding:9px 7px 8px;border:1.15px solid currentColor;border-radius:3px}
 /* Goulotte : deux traits verticaux qui partent du tableau électrique */
 .as-deco--goulotte{width:7px;border-inline:1.15px solid var(--as-trait)}
+/* Largeurs de chaque bp : recopiées dans mur.js (BP_MASQUE), qui ne crée l'image d'une photo que hors masque */
 @media (max-width:760px){.as-deco.is-desktop{display:none}}
 @media (max-width:1023px){.as-deco.is-large{display:none}}
 @media (max-width:1279px){.as-deco.is-xl{display:none}}
@@ -582,15 +600,6 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
   padding:20px 0 clamp(80px,calc(8vw / var(--zoom-units, 1)),120px)
 }
 .as-histoire .as-intro{max-width:560px}
-/* Photos backstage de l'histoire : plus éclairées qu'ailleurs, la lumière rose de la section les
-   fait ressortir (voile rose en screen sous les attaches, halo) */
-.as-collectif .as-deco--photo img,
-.as-histoire .as-deco--photo img,
-.as-rejoindre .as-deco--photo img{filter:brightness(1.15) contrast(1.08);box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 26px rgba(222,92,196,.22)}
-.as-collectif .as-deco--photo img{filter:brightness(1.45) contrast(1.1)}
-.as-collectif .as-deco--photo::before,
-.as-histoire .as-deco--photo::before,
-.as-rejoindre .as-deco--photo::before{content:"";position:absolute;inset:0;background:rgba(222,92,196,.16);mix-blend-mode:screen}
 /* Machine à écrire des feuilles de chapitre (assets/fonts/LICENSE-special-elite.txt : Apache 2.0) */
 @font-face{font-family:"Special Elite";font-weight:400;font-style:normal;font-display:swap;src:url("../../assets/fonts/special-elite-latin-400-normal.woff2") format("woff2")}
 

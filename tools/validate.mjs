@@ -102,6 +102,10 @@ if (eventPages.status !== 0) errors.push(...eventPages.stderr.trim().split("\n")
 const albumPages = spawnSync(process.execPath, [path.join(root, "tools", "album-pages.mjs"), "--check"], { encoding: "utf8" });
 if (albumPages.status !== 0) errors.push(...albumPages.stderr.trim().split("\n").filter(Boolean));
 
+/* ---------- 2 ter ter. photos du mur de L'association (manifeste et WebP, originaux s'ils sont là) ---------- */
+const murPhotos = spawnSync(process.execPath, [path.join(root, "tools", "mur-photos.mjs"), "--check"], { encoding: "utf8" });
+if (murPhotos.status !== 0) errors.push(...murPhotos.stderr.trim().split("\n").filter(Boolean));
+
 /* ---------- 2 quater. pages de/ et en/, sitemap à jour ---------- */
 const langPages = spawnSync(process.execPath, [path.join(root, "tools", "langues.mjs"), "--check"], { encoding: "utf8" });
 if (langPages.status !== 0) errors.push(...langPages.stderr.trim().split("\n").filter(Boolean));

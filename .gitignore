@@ -15,3 +15,6 @@ cms/.env
 docs/association-v3/assets/
 docs/association-v3/reference/affiches-maquette/
 docs/association-v3/reference/badge-white-reference.png
+# Originaux des médias non publiés (photos du mur de L'association : media-sources/association-mur/,
+# convertis par tools/mur-photos.mjs). Jamais versionnés : le dépôt est public.
+media-sources/

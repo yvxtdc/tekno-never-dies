@@ -15,8 +15,9 @@ import { TEAM } from "../data/equipe.js";
 import { esc, eventPath } from "./helpers.js";
 import { t, tr, lang, locale } from "../i18n/i18n.js";
 import { afficheHTML } from "../components/affiche.js";
-import { decor } from "./association/decor.js";
-import { renderMurs, renderChapitres, alignerParpaings } from "./association/mur.js";
+import { decor, ROTATION } from "./association/decor.js";
+import { MUR_PHOTOS } from "./association/mur-photos.js";
+import { renderMurs, renderChapitres, alignerParpaings, attribuerPhotos } from "./association/mur.js";
 import { chapitres, chapitresHTML, tracerFil } from "./association/chapitres.js";
 import { flyerImg, secoursVignettes } from "./association/flyers.js";
 
@@ -80,17 +81,20 @@ if (titreHistoire && debut) {
   }
 }
 
+/* ---------- Photos du mur : réparties une fois pour toute la page ---------- */
+const photoDe = attribuerPhotos(MUR_PHOTOS, decor, { rotation: ROTATION });
+
 /* ---------- L'histoire : les chapitres ---------- */
 const listeChapitres = document.getElementById("as-chapitres");
 if (listeChapitres) {
   listeChapitres.innerHTML = chapitresHTML(chapitres(HISTORY, EVENTS));
-  renderChapitres(listeChapitres, decor.chapitres);
+  renderChapitres(listeChapitres, decor.chapitres, photoDe);
   tracerFil(listeChapitres);
 }
 
 /* ---------- Le mur ---------- */
 const main = document.getElementById("main");
 if (main) {
-  renderMurs(decor, main);
+  renderMurs(decor, main, photoDe);
   alignerParpaings(main);
 }

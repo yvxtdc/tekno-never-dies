@@ -53,6 +53,12 @@ traduire dans `js/i18n/de.js` et `en.js`.
       Contexte : les flyers n'ont pas de dimensions dans `events.js` et leurs formats varient (du carré
       au 9:16) ; la page se rallonge quand ils arrivent. La base du CMS les connaît déjà (`media.width` /
       `media.height`) ; sur Association, une réserve `aspect-ratio: auto 4 / 5` limite seulement le décalage.
+- [ ] **CMS V1 des photos du mur (Association)** — branche à part, après la mise en ligne de la page.
+      Section « Mur de l'Association » (choix de médias, ordre, actif, emplacement épinglé), migration
+      `NNN_mur_photos.sql` : numéro à reprendre au moment voulu (dernière d'origin/main + branches en cours ;
+      017 au 22-12-2026). Export `js/data/mur-photos.js` (WebP 480/960 sans métadonnées, luminosité) dans
+      `MANAGED_MODULES` / `MANAGED_PATHS` ; la page le lit s'il est non vide, sinon le manifeste de
+      `tools/mur-photos.mjs`. Tests (export aller-retour, validation, permissions) ; nécessite update-cms.
 
 ## Administratif et légal
 - [ ] Numéro **RNA** (W…) dans `mentions-legales.html` (emplacement marqué par un commentaire).
