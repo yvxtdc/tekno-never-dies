@@ -160,18 +160,33 @@ Repères utiles déjà définis en tête de `decor.js` :
 
 | Élément | Taille | Opacité | Où |
 |---|---|---|---|
-| Plan anneau | 550 à 560 px (`min(560px, 50vw - 90px)`) | .55 | bas de L'histoire, à droite |
-| Plan portique | 330 px | .5 | haut de L'histoire, à droite de l'intro |
-| Plan de salle | 400 px | .5 | en face du chapitre IV |
-| Tag ICE BOILER | 600 px (`min(600px, 50vw - 120px)`) | .38 | bas de L'histoire, à gauche |
+| Plan anneau | 400 px | .45 | à droite du chapitre II, au-dessus de son année (`decor.chapitres[0]`) |
+| Plan portique | 380 px (`min(380px, 50vw - 350px)`, plus étroit vers 1280) | .45 | en face du chapitre III |
+| Plan de salle | 400 px | .45 | en face du chapitre IV |
+| Tag ICE BOILER | 400 px | .29 | sous le chapitre I (colonne libre, posé depuis le chapitre II) |
 | Petits tags | 80 à 290 px | .32 à .34 | un ou deux par section, jamais près d'un texte |
 | Pochoir « TND6TEM » (CSS) | `clamp(120px, 16vw, 240px)` | contour .3 | derrière le néon du crew |
 
-Sur téléphone, le tag ICE BOILER (300 px au plus, .3) et le plan de salle (260 px, .4) sont en bas de
-L'histoire, sous « La suite se colle par-dessus. », dans la place que leur réserve `association.css`
-(`padding-bottom` de `.as-histoire`) : entre les chapitres, chaque vide est traversé par le trait.
+Les plans et le tag ICE BOILER ne s'affichent qu'à partir de 1280 px (`xl`), dans les colonnes libres
+du zigzag : aucun ne domine les autres (même taille, même opacité). Sur téléphone, ils sont retirés :
+entre les chapitres, chaque vide est traversé par le trait.
 
 Plans et ICE BOILER sont en chargement différé (`loading="lazy"`, plans dans le sprite).
+
+### La scène et les très grands écrans
+
+Tout le décor est posé dans une scène centrée de 1720 px au plus (`--as-scene-max` sur `.as-page`) :
+`mur.js` place les éléments dans `.as-mur__scene`, et `--as-bord` (la marge de chaque côté) décale la
+gaine, le câble du plafond et le texte vertical. Au-delà, seuls les parpaings, la nuit et les lumières
+vont jusqu'aux bords. Le site applique en plus son zoom de mise en page (`--zoom`, `css/style.css`) :
+la scène ne se resserre donc qu'au-delà d'environ 2870 px d'écran (ou en dézoomant).
+
+### La lampe du haut de page
+
+La lampe (`.as-projecteur`, sa tige `.as-suspente` et le cône `.as-cone`) est hors de `.as-mur`, devant
+le logo : son bord lumineux recouvre un peu l'anneau du tag, puis le cône éclaire le tag. Taille :
+`--as-lampe-w` (124 unités de scène, abat-jour d'environ 95 px en 1440) ; hauteur du bord :
+`--as-lampe-bord`. Le câble (`.as-cable`) reste au plafond.
 
 Les traces (restes d'affiches) sont en papier clair (#ece6f6, texture de colle) à .16 à .2, avec une
 tranche claire le long des déchirures : jamais un aplat gris ni un cadre vide.

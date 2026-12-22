@@ -990,7 +990,6 @@ const PAGES = {
   "Quatre ans, couche après couche<span class=\"as-point\">.</span>": "Four years, layer upon layer<span class=\"as-point\">.</span>",
   "{n} ans, couche après couche": "{n} years, layer upon layer",
   "Sur un mur de local, chaque soirée se colle sur la précédente. Voici la nôtre, chapitre par chapitre : suis le trait.": "On a clubhouse wall, every party gets pasted over the last one. Here's ours, chapter by chapter: follow the line.",
-  "La suite se colle par-dessus.": "What comes next gets pasted on top.",
   "04 · Ce qu'on fait": "04 · What we do",
   "Ce qu'on fait<span class=\"as-point\">.</span>": "What we do<span class=\"as-point\">.</span>",
   "01 · Événements": "01 · Events",

@@ -21,7 +21,12 @@
   --as-marge:clamp(20px,calc(6.667vw / var(--zoom-units, 1)),96px);
   --as-tuile:224px 92px;                 /* motif des parpaings (assets/img/association/mur/parpaings.svg) */
   --as-plafond:78px;                     /* trait bas du plafond, depuis le haut de la page */
-  --as-gaine:44px;                       /* axe de la gaine, depuis le bord droit */
+  --as-gaine:44px;                       /* axe de la gaine, depuis le bord droit de la scène */
+  /* La scène du décor : centrée, alignée sur le contenu, 1720 px au plus. Au-delà (très grands écrans,
+     zoom arrière), seuls les parpaings, le plafond, le sol et les lumières continuent jusqu'aux bords.
+     --as-bord : la marge de chaque côté de la scène, à utiliser dans un calque de toute la largeur. */
+  --as-scene-max:1720px;
+  --as-bord:max(0px,calc((100% - var(--as-scene-max)) / 2));
   --as-sol:18px;                         /* épaisseur du sol (double trait), tout en bas du contenu */
   --as-deborde:360px;                    /* les lumières d'une section débordent d'autant en haut et en bas */
   position:relative;
@@ -50,12 +55,12 @@
 /* La gaine électrique : du plafond au sol, sans coupure d'une section à l'autre */
 .as-local__gaine{
   position:absolute;top:var(--as-plafond);bottom:var(--as-sol);
-  right:calc(var(--as-gaine) - 4px);width:8px;
+  right:calc(var(--as-bord) + var(--as-gaine) - 4px);width:8px;
   border-inline:1px solid var(--as-trait);opacity:.55
 }
 @media (max-width:760px){
   .as-local__plafond{height:6px;top:calc(var(--as-plafond) - 6px)}
-  .as-local__gaine{right:calc(var(--as-gaine) - 3px);width:6px}
+  .as-local__gaine{right:calc(var(--as-bord) + var(--as-gaine) - 3px);width:6px}
 }
 
 /* ---------- Les sections et leur calque de mur ---------- */
@@ -63,6 +68,8 @@
 .as-inner{position:relative;z-index:1;max-width:1440px;margin-inline:auto;padding-inline:var(--as-marge)}
 
 .as-mur{position:absolute;inset:0;z-index:0;overflow-x:clip;pointer-events:none}
+/* La scène du décor de la section (decor.js, posé par mur.js) */
+.as-mur__scene{position:absolute;top:0;bottom:0;left:var(--as-bord);right:var(--as-bord)}
 /* Lumières d'une section : leurs calques débordent de --as-deborde en haut et en bas, sous le contenu des
    sections voisines (niveau 1), pour s'estomper au lieu d'être coupées net. Dans --as-lit et --as-lueur,
    les positions verticales se comptent donc depuis le haut du calque : calc(var(--as-deborde) + 470px)
@@ -86,6 +93,11 @@
 .as-neon svg{display:block;fill:none;stroke:var(--as-trait-clair);stroke-width:1.6;overflow:visible}
 .as-lampe__corps{fill:#150d3b}
 .as-lampe__ampoule{fill:#fff6ea;stroke:#fff}
+/* La lampe du haut de page : sous l'abat-jour, une lumière dégradée et un bord lumineux (pas de tache
+   blanche pleine) */
+.as-projecteur .as-lampe__dedans{fill:url(#as-lampe-dedans);stroke:none}
+.as-projecteur .as-lampe__halo{fill:none;stroke:rgba(255,232,206,.55);stroke-width:6}
+.as-projecteur .as-lampe__bord{fill:none;stroke:#fff1de;stroke-width:1.8}
 
 /* ---------- Le décor posé par js/pages/association/decor.js ---------- */
 .as-deco{position:absolute;display:block;max-width:none;height:auto;pointer-events:none}
@@ -204,25 +216,45 @@ svg.as-deco.as-deco--plein{fill:#120b30;color:color-mix(in srgb,var(--as-trait) 
     radial-gradient(ellipse 760px 560px at 50% calc(var(--as-deborde) + 470px),rgba(255,240,226,.10),transparent 70%),
     radial-gradient(ellipse 620px 260px at 50% calc(100% - 310px),rgba(255,236,220,.07),transparent 75%),
     radial-gradient(ellipse 900px 360px at 39% calc(100% - 260px),rgba(193,177,255,.06),transparent 75%);
-  /* Hauteur du projecteur : la place entre le plafond et le haut de l'anneau du logo (156 unités), moins
-     12 px de jour */
-  --as-lampe-h:clamp(22px,calc(156 * var(--as-u) - var(--as-plafond) - 12px),56px);
+  /* La lampe (abat-jour de 107 unités, 95 px en 1440 × 900) : son bord lumineux descend juste sous le haut de l'anneau du logo
+     (156 unités), qu'elle recouvre un peu ; elle pend du plafond au bout de sa tige (au moins 6 px) */
+  --as-lampe-w:calc(124 * var(--as-u));
+  --as-lampe-bord:166;
+  --as-lampe-h:calc(var(--as-lampe-w) * 84 / 120);
+  --as-lampe-top:max(calc(var(--as-plafond) + 6px),calc(var(--as-lampe-bord) * var(--as-u) - var(--as-lampe-h) * 70 / 84));
+  --as-lampe-bas:calc(var(--as-lampe-top) + var(--as-lampe-h) * 70 / 84);
   display:flex;align-items:flex-end;
   min-height:var(--as-h);
   padding:calc(var(--as-plafond) + var(--safe-top)) 0 88px
 }
 .as-hero .as-inner{width:100%}
-.as-projecteur{position:absolute;left:50%;translate:-50% 0;top:calc(var(--as-plafond) - 1px);height:var(--as-lampe-h);width:calc(var(--as-lampe-h) * 120 / 56)}
+/* La lampe passe devant le logo (niveau 2, au-dessus de la scène) : c'est le seul décor de ce niveau, loin
+   des textes du haut de page */
+.as-projecteur{position:absolute;z-index:2;left:50%;translate:-50% 0;top:var(--as-lampe-top);width:var(--as-lampe-w);height:var(--as-lampe-h);pointer-events:none}
+.as-suspente{
+  position:absolute;z-index:2;left:50%;translate:-50% 0;top:calc(var(--as-plafond) - 1px);
+  width:2px;height:calc(var(--as-lampe-top) - var(--as-plafond) + 2px);background:var(--as-trait-clair);pointer-events:none
+}
+/* La rosace au plafond */
+.as-suspente::before{content:"";position:absolute;left:50%;top:0;translate:-50% 0;width:20px;height:5px;border:1.5px solid var(--as-trait-clair);border-top:0;background:#150d3b}
+/* La lumière que la lampe pose sur le logo, devant lui : un cône léger qui s'efface avant son centre */
+.as-cone{
+  position:absolute;z-index:2;left:0;right:0;top:0;height:calc(var(--as-lampe-bas) + 300 * var(--as-u));pointer-events:none;
+  background:conic-gradient(from 162deg at 50% calc(var(--as-lampe-bas) - 60 * var(--as-u)),transparent 0deg,rgba(255,244,232,.05) 6deg,rgba(255,244,232,.13) 18deg,rgba(255,244,232,.05) 30deg,transparent 36deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent var(--as-lampe-bas),#000 calc(var(--as-lampe-bas) + 30px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent var(--as-lampe-bas),#000 calc(var(--as-lampe-bas) + 30px),transparent 100%);
+  mix-blend-mode:screen
+}
 /* Le câble du projecteur, le long du plafond jusqu'à la gaine */
 .as-cable{
-  position:absolute;left:50%;right:var(--as-gaine);top:var(--as-plafond);width:auto;height:14px;
+  position:absolute;left:50%;right:calc(var(--as-bord) + var(--as-gaine));top:var(--as-plafond);width:auto;height:14px;
   fill:none;stroke:var(--as-trait);stroke-width:1.1;overflow:visible;opacity:.55
 }
 .as-cable path{vector-effect:non-scaling-stroke}
 /* Le faisceau : un cône de lumière chaude qui descend jusque dans « Le collectif » en s'estompant */
 .as-faisceau{
   position:absolute;left:0;right:0;top:0;height:calc(100% + 520px);
-  background:conic-gradient(from 160deg at 50% calc(var(--as-plafond) + var(--as-lampe-h) - 6px),transparent 0deg,rgba(255,244,232,.04) 5deg,rgba(255,244,232,.13) 12deg,rgba(255,244,232,.2) 20deg,rgba(255,244,232,.13) 28deg,rgba(255,244,232,.04) 35deg,transparent 40deg);
+  background:conic-gradient(from 160deg at 50% calc(var(--as-lampe-bas) - 60 * var(--as-u)),transparent 0deg,rgba(255,244,232,.04) 5deg,rgba(255,244,232,.13) 12deg,rgba(255,244,232,.2) 20deg,rgba(255,244,232,.13) 28deg,rgba(255,244,232,.04) 35deg,transparent 40deg);
   -webkit-mask-image:linear-gradient(180deg,#000 0,#000 52%,rgba(0,0,0,.35) 75%,transparent 100%);
   mask-image:linear-gradient(180deg,#000 0,#000 52%,rgba(0,0,0,.35) 75%,transparent 100%);
   mix-blend-mode:screen
@@ -268,7 +300,7 @@ svg.as-deco.as-deco--plein{fill:#120b30;color:color-mix(in srgb,var(--as-trait) 
 .as-riso .as-scotch{left:calc(-10 * var(--as-u));top:calc(-10 * var(--as-u));width:calc(70 * var(--as-u));rotate:-33deg}
 
 .as-hero__vertical{
-  position:absolute;z-index:1;left:clamp(10px,calc(1.4vw / var(--zoom-units, 1)),20px);top:calc(var(--as-plafond) + 12px);
+  position:absolute;z-index:1;left:calc(var(--as-bord) + clamp(10px,calc(1.4vw / var(--zoom-units, 1)),20px));top:calc(var(--as-plafond) + 12px);
   margin:0;writing-mode:vertical-rl;rotate:180deg;
   font:700 11px/1 var(--text);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.4);white-space:nowrap
 }
@@ -323,13 +355,13 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
   }
   .as-faisceau{
     height:calc(100% + 350px);
-    background:conic-gradient(from 160deg at 50% calc(var(--as-plafond) + var(--as-lampe-h) - 4px),transparent 0deg,rgba(255,244,232,.04) 5deg,rgba(255,244,232,.14) 12deg,rgba(255,244,232,.2) 20deg,rgba(255,244,232,.14) 28deg,rgba(255,244,232,.04) 35deg,transparent 40deg);
+    background:conic-gradient(from 160deg at 50% calc(var(--as-lampe-bas) - 40 * var(--as-u)),transparent 0deg,rgba(255,244,232,.04) 5deg,rgba(255,244,232,.14) 12deg,rgba(255,244,232,.2) 20deg,rgba(255,244,232,.14) 28deg,rgba(255,244,232,.04) 35deg,transparent 40deg);
     -webkit-mask-image:linear-gradient(180deg,#000 0,#000 50%,rgba(0,0,0,.3) 74%,transparent 100%);
     mask-image:linear-gradient(180deg,#000 0,#000 50%,rgba(0,0,0,.3) 74%,transparent 100%)
   }
   .as-flaque{background:radial-gradient(ellipse 230px 200px at 50% calc(305 * var(--as-u)),rgba(255,236,220,.2),transparent 75%)}
-  /* Haut de l'anneau du logo à 153 unités */
-  .as-hero{--as-lampe-h:clamp(18px,calc(153 * var(--as-u) - var(--as-plafond) - 12px),40px)}
+  /* Haut de l'anneau du logo à 153 unités : abat-jour de 60 unités */
+  .as-hero{--as-lampe-w:calc(70 * var(--as-u));--as-lampe-bord:161}
   .as-logo{left:calc(50% - 155 * var(--as-u));top:calc(150 * var(--as-u));width:calc(310 * var(--as-u))}
   .as-riso{display:none}
   .as-affiche a{box-shadow:0 8px 18px rgba(0,0,0,.6)}
@@ -371,7 +403,8 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
 @media (prefers-reduced-motion:no-preference){
   .as-faisceau,
   .as-flaque,
-  .as-projecteur .as-lampe__ampoule{animation:as-gresille .9s linear .1s both}
+  .as-cone,
+  .as-projecteur .as-lampe__lueur{animation:as-gresille .9s linear .1s both}
   .as-logo{animation:as-logo-allume .9s linear .1s both}
   .as-affiche,
   .as-riso{animation:as-pose .38s cubic-bezier(.2,.9,.3,1.15) both}
@@ -548,11 +581,6 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
     radial-gradient(ellipse 760px 300px at 40% calc(100% - var(--as-deborde) - 200px),rgba(222,70,170,.22),transparent 72%);
   padding:20px 0 clamp(80px,calc(8vw / var(--zoom-units, 1)),120px)
 }
-/* À partir de 1280 px, sous le dernier chapitre : le plan de la structure anneau et le tag ICE BOILER
-   (decor.js), dans la hauteur laissée sous « La suite se colle par-dessus. » */
-@media (min-width:1280px){
-  .as-histoire{padding-bottom:520px}
-}
 .as-histoire .as-intro{max-width:560px}
 /* Photos backstage de l'histoire : plus éclairées qu'ailleurs, la lumière rose de la section les
    fait ressortir (voile rose en screen sous les attaches, halo) */
@@ -582,9 +610,11 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
 .as-chap--flyers{--as-chap-l:600px}
 .as-chap--droite{align-self:flex-end}
 .as-chap + .as-chap{margin-top:40px}
+/* Zigzag : chaque chapitre remonte à côté du précédent ; assez d'écart entre eux pour que leurs colonnes
+   libres reçoivent le tag ICE BOILER (sous le chapitre I) et le plan du portique (à côté du III) */
 @media (min-width:1280px){
   .as-chap{max-width:calc(50% - 24px)}
-  .as-chap + .as-chap{margin-top:-90px}
+  .as-chap + .as-chap{margin-top:-10px}
 }
 .as-chap__annee{
   margin:0;font:400 140px/1 var(--display);letter-spacing:-.03em;
@@ -630,7 +660,9 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
 .as-chap__flyer:nth-child(3){--as-fly-rot:-2deg;margin-top:20px}
 .as-chap--flyers.as-chap--droite .as-chap__flyer:first-child{margin-top:-20px}
 .as-chap__flyer a{display:block;rotate:var(--as-fly-rot);box-shadow:0 14px 28px rgba(0,0,0,.6)}
-.as-chap__flyer img{display:block;width:100%;height:auto}
+/* Place réservée avant le chargement (lazy) : format 4/5 tant que l'image n'est pas là, puis son vrai
+   format (« auto ») ; évite que les chapitres suivants remontent sous le décor pendant le chargement */
+.as-chap__flyer img{display:block;width:100%;height:auto;aspect-ratio:auto 4 / 5}
 .as-chap__flyer a:focus-visible{outline:3px solid var(--lav);outline-offset:4px}
 /* Étiquette Dymo de la fréquentation, collée au bas du flyer */
 .as-dymo{
@@ -642,7 +674,6 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
   rotate:-2deg;z-index:2;pointer-events:none
 }
 .as-chap__flyer:nth-child(2) .as-dymo{rotate:1.5deg}
-.as-histoire__suite{margin:70px 0 0;font:italic 400 15px/1.5 var(--text);color:rgba(255,255,255,.72)}
 @media (max-width:760px){
   .as-histoire__fil{margin-top:30px}
   .as-chap{width:100%;max-width:none}
@@ -670,15 +701,12 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
   .as-chap__flyer:nth-child(2){margin-top:30px}
   .as-chap--flyers.as-chap--droite .as-chap__flyer:first-child{margin-top:0}
   .as-dymo{min-height:28px;padding:6px 10px 5px;font-size:11px;letter-spacing:.16em}
-  .as-histoire__suite{margin-top:40px;font-size:14px}
 }
 @media (max-width:760px){
   .as-histoire{
     --as-lit:ellipse 300px 900px at 50% 50%;
     --as-lueur:radial-gradient(ellipse 340px 900px at 50% 50%,rgba(182,38,154,.14),transparent 70%);
-    /* En bas, sous « La suite se colle par-dessus. », la place du tag ICE BOILER et du plan de salle
-       (decor.js) : entre les chapitres, chaque vide est traversé par le trait */
-    padding:40px 0 340px
+    padding:40px 0 50px
   }
 }
 
@@ -766,21 +794,30 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
 .as-affichette p{margin:0 0 10px;font-size:12px;line-height:1.45;color:#2e2058}
 .as-affichette a{font:700 11px/1.4 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--violet)}
 .as-affichette a:focus-visible{outline:3px solid var(--lav);outline-offset:3px}
-.as-affichette .as-ruban{left:80px;top:-12px;width:80px;rotate:-3deg}
+/* Un seul ruban adhésif, centré sur le haut */
+.as-affichette .as-ruban{left:50%;translate:-50% 0;top:-12px;width:80px;rotate:-3deg}
 /* Les languettes prédécoupées, chacune sur son papier : l'e-mail à la verticale (tourné de 180° : la
-   bordure de droite passe à gauche), la 3e arrachée (il n'en reste qu'un bout) */
-.as-languettes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+   bordure de droite passe à gauche, le bas en haut). La ligne de découpe sous le texte est un seul
+   pointillé continu sur toute la largeur ; entre les languettes, des pointillés verticaux tous calés de
+   la même façon (même hauteur, même départ). La 3e est arrachée : il n'en reste qu'un bout de papier
+   déchiré qui pend sous la ligne de découpe, et le mur se voit dessous. */
+.as-languettes{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.as-languettes::before{
+  content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:1.5px;
+  background:repeating-linear-gradient(90deg,rgba(66,38,182,.5) 0 4px,transparent 4px 8px)
+}
 .as-languettes span{
   display:block;height:104px;padding:6px 0;overflow:hidden;background:#ece6f5;
-  border-bottom:1.5px dashed rgba(66,38,182,.5);
   border-right:1.5px dashed rgba(66,38,182,.5);
   writing-mode:vertical-rl;rotate:180deg;text-align:center;
   font:700 8px/1 var(--text);letter-spacing:.03em;color:#2a1680;white-space:nowrap
 }
 .as-languettes span:first-child{border-right:0}
+/* Le bout arraché : le haut visible est le bas de l'élément (tourné de 180°), d'où une découpe écrite
+   à l'envers : papier plein en bas de l'élément, bord déchiré irrégulier vers son haut */
 .as-languettes .is-arrachee{
-  height:12px;padding:0;color:transparent;border-right:0;
-  clip-path:polygon(0 0,100% 0,100% 45%,78% 100%,52% 55%,28% 100%,0 60%)
+  height:24px;padding:0;color:transparent;
+  clip-path:polygon(0 100%,100% 100%,100% 46%,93% 30%,86% 50%,72% 20%,64% 33%,49% 6%,38% 40%,30% 24%,18% 46%,9% 28%,0 36%)
 }
 @media (max-width:760px){
   .as-rejoindre{

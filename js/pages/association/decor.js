@@ -137,56 +137,47 @@ export const decor = {
     GAINE.boite({ bottom: 150 }),
     GAINE.boite({ top: 80 }, "mobile")
   ],
-  // L'histoire, à partir de 1280 px (en dessous, les chapitres descendent en escalier : décor allégé) :
-  // - en haut, à droite de l'introduction et au-dessus du deuxième chapitre : le plan du portique, une
-  //   photo de soirée et le pass CREW au clou ;
-  // - sous le dernier chapitre (la section garde 520 px pour eux : association.css) : à droite le grand
-  //   plan de la structure anneau, à gauche le tag ICE BOILER, le gaffer et le tag « sound system ».
-  // Entre les chapitres : decor.chapitres, ci-dessous.
+  // L'histoire, à partir de 1280 px (en dessous, les chapitres descendent en escalier : décor allégé).
+  // Trois plans de même taille (400 px environ, opacité .45), chacun près du chapitre dont il parle, et
+  // le tag ICE BOILER : ils sont posés avec les chapitres (decor.chapitres, ci-dessous) pour les suivre
+  // quand l'introduction change de hauteur. Ici : le pass CREW au clou, à droite de l'introduction.
   histoire: [
-    { type: "plan", ref: "plan-portique-stacks", x: colonne(600), top: 200, w: 330, rot: -1, op: 0.5, bp: "xl" },
-    { type: "photo", src: "assets/img/association/mur/photos/soiree2.webp", right: colonne(20), top: 240, w: 150, rot: 4, attache: "scotch", op: 0.8, bp: "xl" },
-    { type: "objet", ref: "pass", right: colonne(44), top: 380, w: 74, bp: "xl" },
-    { type: "plan", ref: "plan-structure-anneau", right: colonne(20), bottom: 40, w: "calc(min(560px, 50vw - 90px))", rot: -1.5, op: 0.55, bp: "xl" },
-    { type: "tag", ...ICEBOILER, x: colonne(0), bottom: 250, w: "calc(min(600px, 50vw - 120px))", rot: -3, op: 0.38, bp: "xl" },
-    { type: "objet", ref: "tapes", x: colonne(30), bottom: 60, w: 96, bp: "xl" },
-    { type: "tag", src: "assets/img/association/mur/tags/tag-soundsys.webp", x: colonne(200), bottom: 70, w: 260, rot: 2, bp: "xl" },
-    // Tablette et petit ordinateur (761 à 1279 px) : le tag « sound system » à droite de « La suite se
-    // colle par-dessus. »
-    { type: "tag", src: "assets/img/association/mur/tags/tag-soundsys.webp", right: 130, bottom: 30, w: 240, rot: 2, bp: "moyen" },
-    // Téléphone : sous « La suite se colle par-dessus. », dans le bas agrandi pour eux (association.css),
-    // le tag ICE BOILER puis le plan de salle ; entre les chapitres, chaque vide est traversé par le trait
-    { type: "tag", ...ICEBOILER, x: 14, bottom: 230, w: "calc(min(300px, 100vw - 34px))", rot: -3, op: 0.3, bp: "mobile" },
-    { type: "plan", ref: "plan-salle", right: 18, bottom: 34, w: 260, rot: 1.5, op: 0.4, bp: "mobile" },
+    { type: "objet", ref: "pass", x: colonne(600), top: 250, w: 74, bp: "xl" },
+    // Tablette et petit ordinateur (761 à 1279 px) : le tag « sound system » en bas à gauche, à côté du
+    // dernier chapitre
+    { type: "tag", src: "assets/img/association/mur/tags/tag-soundsys.webp", x: 40, bottom: 30, w: 240, rot: 2, bp: "moyen" },
     GAINE.prise({ top: 440 }),
     GAINE.boite({ bottom: 230 }, "large"),
     GAINE.prise({ top: 260 }, "mobile"),
     GAINE.boite({ bottom: 220 }, "mobile")
   ],
-  // Les chapitres de l'histoire, à partir du deuxième, en boucle (rendu : renderChapitres, mur.js) :
-  // posés en face du chapitre, dans la colonne que le zigzag laisse libre (1280 px et plus). Écrits pour
-  // un chapitre à gauche : x / right depuis les bords de la liste des chapitres, top depuis le haut du
-  // chapitre (son année géante) ; retournés pour un chapitre à droite. Ils restent hors du trait.
-  // Sur téléphone (chapitres empilés, 70 px entre eux) : dans l'espace entre deux chapitres, du côté
-  // où ne passe pas le trait, ou à côté de l'année géante, du côté où elle laisse le mur libre.
+  // Les chapitres de l'histoire, à partir du deuxième, en boucle (rendu : renderChapitres, mur.js).
+  // Écrits pour un chapitre à gauche : x / right depuis les bords de la liste des chapitres, top depuis le
+  // haut du chapitre (son année géante) ; retournés pour un chapitre à droite (x ↔ right). Ils restent
+  // hors du trait. Un chapitre de plus reprend la liste au début : vérifier alors sa place.
+  // Sur téléphone (chapitres empilés, 70 px entre eux, chaque vide traversé par le trait) : presque rien.
   chapitres: [
-    // En face d'un chapitre à droite (II) : sur téléphone, une photo de soirée entre les deux chapitres,
-    // du côté où ne passe pas le trait
+    // Chapitre II (2024, l'association est créée, le collectif s'équipe), à droite :
+    // - au-dessus de lui, du même côté (x, retourné : à droite), le plan de la structure anneau ;
+    // - en face (right, retourné : à gauche), sous le chapitre I, le tag ICE BOILER, juste avant le
+    //   chapitre III (2025, la première ICE BOILER) ;
+    // - sur téléphone, une photo de soirée entre les deux chapitres, du côté où ne passe pas le trait.
     [
+      { type: "plan", ref: "plan-structure-anneau", x: 20, top: -350, w: 400, rot: -1.5, op: 0.45, bp: "xl" },
+      { type: "tag", ...ICEBOILER, right: 0, top: 70, w: 400, rot: -3, op: 0.29, bp: "xl" },
       { type: "photo", src: "assets/img/association/mur/photos/soiree2.webp", x: 4, top: -60, w: 70, rot: -3, attache: "scotch", op: 0.75, bp: "mobile" }
     ],
-    // En face d'un chapitre à gauche (III) : deux photos backstage (les plus claires : une photo sombre ne
-    // montrerait que son cadre, surtout avec quatre scotchs)
+    // Chapitre III (2025), à gauche : en face, sous le chapitre II et hors du trait, le plan du portique
     [
-      { type: "photo", src: "assets/img/association/mur/photos/structure.webp", right: 30, top: 138, w: 118, rot: 4, attache: "quatre-scotchs", op: 0.75, bp: "xl" },
-      // Plus bas que le trait qui arrive sur ce chapitre, au-dessus de l'année du suivant
-      { type: "photo", src: "assets/img/association/mur/photos/rig.webp", x: "calc(50% + 150px)", top: 194, w: 84, rot: -3, attache: "punaise", op: 0.75, bp: "xl" }
-      // Sur téléphone, rien : à côté de l'année, un tag toucherait la flèche qui arrive sur la feuille
+      // 370 px en 1440, 380 au-delà ; plus étroit en dessous, pour rester à droite du trait qui arrive sur la feuille
+      { type: "plan", ref: "plan-portique-stacks", right: 10, top: 36, w: "calc(min(380px, 50vw - 350px))", rot: -1, op: 0.45, bp: "xl" }
+      // Sur téléphone, rien : à côté de l'année, un élément toucherait la flèche qui arrive sur la feuille
     ],
-    // En face d'un chapitre à droite (IV) : le plan de salle d'ICE BOILER, sous les flyers du chapitre
-    // précédent et hors du trait (qui part du bas de la feuille précédente)
+    // Chapitre IV (2026), à droite : en face, sous les flyers du chapitre précédent et hors du trait, le
+    // plan de salle d'ICE BOILER et une photo du montage
     [
-      { type: "plan", ref: "plan-salle", right: 14, top: 134, w: 400, rot: 1, op: 0.5, bp: "xl" }
+      { type: "plan", ref: "plan-salle", right: 14, top: 134, w: 400, rot: 1, op: 0.45, bp: "xl" },
+      { type: "photo", src: "assets/img/association/mur/photos/structure.webp", right: 450, top: 170, w: 110, rot: 4, attache: "quatre-scotchs", op: 0.75, bp: "xl" }
       // Sur téléphone, rien : le décor y est aussi retourné, il tomberait sous l'année géante
     ]
   ],
@@ -217,10 +208,12 @@ export const decor = {
     { type: "objet", ref: "case", x: 430, bottom: 18, w: 200, etiquette: "TND6TEM · SUB L", bp: "large" },
     { type: "objet", ref: "caseT", x: 466, bottom: 145, w: 118, etiquette: "RACK 02\nFRAGILE", bp: "large" },
     { type: "photo", src: "assets/img/association/mur/photos/salle-vide-1.webp", x: 470, top: 16, w: 120, rot: 3, attache: "punaise", op: 0.75, bp: "large" },
-    { type: "objet", ref: "cable", right: avantAffichette(140), bottom: 10, w: 100, rot: 180, bp: "xl" },
+    // Deux caisses empilées d'aplomb (celle du dessus pleine : elle cache ce qui dépasse de celle du
+    // dessous) ; à côté, le touret de câble posé au sol, son câble qui file vers la gauche
     { type: "objet", ref: "crate", right: avantAffichette(30), bottom: 18, w: 120, bp: "xl" },
-    { type: "objet", ref: "crate", right: avantAffichette(24), bottom: 95, w: 120, rot: -2, bp: "xl" },
-    { type: "objet", ref: "stack", right: avantAffichette(36), bottom: 170, w: 100, bp: "xl" },
+    { type: "objet", ref: "crate", right: avantAffichette(30), bottom: 95, w: 120, plein: true, bp: "xl" },
+    { type: "objet", ref: "stack", right: avantAffichette(166), bottom: 18, w: 96, bp: "xl" },
+    { type: "objet", ref: "cable", right: avantAffichette(256), bottom: 10, w: 100, rot: 180, bp: "xl" },
     { type: "tag", src: "assets/img/association/mur/tags/tag-tnd6tem.webp", right: avantAffichette(10), top: 40, w: 170, rot: -4, bp: "xl" },
     { type: "objet", ref: "ladder", right: 66, bottom: 18, w: 84, bp: "xl" },
     // Téléphone : un stack contre l'affichette (220 px + 8 px de marge, association.css), à 8 px de son

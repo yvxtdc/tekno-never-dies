@@ -134,9 +134,12 @@
         <span class="as-flaque"></span>
         <!-- le câble du projecteur, tenu par des cavaliers au plafond, jusqu'à la boîte de la gaine (decor.js) -->
         <svg class="as-cable" viewBox="0 0 672 14" preserveAspectRatio="none" focusable="false"><path d="M0 0C180 6 480 2 672 8"/><path d="M120 -4v10M260 -4v10M400 -4v10M540 -4v10"/></svg>
-        <!-- le projecteur, vissé au plafond au-dessus du logo (sa taille suit la place libre : association.css) -->
-        <svg class="as-projecteur" viewBox="0 0 120 56" focusable="false"><path d="M40 1h40M60 1v7M42 8h36M42 8v16M78 8v16"/><path class="as-lampe__corps" d="M47 12h26l9 32H38z"/><path d="M44 22h32M42 32h36"/><ellipse class="as-lampe__ampoule" cx="60" cy="45" rx="23" ry="6"/></svg>
       </div>
+      <!-- La lampe, pendue au plafond au-dessus du logo, devant lui : sa tige, l'abat-jour (bord lumineux,
+           lumière dedans) et la lumière qu'elle pose sur le logo (tailles : association.css) -->
+      <span class="as-suspente" aria-hidden="true"></span>
+      <svg class="as-projecteur" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><defs><radialGradient id="as-lampe-dedans" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3e2" stop-opacity=".7"/><stop offset=".6" stop-color="#ffe6cc" stop-opacity=".3"/><stop offset="1" stop-color="#ffe0c4" stop-opacity=".06"/></radialGradient><filter id="as-lampe-flou" x="-20%" y="-150%" width="140%" height="400%"><feGaussianBlur stdDeviation="3"/></filter></defs><path class="as-lampe__corps" d="M52 0h16v6H52zM46 6h28l38 64H8z"/><path d="M37 22h46M26 40h68M17 56h86"/><g class="as-lampe__lueur"><ellipse class="as-lampe__dedans" cx="60" cy="70" rx="52" ry="8"/><ellipse class="as-lampe__halo" cx="60" cy="70" rx="52" ry="8" filter="url(#as-lampe-flou)"/><ellipse class="as-lampe__bord" cx="60" cy="70" rx="52" ry="8"/></g></svg>
+      <span class="as-cone" aria-hidden="true"></span>
       <!-- La scène : le logo tagué au centre du mur, dans le faisceau, et les affiches des dernières soirées
            collées autour, en partie par-dessus (js/pages/association.js : les 4 dernières soirées de
            js/data/events.js qui ont un flyer, ni annulées ni démos). -->
@@ -237,7 +240,6 @@
         <div class="as-histoire__fil">
           <ol class="as-chapitres" id="as-chapitres"></ol>
         </div>
-        <p class="as-histoire__suite">What comes next gets pasted on top.</p>
       </div>
     </section>
 

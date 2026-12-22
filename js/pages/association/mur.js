@@ -1,8 +1,10 @@
 /**
  * Page L'association : rendu du décor du mur (objets au trait, plans, photos, tags) à partir de la
  * configuration js/pages/association/decor.js. Chaque section de la page porte son calque
- * <div class="as-mur" data-mur="nom"> : ses éléments y sont posés en absolu, par rapport à la section.
- * Un élément ancré en bas (bottom) suit donc le bas de sa section quand elle grandit.
+ * <div class="as-mur" data-mur="nom"> : ses éléments y sont posés en absolu dans sa scène
+ * (.as-mur__scene : toute la hauteur de la section, centrée, 1720 px de large au plus, association.css).
+ * Un élément ancré en bas (bottom) suit donc le bas de sa section quand elle grandit ; ancré à gauche ou
+ * à droite, il suit le bord de la scène, pas celui de la fenêtre (très grands écrans, zoom arrière).
  *
  * Le décor est purement visuel : calques en aria-hidden, sans pointeur ni focus (association.css).
  * Mode d'emploi pour l'équipe : docs/association.md.
@@ -159,7 +161,10 @@ export function decorItem(item) {
 export function renderMurs(decor, root = document) {
   for (const mur of root.querySelectorAll(".as-mur[data-mur]")) {
     const items = decor[mur.dataset.mur] || [];
-    mur.append(...items.map(decorItem).filter(Boolean));
+    const scene = document.createElement("div");
+    scene.className = "as-mur__scene";
+    scene.append(...items.map(decorItem).filter(Boolean));
+    mur.append(scene);
   }
 }
 

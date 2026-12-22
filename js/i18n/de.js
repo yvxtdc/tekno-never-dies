@@ -990,7 +990,6 @@ const PAGES = {
   "Quatre ans, couche après couche<span class=\"as-point\">.</span>": "Vier Jahre, Schicht um Schicht<span class=\"as-point\">.</span>",
   "{n} ans, couche après couche": "{n} Jahre, Schicht um Schicht",
   "Sur un mur de local, chaque soirée se colle sur la précédente. Voici la nôtre, chapitre par chapitre : suis le trait.": "An der Wand eines Vereinsraums klebt jede Party über der vorherigen. Hier ist unsere, Kapitel für Kapitel: Folge der Linie.",
-  "La suite se colle par-dessus.": "Was kommt, klebt darüber.",
   "04 · Ce qu'on fait": "04 · Was wir machen",
   "Ce qu'on fait<span class=\"as-point\">.</span>": "Was wir machen<span class=\"as-point\">.</span>",
   "01 · Événements": "01 · Events",
