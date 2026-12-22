@@ -22,8 +22,12 @@ export const SYMBOLES = {
   ladder: [110, 520], truss: [64, 480], crate: [140, 90], ext: [60, 170], exit: [160, 64], clock: [90, 90],
   cee: [70, 86], phones: [90, 120], pass: [120, 140], tapes: [120, 110], par: [90, 110], sheet: [120, 160],
   drape: [420, 130], shelf: [480, 40], stand: [120, 420], stick: [60, 60], stack: [120, 70], cable: [240, 24],
-  "plan-structure-anneau": [470, 430], "plan-portique-stacks": [540, 480], "plan-salle": [420, 280]
+  "plan-structure-anneau": [530, 430], "plan-portique-stacks": [540, 480], "plan-salle": [420, 280]
 };
+
+/* Plaque d'étiquette des caisses ([x, y, largeur, hauteur] dans le viewBox du symbole) : l'inscription d'un
+   objet (etiquette, decor.js) y est centrée, à une taille qui tient dans la plaque. */
+export const PLAQUES = { case: [30, 56, 140, 46], caseT: [16, 58, 98, 40] };
 
 // Façons de tenir une photo au mur (association.css, « Attaches »)
 const ATTACHES = {
@@ -34,9 +38,20 @@ const ATTACHES = {
   "quatre-scotchs": ["scotch scotch--hg", "scotch scotch--hd", "scotch scotch--bg", "scotch scotch--bd"]
 };
 
-// Opacité par défaut de chaque type (brief : objets .55-.6, plans .45-.5, photos .55, tags .22-.3 ;
-// traces d'affiches arrachées .45 comme dans la maquette)
-const OPACITE = { objet: 0.58, plan: 0.48, photo: 0.55, tag: 0.26, trace: 0.45, goulotte: 0.58, texte: 0.58 };
+// Opacité par défaut de chaque type (brief : objets .55-.6, plans .5-.55, photos .55, tags .3-.35).
+// Trace : le papier de ses lambeaux a sa propre transparence (.15 à .2, association.css).
+const OPACITE = { objet: 0.58, plan: 0.52, photo: 0.55, tag: 0.32, trace: 1, goulotte: 0.58, texte: 0.58 };
+
+// Reste d'une affiche arrachée : deux coins de papier restés sous leur scotch, des lambeaux le long des
+// bords (association.css, .as-deco--trace). Jamais de cadre vide.
+const LAMBEAUX = ["coin coin--g", "coin coin--d", "lambeau lambeau--1", "lambeau lambeau--2", "lambeau lambeau--3"];
+
+/** Taille de police (unités du viewBox) d'une inscription qui tient dans sa plaque, ligne par ligne. */
+function taillePlaque(lignes, [, , l, h]) {
+  const long = Math.max(...lignes.map((t) => t.length));
+  // Archivo Black en capitales, espacement .08 em : environ 0,78 em par caractère
+  return Math.min(14, (l - 14) / (long * 0.78), (h - 10) / (lignes.length * 1.15));
+}
 
 const SVG = "http://www.w3.org/2000/svg";
 const px = (v) => (typeof v === "number" ? `${v}px` : v);
@@ -52,6 +67,7 @@ export function decorItem(item) {
   if (type !== "goulotte" && type !== "texte" && w == null) return avertir("il faut w", item), null;
   if (type === "texte" && !item.texte) return avertir("il faut texte", item), null;
   if ((type === "trace" || type === "goulotte") && h == null) return avertir("il faut h", item), null;
+  if (item.etiquette && !PLAQUES[item.ref]) return avertir(`pas de plaque d'étiquette pour « ${item.ref} » (PLAQUES, mur.js)`, item), null;
 
   let node;
   if (type === "texte") {
@@ -62,9 +78,15 @@ export function decorItem(item) {
     if (item.taille) node.style.fontSize = px(item.taille);
     if (item.cadre) node.classList.add("as-deco--cadre");
   } else if (type === "trace" || type === "goulotte") {
-    // Dessinés en CSS (association.css) : la trace porte deux bouts de scotch
+    // Dessinés en CSS (association.css)
     node = document.createElement("div");
-    if (type === "trace") node.append(document.createElement("span"), document.createElement("span"));
+    if (type === "trace") {
+      for (const cls of LAMBEAUX) {
+        const span = document.createElement("span");
+        span.className = cls;
+        node.append(span);
+      }
+    }
   } else if (type === "objet" || type === "plan") {
     const taille = SYMBOLES[item.ref];
     if (!taille) return avertir(`symbole « ${item.ref} » absent de SYMBOLES (mur.js)`, item), null;
@@ -74,10 +96,35 @@ export function decorItem(item) {
     const use = document.createElementNS(SVG, "use");
     use.setAttribute("href", `${SPRITE}#${item.ref}`);
     node.append(use);
+    // Inscription au pochoir dans la plaque de la caisse (une ligne par « \n »), centrée
+    if (item.etiquette) {
+      const plaque = PLAQUES[item.ref];
+      const lignes = item.etiquette.split("\n");
+      const taille = taillePlaque(lignes, plaque);
+      const texte = document.createElementNS(SVG, "text");
+      texte.setAttribute("class", "as-etiquette");
+      texte.setAttribute("x", plaque[0] + plaque[2] / 2);
+      texte.setAttribute("font-size", taille.toFixed(1));
+      const y0 = plaque[1] + plaque[3] / 2 - ((lignes.length - 1) * taille * 1.15) / 2 + taille * 0.36;
+      lignes.forEach((ligne, i) => {
+        const tspan = document.createElementNS(SVG, "tspan");
+        tspan.setAttribute("x", plaque[0] + plaque[2] / 2);
+        tspan.setAttribute("y", (y0 + i * taille * 1.15).toFixed(1));
+        tspan.textContent = ligne;
+        texte.append(tspan);
+      });
+      node.setAttribute("translate", "no");
+      node.append(texte);
+    }
   } else {
     if (!item.src) return avertir("il faut src", item), null;
     const img = document.createElement("img");
     img.src = item.src;
+    // Tag agrandi : un fichier à sa taille d'affichage, un au double (écrans haute densité)
+    if (item.srcset) {
+      img.srcset = item.srcset;
+      img.sizes = px(w);
+    }
     img.alt = "";
     img.loading = "lazy";
     img.decoding = "async";
@@ -96,6 +143,8 @@ export function decorItem(item) {
 
   node.classList.add("as-deco", `as-deco--${type}`);
   if (bp !== "all") node.classList.add(`is-${bp}`);
+  // Objet posé sur la gaine : son fond plein la cache (association.css)
+  if (item.plein) node.classList.add("as-deco--plein");
   const s = node.style;
   if (x != null) s.left = px(x); else s.right = px(right);
   if (top != null) s.top = px(top); else s.bottom = px(bottom);

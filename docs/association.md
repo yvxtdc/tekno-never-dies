@@ -98,17 +98,20 @@ clic ni focus).
 
 | Champ | Valeur |
 |---|---|
-| `type` | `objet` (dessin au trait du sprite), `plan` (plan 3D du sprite), `photo`, `tag`, `trace` (affiche arrachée), `goulotte` (gaine verticale), `texte` (inscription au trait, jamais traduite) |
+| `type` | `objet` (dessin au trait du sprite), `plan` (plan 3D du sprite), `photo`, `tag`, `trace` (reste d'une affiche arrachée : coins sous le scotch et lambeaux de papier clair), `goulotte` (gaine verticale), `texte` (inscription au trait, jamais traduite) |
 | `ref` | objet ou plan : nom du symbole dans `assets/img/association/mur/sprite-mur.svg` (`sub`, `top`, `case`, `caseT`, `crate`, `ladder`, `truss`, `cable`, `stack`, `clock`, `cee`, `plan-portique-stacks`…) |
 | `src` | photo ou tag : chemin depuis la racine du site |
+| `srcset` | tag : fichiers à la taille d'affichage et au double (`"…-600.webp 600w, …-1200.webp 1200w"`), pour un grand tag net sur écran haute densité |
 | `x` ou `right` | depuis la gauche ou la droite de la section : nombre en px, ou texte CSS (`"calc(50% + 40px)"`) |
 | `top` ou `bottom` | depuis le haut ou le bas de la section (un élément en `bottom` suit le bas quand la section grandit) |
 | `w` | largeur en px (la hauteur suit les proportions) |
 | `h` | trace et goulotte : hauteur |
 | `rot` | rotation en degrés |
-| `op` | opacité (par défaut : objet .58, plan .48, photo .55, tag .26) |
+| `op` | opacité (par défaut : objet .58, plan .52, photo .55, tag .32) |
 | `attache` | photo : `scotch`, `punaise`, `deux-punaises`, `diagonale`, `quatre-scotchs` |
 | `bp` | largeurs d'écran où l'élément existe (ci-dessous) |
+| `etiquette` | objet `case` ou `caseT` : l'inscription de sa plaque (`\n` pour deux lignes), centrée dedans à une taille qui tient (`PLAQUES` dans `mur.js`) |
+| `plein` | objet posé sur un autre trait (boîte, prise, interrupteur de la gaine) : fond plein, le trait de dessous ne se voit pas au travers (`GAINE.*` le met déjà) |
 | `texte`, `taille`, `cadre` | texte : l'inscription, sa taille en px, `cadre: true` pour une plaque |
 
 ### Les seuils `bp`
@@ -119,6 +122,7 @@ clic ni focus).
 | `desktop` | plus de 760 px | ordinateur et tablette |
 | `tablette` | 761 à 1023 px | variante plus petite d'un élément `large`, quand le texte prend toute la largeur |
 | `large` | 1024 px et plus | sous 1024 px, le texte et les cartes passent en une colonne et prennent la place |
+| `moyen` | 761 à 1279 px | variante d'un élément `xl`, à une place qui existe encore entre 761 et 1279 px |
 | `xl` | 1280 px et plus | marges latérales assez larges pour un élément de plus : entre 1024 et 1279 px, il passerait derrière une affiche ou un texte |
 | `mobile` | 760 px et moins | téléphone (et ordinateur zoomé à 200 %) : décor allégé, dans les marges |
 
@@ -129,16 +133,16 @@ Un élément qui doit exister partout mais à une autre place s'écrit deux fois
 
 ```js
 // Une photo backstage, punaisée, à droite d'une section, seulement sur grand écran
-{ type: "photo", src: "assets/img/association/mur/photos/regie.webp", right: 120, top: 200, w: 130, rot: 3, attache: "punaise", op: 0.75, bp: "xl" },
+{ type: "photo", src: "assets/img/association/mur/photos/soiree2.webp", right: 120, top: 200, w: 130, rot: 3, attache: "punaise", op: 0.75, bp: "xl" },
 
-// Un tag discret en bas à gauche, sur téléphone
-{ type: "tag", src: "assets/img/association/mur/tags/tag-free.webp", x: 10, bottom: 30, w: 100, rot: -4, op: 0.3, bp: "mobile" },
+// Un tag en bas à gauche, sur téléphone
+{ type: "tag", src: "assets/img/association/mur/tags/tag-67.webp", x: 10, bottom: 30, w: 60, rot: -4, op: 0.34, bp: "mobile" },
 
 // Un sub posé sur le sol de « Rejoindre » (bottom 18 = haut du sol)
 { type: "objet", ref: "sub", x: 50, bottom: 18, w: 170, bp: "desktop" },
 
-// Une inscription sur un flight case
-{ type: "texte", texte: "RACK 02", x: 488, bottom: 199, taille: 12, bp: "large" },
+// Un flight case et son étiquette (centrée dans la plaque)
+{ type: "objet", ref: "caseT", x: 488, bottom: 160, w: 104, etiquette: "RACK 02\nFRAGILE", bp: "large" },
 ```
 
 Repères utiles déjà définis en tête de `decor.js` :
@@ -146,7 +150,31 @@ Repères utiles déjà définis en tête de `decor.js` :
 - `u(n)` et `scene(n)` (haut de page) : positions dans la scène du logo, qui rétrécit avec la fenêtre ;
   un élément placé ainsi suit les affiches des soirées ;
 - `avantAffichette(n)` (Rejoindre) : `n` px avant le bord gauche de l'affichette, à toutes les largeurs ;
-- `GAINE.boite({ top })` et `GAINE.prise({ bottom })` : boîtes et prises centrées sur la gaine.
+- `GAINE.boite({ top })`, `GAINE.prise({ bottom })`, `GAINE.inter({ top })` : boîtes, prises et
+  interrupteurs centrés sur la gaine (fond plein) ;
+- `colonne(n)` (L'histoire) : `n` px depuis le bord de la colonne de contenu (1440 px au plus), pour
+  rester aligné sur les chapitres sur un très grand écran ;
+- `ICEBOILER` : `src` et `srcset` du grand tag ICE BOILER (600 et 1200 px).
+
+### Les tailles (en 1440 px)
+
+| Élément | Taille | Opacité | Où |
+|---|---|---|---|
+| Plan anneau | 550 à 560 px (`min(560px, 50vw - 90px)`) | .55 | bas de L'histoire, à droite |
+| Plan portique | 330 px | .5 | haut de L'histoire, à droite de l'intro |
+| Plan de salle | 400 px | .5 | en face du chapitre IV |
+| Tag ICE BOILER | 600 px (`min(600px, 50vw - 120px)`) | .38 | bas de L'histoire, à gauche |
+| Petits tags | 80 à 290 px | .32 à .34 | un ou deux par section, jamais près d'un texte |
+| Pochoir « TND6TEM » (CSS) | `clamp(120px, 16vw, 240px)` | contour .3 | derrière le néon du crew |
+
+Sur téléphone, le tag ICE BOILER (300 px au plus, .3) et le plan de salle (260 px, .4) sont en bas de
+L'histoire, sous « La suite se colle par-dessus. », dans la place que leur réserve `association.css`
+(`padding-bottom` de `.as-histoire`) : entre les chapitres, chaque vide est traversé par le trait.
+
+Plans et ICE BOILER sont en chargement différé (`loading="lazy"`, plans dans le sprite).
+
+Les traces (restes d'affiches) sont en papier clair (#ece6f6, texture de colle) à .16 à .2, avec une
+tranche claire le long des déchirures : jamais un aplat gris ni un cadre vide.
 
 ### Les règles
 
@@ -159,6 +187,19 @@ Repères utiles déjà définis en tête de `decor.js` :
    large). `npm run validate` signale une image du dossier qui n'est plus utilisée.
 4. Nouveau symbole dans le sprite : ajouter sa `viewBox` dans `SYMBOLES` (`mur.js`), sinon l'objet n'est
    pas dessiné et la console le signale ; `npm test` (`association-svg.test.mjs`) contrôle le sprite.
+5. **Aucun trait ne traverse un objet** : le trait de marqueur de L'histoire passe dans le vide (il part
+   de la feuille, de sa Dymo ou, sur téléphone, de ses flyers posés dessous ; il arrive sur le haut ou le
+   bord de la feuille suivante, hors de son année géante) ; un objet posé sur la gaine la masque (`plein`).
+6. **Aucun objet ne flotte** : posé sur une étagère, le sol ou un autre objet (même `bottom` que le haut
+   du support : vérifier au zoom), pendu à un clou ou un crochet (casque, extincteur, gaffer), tenu par
+   une attache (photo) ou par un truss (barre, projecteurs) ; une lampe ou un néon a son câble jusqu'au
+   plafond ou à la gaine.
+7. **Aucun texte de décor ne déborde de son support** (étiquettes dans leur plaque, cotes et cartouche
+   dans le cadre du plan) ; un élément du décor des chapitres est retourné pour un chapitre à droite,
+   **téléphone compris** : vérifier qu'il ne tombe pas sous l'année géante.
+8. **Rien ne sort de l'écran sur téléphone** (320 à 760 px) : ni décor, ni année, ni flyer.
+9. Contrôle **à l'œil** en plus des scripts : capture de la page entière et zoom ×2 de chaque objet
+   modifié, en Chromium et Firefox ; un recouvrement absent ne prouve pas qu'un dessin est juste.
 
 ## Régénérer un visuel
 
@@ -181,12 +222,12 @@ et `reference/badge-white-reference.png`) **ne sont pas dans Git** (`.gitignore`
 du site, et les affiches des membres et la photo de groupe n'ont pas à être publiées dans le dépôt (il est
 public). Elles restent sur le poste qui a reçu la maquette : les garder dans le dossier partagé de
 l'association. Ce sont notamment le logo bombé avant compression, les affiches « cuites » de la maquette et
-les photos backstage non retenues (`bache-iceboiler`, `bar`, `cdj`, `faisceau`, `salle-vide-2`,
+les photos backstage non retenues (`bar`, `cdj`, `faisceau`, `salle-vide-2`,
 `papier-colle-2`, `tag-tnd-big` en 627 px). Sans elles, la maquette HTML de `reference/maquette/` s'ouvre
 sans ses images : les captures de `reference/ecrans/` restent la référence.
 
 Après régénération, convertir en WebP et vérifier le poids (le premier écran d'un téléphone doit rester sous
-1,5 Mo). Le logo, par exemple, avec `sharp` (déjà installé), à partir de l'original :
+1,2 Mo transférés). Le logo, par exemple, avec `sharp` (déjà installé), à partir de l'original :
 
 ```sh
 node -e "const s=require('sharp');const src='docs/association-v3/assets/logo/logo-bombe.webp';
@@ -202,5 +243,6 @@ La photo de groupe existe en 700, 1000 et 1400 px (`collectif/groupe-2026-700.we
 - `npm run validate` et `npm test` ;
 - `npm run langues` si le HTML de la page a changé (pages `de/` et `en/`) ;
 - la page en 1440 et 390 px au moins, en français et en allemand, puis les largeurs de la règle 1 si le
-  décor a changé ;
+  décor a changé (et 1100 px, où le trait de L'histoire change de forme) ; le trait après un
+  redimensionnement de la fenêtre ;
 - aucune erreur dans la console.

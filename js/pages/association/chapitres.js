@@ -115,7 +115,7 @@ export function chapitresHTML(liste) {
       : c.soirees?.length
         ? `<ul class="as-chap__flyers" role="list" style="--n:${c.soirees.length}">${c.soirees.map((s) => `
             <li class="as-chap__flyer">
-              <a href="${esc(s.href)}" aria-label="${esc(s.label)}">${flyerImg(s, "(max-width:760px) 30vw, 330px", 'loading="lazy" decoding="async"')}</a>
+              <a href="${esc(s.href)}" aria-label="${esc(s.label)}">${flyerImg(s, "(max-width:760px) 42vw, 330px", 'loading="lazy" decoding="async"')}</a>
               ${s.crowd ? `<span class="as-dymo" aria-hidden="true">${esc(t("≈ {n} pers.", { n: s.crowd }))}</span>` : ""}
             </li>`).join("")}
           </ul>`
@@ -141,15 +141,37 @@ export function chapitresHTML(liste) {
    Un tracé par paire de chapitres, de la feuille de l'un vers la feuille du suivant, terminé par une
    flèche ; il passe dans le vide qui les sépare, jamais sur un texte :
    - départ : du bord intérieur de la feuille si le chapitre suivant est en face (zigzag, ordinateur),
-     sinon du bas de la feuille, du côté du suivant (flyers et Dymo sont du côté extérieur) ;
-   - arrivée : sur le bord de la feuille suivante s'il reste de la place à côté, sinon au-dessus du
-     chapitre suivant (de son année géante), dans l'espace laissé entre eux (pile, téléphone). */
+     sinon du bas de la feuille, du côté du suivant (flyers et Dymo sont du côté extérieur) ; sur
+     téléphone, quand les flyers sont sous la feuille, du bas des flyers ;
+   - arrivée : sur le bord de la feuille suivante s'il reste de la place à côté, sinon sur le haut de la
+     feuille suivante, à un endroit que son année géante ne couvre pas (le départ passe alors du même
+     côté de l'année, pour que la courbe ne coupe pas son coin) ; seulement si l'année couvre toute la
+     feuille, au-dessus de l'année, dans l'espace laissé entre les chapitres.
+   Il part toujours d'une feuille et arrive sur la suivante (pas de moignon). */
 const SVG = "http://www.w3.org/2000/svg";
 const r1 = (n) => Math.round(n * 10) / 10;
 const pt = (p) => p.map(r1).join(" ");
 
-/** Le tracé (d) d'une paire : a, b = feuilles ; cb = chapitre suivant entier (avec son année). */
-export function traitEntre(a, b, cb) {
+/**
+ * Point d'arrivée sur le haut de la feuille b, au plus près de x, hors de l'année géante an (texte de
+ * l'année du chapitre suivant, s'il est entre les deux) ; null si l'année couvre toute la feuille.
+ */
+function surLeHaut(x, y0, b, an) {
+  let lo = b.l + 20, hi = b.r - 20;
+  if (an && an.b > y0 && an.t < b.t + 10) {
+    const libres = [[lo, Math.min(hi, an.l - 14)], [Math.max(lo, an.r + 14), hi]].filter(([g, d]) => d - g >= 0);
+    if (!libres.length) return null;
+    // L'intervalle libre le plus proche de x
+    [lo, hi] = libres.sort((m, n) => Math.abs(Math.min(Math.max(x, m[0]), m[1]) - x) - Math.abs(Math.min(Math.max(x, n[0]), n[1]) - x))[0];
+  }
+  return [Math.min(Math.max(x, lo), hi), b.t - 12];
+}
+
+/**
+ * Le tracé (d) d'une paire : a, b = feuilles ; cb = chapitre suivant entier (avec son année) ; an = boîte
+ * du texte de son année géante (null s'il n'en a pas).
+ */
+export function traitEntre(a, b, cb, an = null) {
   const versDroite = (b.l + b.r) / 2 > (a.l + a.r) / 2;
   const s = versDroite ? 1 : -1;
   const ecart = versDroite ? b.l - a.r : a.l - b.r;
@@ -158,9 +180,17 @@ export function traitEntre(a, b, cb) {
     ? [versDroite ? a.r + 14 : a.l - 14, a.t + (a.b - a.t) * 0.45]
     : [a.l + (a.r - a.l) * (versDroite ? 0.7 : 0.3), a.b + 14];
   const aCote = ecart > 40;
-  const p3 = aCote
+  let p3 = aCote
     ? [versDroite ? b.l - 16 : b.r + 16, Math.max(b.t + 24, p0[1] + 30)]
-    : [b.l + (b.r - b.l) * (versDroite ? 0.6 : 0.4), Math.max(cb.t - 8, p0[1] + 30)];
+    : surLeHaut(p0[0], p0[1], b, an) ?? [b.l + (b.r - b.l) * (versDroite ? 0.6 : 0.4), Math.max(cb.t - 8, p0[1] + 30)];
+  // Arrivée sur le haut, à côté de l'année géante : le départ passe du même côté de l'année, sinon la
+  // courbe couperait son coin
+  if (!enFace && !aCote && an && an.b > p0[1] && an.t < b.t + 10) {
+    const cote = p3[0] >= an.r ? Math.max(p0[0], an.r + 14) : p3[0] <= an.l ? Math.min(p0[0], an.l - 14) : p0[0];
+    p0[0] = Math.min(Math.max(cote, a.l + 20), a.r - 20);
+    // Le départ a bougé : l'arrivée reste au plus près, hors de l'année
+    p3 = surLeHaut(p0[0], p0[1], b, an) ?? p3;
+  }
   const k = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) * 0.45;
   const c1 = enFace ? [p0[0] + s * k, p0[1]] : [p0[0], p0[1] + k];
   const c2 = aCote ? [p3[0] - s * k, p3[1]] : [p3[0], p3[1] - k];
@@ -187,10 +217,29 @@ export function tracerFil(ol) {
       const b = el.getBoundingClientRect();
       return { l: (b.left - base.left) / zoom, t: (b.top - base.top) / zoom, r: (b.right - base.left) / zoom, b: (b.bottom - base.top) / zoom };
     };
-    const feuilles = [...ol.querySelectorAll(".as-chap__feuille")].map(boite);
-    const chaps = [...ol.querySelectorAll(".as-chap")].map(boite);
+    const chapsEl = [...ol.querySelectorAll(":scope > .as-chap")];
+    const chaps = chapsEl.map(boite);
+    const feuilles = chapsEl.map((c) => boite(c.querySelector(".as-chap__feuille")));
+    // Départ : la feuille avec ce qui en dépasse (Dymo de la date), et ses flyers quand ils sont dessous
+    // (téléphone) : le trait part alors sous eux au lieu de passer derrière
+    const departs = chapsEl.map((c, i) => {
+      const f = feuilles[i];
+      const els = [...c.querySelectorAll(".as-chap__feuille *")];
+      const fl = c.querySelector(".as-chap__flyers");
+      if (fl && boite(fl).t >= f.b - 4) els.push(fl, ...fl.querySelectorAll("*"));
+      const bs = els.map(boite).filter((v) => v.r > v.l);
+      return { l: Math.min(f.l, ...bs.map((v) => v.l)), t: f.t, r: Math.max(f.r, ...bs.map((v) => v.r)), b: Math.max(f.b, ...bs.map((v) => v.b)) };
+    });
+    // Le texte même de l'année géante (sa boîte de ligne couvre toute la largeur du chapitre)
+    const annees = chapsEl.map((c) => {
+      const el = c.querySelector(".as-chap__annee");
+      if (!el) return null;
+      const plage = document.createRange();
+      plage.selectNodeContents(el);
+      return boite(plage);
+    });
     const traits = [];
-    for (let i = 0; i < feuilles.length - 1; i++) traits.push(...traitEntre(feuilles[i], feuilles[i + 1], chaps[i + 1]));
+    for (let i = 0; i < feuilles.length - 1; i++) traits.push(...traitEntre(departs[i], feuilles[i + 1], chaps[i + 1], annees[i + 1]));
     svg.innerHTML = traits.map((d) => `<path d="${d}"/>`).join("");
   };
 
@@ -200,4 +249,8 @@ export function tracerFil(ol) {
   const ro = new ResizeObserver(() => dessiner());
   ro.observe(ol);
   for (const chap of ol.querySelectorAll(".as-chap")) ro.observe(chap);
+  // Et après le chargement des polices et de chaque flyer, au cas où une feuille bouge sans qu'aucun
+  // chapitre change de taille (un trait calculé trop tôt n'est plus qu'un moignon)
+  document.fonts?.ready.then(dessiner);
+  for (const img of ol.querySelectorAll("img")) if (!img.complete) img.addEventListener("load", dessiner, { once: true });
 }

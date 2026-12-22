@@ -96,8 +96,21 @@ test("trait de marqueur : part du bord intérieur en zigzag, du bas sinon, et fi
   const [courbe, fleche] = traitEntre({ l: 0, t: 0, r: 400, b: 200 }, { l: 700, t: 180, r: 1000, b: 400 }, { l: 700, t: 80, r: 1240, b: 420 });
   assert.match(courbe, /^M414 90C/);
   assert.match(fleche, /L684 204L/);
-  // Pile (téléphone) : du bas de la feuille vers le haut du chapitre suivant (au-dessus de son année)
-  const [pile] = traitEntre({ l: 0, t: 0, r: 320, b: 200 }, { l: 10, t: 330, r: 350, b: 500 }, { l: 0, t: 270, r: 354, b: 520 });
+  // Pile (téléphone) : du bas de la feuille jusque sur le haut de la feuille suivante, à côté de son
+  // année géante (texte de 0 à 200)
+  const [pile] = traitEntre({ l: 0, t: 0, r: 320, b: 200 }, { l: 10, t: 330, r: 350, b: 500 }, { l: 0, t: 270, r: 354, b: 520 }, { l: 0, t: 270, r: 200, b: 330 });
   assert.match(pile, /^M224 214C/);
-  assert.match(pile, / 214 262$/);
+  assert.match(pile, / 224 318$/);
+  // Année sur toute la largeur de la feuille : au-dessus de l'année, entre les chapitres
+  const [cache] = traitEntre({ l: 0, t: 0, r: 320, b: 200 }, { l: 10, t: 330, r: 350, b: 500 }, { l: 0, t: 270, r: 354, b: 520 }, { l: 0, t: 270, r: 354, b: 330 });
+  assert.match(cache, / 214 262$/);
+  // Escalier (tablette) : la feuille suivante est plus bas, son année à gauche : arrivée sur son haut,
+  // à droite de l'année, jamais un moignon au-dessus
+  const [escalier] = traitEntre({ l: 400, t: 0, r: 800, b: 200 }, { l: 330, t: 480, r: 590, b: 700 }, { l: 0, t: 360, r: 1000, b: 700 }, { l: 0, t: 360, r: 340, b: 460 });
+  assert.match(escalier, / 520 468$/);
+  // L'année couvre l'endroit le plus proche : arrivée juste à côté d'elle
+  const [cote] = traitEntre({ l: 400, t: 0, r: 800, b: 200 }, { l: 330, t: 480, r: 590, b: 700 }, { l: 0, t: 360, r: 1000, b: 700 }, { l: 0, t: 360, r: 540, b: 460 });
+  assert.match(cote, / 554 468$/);
+  // … et le départ passe du même côté de l'année (520 → 554), sinon la courbe couperait son coin
+  assert.match(cote, /^M554 214C/);
 });

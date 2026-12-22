@@ -132,9 +132,10 @@
         <!-- le projecteur au plafond, son faisceau (qui descend dans « Le collectif ») et sa flaque de lumière -->
         <span class="as-faisceau"></span>
         <span class="as-flaque"></span>
-        <!-- le câble du projecteur, tenu par des cavaliers au plafond, jusqu'à la gaine -->
+        <!-- le câble du projecteur, tenu par des cavaliers au plafond, jusqu'à la boîte de la gaine (decor.js) -->
         <svg class="as-cable" viewBox="0 0 672 14" preserveAspectRatio="none" focusable="false"><path d="M0 0C180 6 480 2 672 8"/><path d="M120 -4v10M260 -4v10M400 -4v10M540 -4v10"/></svg>
-        <svg class="as-projecteur" viewBox="0 0 120 110" focusable="false"><path d="M60 6V22M40 22h40"/><path class="as-lampe__corps" d="M38 28l44 0 10 46-64 0z"/><ellipse class="as-lampe__ampoule" cx="60" cy="74" rx="32" ry="8"/><path d="M34 40h52M32 52h56"/></svg>
+        <!-- le projecteur, vissé au plafond au-dessus du logo (sa taille suit la place libre : association.css) -->
+        <svg class="as-projecteur" viewBox="0 0 120 56" focusable="false"><path d="M40 1h40M60 1v7M42 8h36M42 8v16M78 8v16"/><path class="as-lampe__corps" d="M47 12h26l9 32H38z"/><path d="M44 22h32M42 32h36"/><ellipse class="as-lampe__ampoule" cx="60" cy="45" rx="23" ry="6"/></svg>
       </div>
       <!-- La scène : le logo tagué au centre du mur, dans le faisceau, et les affiches des dernières soirées
            collées autour, en partie par-dessus (js/pages/association.js : les 4 dernières soirées de
@@ -200,7 +201,6 @@
       <div class="as-mur" data-mur="crew" aria-hidden="true">
         <span class="as-mur__lit"></span>
         <span class="as-mur__nuit"></span>
-        <span class="as-pochoir" translate="no">TND6TEM</span>
       </div>
       <div class="as-inner">
         <div class="as-tete as-crew__tete">
@@ -211,9 +211,11 @@
           <p class="as-intro as-pour-souris">Die Leute, die den Sound aufbauen, das Licht machen, das Programm planen und die Gäste empfangen. Jede und jeder hat ein eigenes Plakat an der Wand: Klick darauf, um mehr über ihre Rolle zu erfahren.</p>
           <p class="as-intro as-pour-doigt">Die Leute, die den Sound aufbauen, das Licht machen, das Programm planen und die Gäste empfangen. Tippe auf ein Plakat, um mehr über die Rolle zu erfahren.</p>
         </div>
-        <!-- le néon au trait et son halo -->
+        <!-- le néon au trait (le tube dans son boîtier, deux suspentes, le câble qui monte au plafond), son
+             halo, et derrière, le pochoir géant TND6TEM qui déborde au-dessus de la première rangée d'affiches -->
         <div class="as-neon" aria-hidden="true">
-          <svg viewBox="0 0 900 110" focusable="false"><path d="M830 0V50M838 0V50"/><rect x="10" y="50" width="880" height="16" rx="3"/><path d="M80 50V36h28v14M792 50V36h28v14"/><rect class="as-lampe__ampoule" x="18" y="70" width="864" height="9" rx="4.5"/></svg>
+          <span class="as-pochoir" translate="no">TND6TEM</span>
+          <svg viewBox="0 0 900 96" focusable="false"><defs><linearGradient id="as-neon-monte" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="44"><stop offset="0" stop-color="#c1b1ff" stop-opacity="0"/><stop offset=".7" stop-color="#c1b1ff"/></linearGradient></defs><path class="as-neon__fil" d="M150 0V48M750 0V48M884 60c12 0 18-6 18-18V0"/><path d="M140 48h20M740 48h20"/><rect class="as-lampe__corps" x="10" y="48" width="880" height="26" rx="4"/><path d="M28 55v12M872 55v12"/><rect class="as-lampe__ampoule" x="32" y="56" width="836" height="10" rx="5"/></svg>
         </div>
         <!-- Une affiche de rue par membre (js/pages/association.js, js/components/affiche.js) -->
         <ul class="as-crew__liste" id="as-crew" role="list"></ul>
