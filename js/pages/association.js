@@ -1,140 +1,96 @@
-// Page association : tout ce qui dépend des soirées vient de js/data, pour rester juste quand une soirée
-// est ajoutée dans le CMS.
-//   - « De l'idée au dancefloor » : les étapes clés saisies dans le CMS (« Notre histoire »,
-//     js/data/histoire.js) et un chapitre par année de soirées, illustré par leurs affiches, par année
-//     (à année égale, l'étape clé d'abord).
-//   - Qui sommes-nous : les chiffres (équipe, DJ, soirées) et, sur la photo, le public de chaque soirée
-//     passée en vumètres.
+// Page L'association, « Affichage sauvage » : le mur du local court du haut au bas de la page, derrière
+// les sections. Ce script pose :
+//   - en haut de page, les affiches des dernières soirées (js/data/events.js, exporté par le CMS) ;
+//   - une affiche de rue par membre du crew (js/data/equipe.js, exporté par le CMS ; rendu :
+//     js/components/affiche.js), qui ouvre sa fiche (js/components/team.js, par data-member) ;
+//   - le nombre d'années du titre de « L'histoire » (js/data/histoire.js, exporté par le CMS), et ses
+//     chapitres : étapes clés du CMS, puis une année par chapitre (soirées passées), reliés par le trait
+//     de marqueur (js/pages/association/chapitres.js ; textes rédigés : association/histoire.js) ;
+//   - le décor de chaque section (js/pages/association/decor.js, rendu par mur.js).
+// La fiche d'un membre reste celle de js/components/team.js.
+// Brief et maquettes : docs/association-v3/ ; mode d'emploi pour l'équipe : docs/association.md.
 import { EVENTS } from "../data/events.js";
-import { TEAM } from "../data/equipe.js";
 import { HISTORY } from "../data/histoire.js";
-import { eventStatus, esc, eventPath } from "./helpers.js";
-import { isLive } from "./ics.js";
-import { collectArtists } from "../components/artists.js";
-import { eventStats } from "../components/event-stats.js";
-import { t, tr, locale } from "../i18n/i18n.js";
+import { TEAM } from "../data/equipe.js";
+import { esc, eventPath } from "./helpers.js";
+import { t, tr, lang, locale } from "../i18n/i18n.js";
+import { afficheHTML } from "../components/affiche.js";
+import { decor } from "./association/decor.js";
+import { renderMurs, renderChapitres, alignerParpaings } from "./association/mur.js";
+import { chapitres, chapitresHTML, tracerFil } from "./association/chapitres.js";
+import { flyerImg, secoursVignettes } from "./association/flyers.js";
 
-const events = EVENTS
-  .filter((ev) => !ev.cancelled && !ev.demo)
-  .sort((a, b) => a.date.localeCompare(b.date));
-const isNext = (ev) => eventStatus(ev) === "a-venir";
-// Étiquette d'une soirée à venir : « En ce moment » pendant la soirée.
-const nextLabel = (ev) => tr(isLive(ev) ? "En ce moment" : "À venir");
-const town = (ev) => (ev.place || "").split(",").at(-1).trim();
-const dayMonth = (ev) => new Intl.DateTimeFormat(locale, ev.datePrecision === "month" ? { month: "long", timeZone: "UTC" } : { day: "numeric", month: "long", timeZone: "UTC" })
-  .format(new Date(`${ev.date}T12:00:00Z`));
+// Flyers en vignette (480 px) ; le flyer complet si la vignette manque
+secoursVignettes(document);
 
-/* ---------- Étapes clés (CMS) ---------- */
-// Illustration : étincelles, logo de l'association, ou photo de la médiathèque
-const VISUALS = { decor: "assets/img/decor/sparkles-lavender.webp", badge: "assets/img/badge-white.webp" };
-const DATE_FORMATS = { day: { day: "numeric", month: "long", year: "numeric" }, month: { month: "long", year: "numeric" }, year: { year: "numeric" } };
-function milestone(it) {
-  const precision = DATE_FORMATS[it.datePrecision] ? it.datePrecision : "day";
-  const label = new Intl.DateTimeFormat(locale, { ...DATE_FORMATS[precision], timeZone: "UTC" }).format(new Date(`${it.date}T12:00:00Z`));
-  const datetime = precision === "year" ? it.date.slice(0, 4) : precision === "month" ? it.date.slice(0, 7) : it.date;
-  const visual = it.visual === "photo" && it.image ? "photo" : VISUALS[it.visual] ? it.visual : "decor";
-  return `
-      <li class="asso-chapter">
-        <span class="asso-chapter__year" aria-hidden="true">${esc(it.date.slice(0, 4))}</span>
-        <div class="asso-chapter__visual asso-chapter__visual--${visual}">
-          <img src="${esc(visual === "photo" ? it.image : VISUALS[visual])}" alt="" loading="lazy" decoding="async" />
-        </div>
-        <div class="asso-chapter__text">
-          <time datetime="${esc(datetime)}">${esc(label)}</time>
-          <h3>${esc(tr(it.title))}</h3>
-          ${it.text ? `<p>${esc(tr(it.text))}</p>` : ""}
-        </div>
-      </li>`;
-}
-
-/* ---------- Un chapitre par année de soirées ---------- */
-const chapters = document.getElementById("asso-chapters");
-if (chapters) {
-  const years = [...new Set(events.map((ev) => ev.date.slice(0, 4)))];
-  const eventChapters = years.map((year, i) => {
-    const list = events.filter((ev) => ev.date.startsWith(year));
-    const title = i === 0 ? "Les premières soirées" : list.every(isNext) ? "La suite" : "La série continue";
+/* ---------- Haut de page : les affiches des dernières soirées ----------
+   Les 4 soirées les plus récentes (à venir comprises) qui ont un flyer, ni annulées ni démos. Leur place
+   autour du logo suit leur rang (association.css, .as-affiche--1 à 4) : la plus récente en grand, en
+   haut à droite. Une nouvelle soirée publiée dans le CMS prend donc la place de la plus ancienne. */
+const AFFICHES = 4;
+// Largeur maximale de chaque affiche (px), ordinateur puis téléphone : association.css, .as-affiche--N
+// (largeur × --as-u, au plus 1,3 px)
+const LARGEURS = [[302, 130], [232, 120], [255, 120], [195, 96]];
+const liste = document.getElementById("as-affiches");
+if (liste) {
+  const moisAnnee = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
+  const recentes = EVENTS
+    .filter((ev) => ev.flyer && !ev.cancelled && !ev.demo)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, AFFICHES);
+  liste.innerHTML = recentes.map((ev, i) => {
+    const label = t("{title}, {date} : voir la soirée", { title: ev.title, date: moisAnnee.format(new Date(`${ev.date}T12:00:00Z`)) });
     return `
-      <li class="asso-chapter asso-chapter--events">
-        <span class="asso-chapter__year" aria-hidden="true">${esc(year)}</span>
-        <div class="asso-chapter__visual asso-chapter__visual--flyers" style="--count:${list.length}">
-          ${list.map((ev) => `
-            <a class="asso-flyer${isNext(ev) ? " is-next" : ""}" href="${esc(eventPath(ev.slug))}" tabindex="-1" aria-hidden="true">
-              ${ev.flyer || ev.cover ? `<img src="${esc(ev.flyer || ev.cover)}" alt="" loading="lazy" decoding="async" />` : `<span translate="no">${esc(ev.title)}</span>`}
-              ${isNext(ev) ? `<span class="asso-flyer__tag">${esc(nextLabel(ev))}</span>` : ""}
-            </a>`).join("")}
-        </div>
-        <div class="asso-chapter__text">
-          <h3>${esc(tr(title))}</h3>
-          <ul class="asso-chapter__events">${list.map((ev) => `
-            <li><a href="${esc(eventPath(ev.slug))}" translate="no">${esc(ev.title)}</a><span>${esc([dayMonth(ev), town(ev)].filter(Boolean).join(" · "))}${isNext(ev) ? ` · <b>${esc(nextLabel(ev))}</b>` : ""}</span></li>`).join("")}
-          </ul>
-        </div>
+      <li class="as-affiche as-affiche--${i + 1}">
+        <a href="${esc(eventPath(ev.slug))}" aria-label="${esc(label)}">${flyerImg(ev, `(max-width:760px) ${LARGEURS[i][1]}px, ${LARGEURS[i][0]}px`, 'decoding="async"')}</a>
+        <span class="as-scotch" aria-hidden="true"></span>
       </li>`;
-  });
-  // Par année ; à année égale, les étapes clés (par date) avant le chapitre des soirées
-  const all = [
-    ...HISTORY.map((it) => ({ key: `${it.date.slice(0, 4)}-0-${it.date}`, html: milestone(it) })),
-    ...years.map((year, i) => ({ key: `${year}-1`, html: eventChapters[i] }))
-  ].sort((a, b) => a.key.localeCompare(b.key));
-  chapters.insertAdjacentHTML("beforeend", all.map((c) => c.html).join(""));
-  chapters.style.setProperty("--chapters", chapters.children.length);
-  // Rang de chaque chapitre : son point sur le fil en prend la couleur (association.css)
-  [...chapters.children].forEach((chapter, i) => chapter.style.setProperty("--i", i));
+  }).join("");
+  // Temps écoulé depuis l'ouverture de la page : l'effet d'arrivée reste calé dessus (association.css)
+  liste.style.setProperty("--as-tard", `${Math.round(performance.now())}ms`);
 }
 
-/* ---------- Le public (vumètres sur la photo) ---------- */
-const past = events.filter((ev) => !isNext(ev));
-const crowdBox = document.getElementById("asso-crowd");
-if (crowdBox) {
-  const crowd = past.map((ev) => ({ ev, n: Number(eventStats(ev).crowd) || 0 })).filter((item) => item.n);
-  const max = Math.max(0, ...crowd.map((item) => item.n));
-  const monthYear = new Intl.DateTimeFormat(locale, { month: "short", year: "2-digit", timeZone: "UTC" });
+/* ---------- Le crew : une affiche par membre ----------
+   Même liste et même ordre que la fiche (team.js retrouve le membre par son slug). La grille se
+   réorganise seule avec le nombre de membres (association.css, « 02 · Le crew »). */
+const crew = document.getElementById("as-crew");
+if (crew) {
+  crew.innerHTML = TEAM.map((member, i) => {
+    const label = t("{name}, {role} : ouvrir la fiche", { name: member.name, role: tr(member.role) });
+    return `<li class="as-crew__affiche">${afficheHTML(member, i, label)}</li>`;
+  }).join("");
+}
 
-  // Vumètre par soirée : hauteur = fréquentation / la plus grande (rien d'inventé : sans chiffre, pas de barre)
-  document.getElementById("crowd-bars").innerHTML = crowd.map(({ ev, n }) => `
-    <li style="--level:${(n / max).toFixed(3)}">
-      <b>≈ ${n}<span class="sr-only"> ${esc(tr("personnes"))}</span></b>
-      <span class="asso-crowd__meter" aria-hidden="true"></span>
-      <a class="asso-crowd__name" href="${esc(eventPath(ev.slug))}" translate="no">${esc(ev.title)}</a>
-      <span class="asso-crowd__date">${esc(monthYear.format(new Date(`${ev.date}T12:00:00Z`)))}</span>
-    </li>`).join("");
-  // « Chaque soirée a réuni plus de monde… » seulement si les chiffres le disent
-  if (crowd.length > 1 && crowd.length === past.length && crowd.every((item, i) => i === 0 || item.n > crowd[i - 1].n)) {
-    document.getElementById("crowd-sentence").textContent = tr("Chaque soirée a réuni plus de monde que la précédente.");
+/* ---------- L'histoire : « Quatre ans, couche après couche. » ----------
+   Nombre d'années civiles de la première étape clé du CMS (Notre histoire) à l'année en cours, bornes
+   comprises (2023 → 2026 : quatre ans), en toutes lettres de 2 à 12, en chiffres au-delà. Le texte du
+   HTML (et des pages de/ et en/) n'est qu'une valeur de repli, sans script ou sans étape clé. */
+const EN_LETTRES = {
+  fr: ["Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix", "Onze", "Douze"],
+  de: ["Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn", "Elf", "Zwölf"],
+  en: ["Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
+};
+const titreHistoire = document.getElementById("histoire-title");
+const debut = Number(HISTORY[0]?.date?.slice(0, 4));
+if (titreHistoire && debut) {
+  const annees = new Date().getFullYear() - debut + 1;
+  if (annees >= 2) {
+    const n = EN_LETTRES[lang]?.[annees - 2] ?? String(annees);
+    titreHistoire.innerHTML = `${esc(t("{n} ans, couche après couche", { n }))}<span class="as-point">.</span>`;
   }
-  crowdBox.hidden = !crowd.length;
 }
 
-/* ---------- En chiffres ---------- */
-const figuresList = document.getElementById("asso-figures");
-if (figuresList) {
-  // Les personnes de l'équipe (une fiche peut en présenter deux : « Céleste & Yelena »), les DJ, les soirées
-  const people = TEAM.filter((member) => !member.demo).flatMap((member) => member.name.split(/\s+(?:&|et)\s+/)).length;
-  const djs = collectArtists(events).length;
-  const figures = [
-    [people, tr("membres et bénévoles")],
-    [djs, tr("DJ à l'affiche")],
-    [past.length, t("soirées depuis {year}", { year: past[0]?.date.slice(0, 4) || "" })]
-  ].filter(([n]) => n);
-  // Le nombre animé est masqué aux lecteurs d'écran, qui lisent directement la valeur finale
-  figuresList.innerHTML = figures
-    .map(([n, label]) => `<li><b aria-hidden="true" data-count="${n}">${n}</b><span><span class="sr-only">${n} </span>${esc(label)}</span></li>`).join("");
-  figuresList.hidden = !figures.length;
-  countUp(figuresList.querySelectorAll("[data-count]"));
+/* ---------- L'histoire : les chapitres ---------- */
+const listeChapitres = document.getElementById("as-chapitres");
+if (listeChapitres) {
+  listeChapitres.innerHTML = chapitresHTML(chapitres(HISTORY, EVENTS));
+  renderChapitres(listeChapitres, decor.chapitres);
+  tracerFil(listeChapitres);
 }
 
-/* Compteurs : de 0 à leur valeur en 1,6 s (ralentit vers la fin), une seule fois au chargement de la page,
-   pas à chaque passage à l'écran. Valeur finale directement si le système limite les animations. */
-function countUp(numbers, duration = 1600) {
-  if (!numbers.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const start = performance.now();
-  const step = (now) => {
-    const progress = Math.min(1, (now - start) / duration);
-    const eased = 1 - (1 - progress) ** 3;
-    numbers.forEach((el) => { el.textContent = Math.round(Number(el.dataset.count) * eased); });
-    if (progress < 1) requestAnimationFrame(step);
-  };
-  numbers.forEach((el) => { el.textContent = "0"; });
-  requestAnimationFrame(step);
+/* ---------- Le mur ---------- */
+const main = document.getElementById("main");
+if (main) {
+  renderMurs(decor, main);
+  alignerParpaings(main);
 }

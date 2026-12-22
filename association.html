@@ -52,8 +52,8 @@
   <link rel="preload" href="assets/fonts/archivo-black-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css?v=3" />
-  <link rel="stylesheet" href="css/pages.css" />
   <link rel="stylesheet" href="css/components/team.css" />
+  <link rel="stylesheet" href="css/components/affiche.css" />
   <link rel="stylesheet" href="css/components/association.css" />
   <script type="module" src="js/partials.js"></script>
 </head>
@@ -113,59 +113,200 @@
 </nav>
 <!-- /partial:header -->
 
-  <main id="main">
-    <!-- Qui sommes-nous : le texte et les chiffres à gauche, la photo de l'équipe à droite avec le public de chaque
-         soirée en vumètres. Chiffres et vumètres viennent de js/data (js/pages/association.js). -->
-    <section class="page-head container asso-head" aria-labelledby="story-title">
-      <h1><span class="l2">L'association</span></h1>
-      <img class="decor decor-r decor--float" src="assets/img/decor/thorn.webp" alt="" aria-hidden="true" />
-      <div class="asso-intro">
-        <div class="asso-intro__text">
-          <p class="asso-kicker">Qui sommes-nous ?</p>
-          <h2 id="story-title">Un sound system né à Lauterbourg, devenu une association qui fait danser le Nord Alsace<span>.</span></h2>
-          <p>Tout part d'une envie commune : faire vivre la musique électronique près de chez nous. Une bande de passionné·es s'est équipée, s'est constituée en association, puis a lancé ses propres soirées.</p>
-          <ul class="asso-figures" id="asso-figures" aria-label="En chiffres" hidden></ul>
+  <main id="main" class="as-page">
+    <!-- Page « Affichage sauvage » (docs/association-v3/BRIEF.md) : le mur du local, du plafond au sol, derrière
+         toutes les sections. .as-local = ce qui est commun à toute la page (parpaings discrets, plafond, gaine
+         électrique continue à droite, sol) ; chaque section porte son calque .as-mur (parpaings nets sous sa
+         lumière, lueurs, objets de js/pages/association/decor.js). Tout le décor est aria-hidden. -->
+    <div class="as-local" aria-hidden="true">
+      <span class="as-local__plafond"></span>
+      <span class="as-local__gaine"></span>
+      <span class="as-local__sol"></span>
+    </div>
+
+    <section class="as-section as-hero" id="haut" aria-labelledby="asso-title">
+      <div class="as-mur" data-mur="hero" aria-hidden="true">
+        <span class="as-mur__lit"></span>
+        <span class="as-mur__nuit"></span>
+        <!-- le projecteur au plafond, son faisceau (qui descend dans « Le collectif ») et sa flaque de lumière -->
+        <span class="as-faisceau"></span>
+        <span class="as-flaque"></span>
+        <!-- le câble du projecteur, tenu par des cavaliers au plafond, jusqu'à la gaine -->
+        <svg class="as-cable" viewBox="0 0 672 14" preserveAspectRatio="none" focusable="false"><path d="M0 0C180 6 480 2 672 8"/><path d="M120 -4v10M260 -4v10M400 -4v10M540 -4v10"/></svg>
+        <svg class="as-projecteur" viewBox="0 0 120 110" focusable="false"><path d="M60 6V22M40 22h40"/><path class="as-lampe__corps" d="M38 28l44 0 10 46-64 0z"/><ellipse class="as-lampe__ampoule" cx="60" cy="74" rx="32" ry="8"/><path d="M34 40h52M32 52h56"/></svg>
+      </div>
+      <!-- La scène : le logo tagué au centre du mur, dans le faisceau, et les affiches des dernières soirées
+           collées autour, en partie par-dessus (js/pages/association.js : les 4 dernières soirées de
+           js/data/events.js qui ont un flyer, ni annulées ni démos). -->
+      <div class="as-scene">
+        <img class="as-logo" src="assets/img/association/logo/logo-bombe.webp" srcset="assets/img/association/logo/logo-bombe-620.webp 620w, assets/img/association/logo/logo-bombe.webp 1120w" sizes="(max-width:760px) 310px, 560px" width="1120" height="1120" fetchpriority="high" alt="" />
+        <div class="as-riso" aria-hidden="true">
+          <img src="assets/img/association/riso/soiree1-riso.webp" width="540" height="304" loading="lazy" decoding="async" alt="" />
+          <span class="as-scotch"></span>
         </div>
-        <div class="asso-intro__media">
-          <img class="asso-photo" src="assets/img/events/soiree2.webp" width="1086" height="724" alt="L'équipe installe le son et les lumières avant une soirée" decoding="async" />
-          <figure class="asso-crowd" id="asso-crowd" hidden>
-            <figcaption><span class="asso-kicker">Le public</span><span id="crowd-sentence">Personnes présentes à chaque soirée (environ)</span></figcaption>
-            <ol class="asso-crowd__bars" id="crowd-bars"></ol>
-          </figure>
+        <ul class="as-affiches" id="as-affiches" role="list" aria-label="Les dernières soirées"></ul>
+      </div>
+      <p class="as-hero__vertical" aria-hidden="true"><span translate="no">Tekno Never Dies</span> — L'association — Lauterbourg</p>
+      <div class="as-inner as-hero__inner">
+        <div class="as-hero__titre">
+          <p class="as-surtitre">L'association <span class="as-surtitre__trait" aria-hidden="true"></span> <span translate="no">TND6TEM</span></p>
+          <h1 id="asso-title"><span class="as-hero__l1">Un collectif.</span> <span class="as-hero__l2">Un son.</span></h1>
+        </div>
+        <div class="as-hero__texte">
+          <p class="as-hero__devise" translate="no">Tekno never dies.</p>
+          <p>Collectif tekno et sound system du Nord Alsace. On construit nos soirées de bout en bout : le son, la lumière, la programmation, la nuit.</p>
+        </div>
+      </div>
+      <div class="hero-scroll" aria-hidden="true">
+        <span>scroll</span>
+        <i></i>
+      </div>
+    </section>
+
+    <section class="as-section as-collectif" id="collectif" aria-labelledby="collectif-title">
+      <div class="as-mur" data-mur="collectif" aria-hidden="true">
+        <span class="as-mur__lit"></span>
+        <span class="as-mur__nuit"></span>
+      </div>
+      <div class="as-inner as-collectif__inner">
+        <figure class="as-collectif__photo">
+          <!-- l'applique murale qui éclaire la photo -->
+          <span class="as-applique" aria-hidden="true">
+            <svg viewBox="0 0 80 60" focusable="false"><rect x="30" y="2" width="20" height="12" rx="2"/><path class="as-lampe__corps" d="M40 14v10M16 24h48l-10 22H26z"/><ellipse class="as-lampe__ampoule" cx="40" cy="46" rx="15" ry="4"/></svg>
+          </span>
+          <!-- tirage sur papier, texture de colle, légende dans la marge du bas, scotchs aux coins -->
+          <div class="as-papier as-collectif__papier">
+            <img src="assets/img/association/collectif/groupe-2026-1000.webp" srcset="assets/img/association/collectif/groupe-2026-700.webp 700w, assets/img/association/collectif/groupe-2026-1000.webp 1000w, assets/img/association/collectif/groupe-2026.webp 1400w" sizes="(max-width:900px) 84vw, 680px" width="1400" height="1050" loading="lazy" decoding="async" alt="Les membres de TND6TEM devant la structure, les enceintes et le logo du sound system" />
+            <span class="as-collectif__colle" aria-hidden="true"></span>
+            <figcaption><span translate="no">TND6TEM</span> · le collectif · 2026</figcaption>
+          </div>
+          <span class="as-ruban as-ruban--hg" aria-hidden="true"></span>
+          <span class="as-ruban as-ruban--hd" aria-hidden="true"></span>
+          <span class="as-ruban as-ruban--bd" aria-hidden="true"></span>
+        </figure>
+        <div class="as-tete as-collectif__tete">
+          <p class="as-kicker">01 · Le collectif</p>
+          <h2 id="collectif-title">Tout est fait par nous<span class="as-point">.</span></h2>
+        </div>
+        <div class="as-collectif__texte">
+          <p>TND6TEM, c'est un collectif tekno et un sound system basé à Lauterbourg, dans le Nord Alsace. Une douzaine de membres, un parc son et lumière, et une même idée de la nuit.</p>
+          <p>On monte la structure, on câble les stacks, on règle la lumière, on programme les DJs, on tient le bar et l'accueil. Le collectif, c'est cette façon de faire.</p>
         </div>
       </div>
     </section>
 
-    <section class="team-section" id="equipe" aria-labelledby="equipe-title">
-      <div class="team-section__intro">
-        <div class="agenda-head">
-          <h2 id="equipe-title">L'équipe TND6TEM</h2>
-          <div class="squiggle" aria-hidden="true"></div>
+    <section class="as-section as-crew" id="crew" aria-labelledby="crew-title">
+      <div class="as-mur" data-mur="crew" aria-hidden="true">
+        <span class="as-mur__lit"></span>
+        <span class="as-mur__nuit"></span>
+        <span class="as-pochoir" translate="no">TND6TEM</span>
+      </div>
+      <div class="as-inner">
+        <div class="as-tete as-crew__tete">
+          <div>
+            <p class="as-kicker">02 · Le crew</p>
+            <h2 id="crew-title">Le crew<span class="as-point">.</span></h2>
+          </div>
+          <p class="as-intro as-pour-souris">Ceux qui montent le son, tiennent la lumière, programment et accueillent. Chacun a son affiche sur le mur : clique dessus pour découvrir son rôle.</p>
+          <p class="as-intro as-pour-doigt">Ceux qui montent le son, tiennent la lumière, programment et accueillent. Touche une affiche pour découvrir son rôle.</p>
         </div>
-        <p>Les membres et bénévoles font vivre les pôles technique, événementiel, communication et création.</p>
-      </div>
-      <div class="team-carousel" aria-label="Bandeau de présentation de l'équipe">
-        <ul class="team-track" role="list"></ul>
+        <!-- le néon au trait et son halo -->
+        <div class="as-neon" aria-hidden="true">
+          <svg viewBox="0 0 900 110" focusable="false"><path d="M830 0V50M838 0V50"/><rect x="10" y="50" width="880" height="16" rx="3"/><path d="M80 50V36h28v14M792 50V36h28v14"/><rect class="as-lampe__ampoule" x="18" y="70" width="864" height="9" rx="4.5"/></svg>
+        </div>
+        <!-- Une affiche de rue par membre (js/pages/association.js, js/components/affiche.js) -->
+        <ul class="as-crew__liste" id="as-crew" role="list"></ul>
       </div>
     </section>
 
-    <!-- Notre histoire : un chapitre par année, chacun avec son image (les soirées : leurs affiches).
-         Les années des soirées viennent de js/data/events.js (js/pages/association.js). -->
-    <section class="container asso-history" aria-labelledby="history-title">
-      <div class="asso-history__head">
-        <p class="asso-kicker">Notre histoire</p>
-        <h2 id="history-title">De l'idée au dancefloor<span>.</span></h2>
+    <section class="as-section as-histoire" id="histoire" aria-labelledby="histoire-title">
+      <div class="as-mur" data-mur="histoire" aria-hidden="true">
+        <span class="as-mur__lit"></span>
+        <span class="as-mur__nuit"></span>
       </div>
-      <!-- Rempli par js/pages/association.js : étapes clés (CMS, « Notre histoire ») et un chapitre par année de soirées -->
-      <ol class="asso-chapters" id="asso-chapters"></ol>
+      <div class="as-inner">
+        <div class="as-tete">
+          <p class="as-kicker">03 · L'histoire</p>
+          <h2 id="histoire-title">Quatre ans, couche après couche<span class="as-point">.</span></h2>
+          <p class="as-intro">Sur un mur de local, chaque soirée se colle sur la précédente. Voici la nôtre, chapitre par chapitre : suis le trait.</p>
+        </div>
+        <!-- Les chapitres : étapes clés du CMS, puis une année par chapitre (js/pages/association/chapitres.js) -->
+        <div class="as-histoire__fil">
+          <ol class="as-chapitres" id="as-chapitres"></ol>
+        </div>
+        <p class="as-histoire__suite">La suite se colle par-dessus.</p>
+      </div>
     </section>
 
-    <a class="cta-row" href="rejoindre.html">
-      <span class="cta-row__inner">
-        <span class="cta-row__kicker">Envie de participer ? Tu veux donner un coup de main, proposer un projet ou rejoindre l'équipe ?</span>
-        <span class="cta-row__title"><span>Nous rejoindre</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7"/></svg></span>
-      </span>
-    </a>
+    <section class="as-section as-actions" id="ce-qu-on-fait" aria-labelledby="actions-title">
+      <div class="as-mur" data-mur="actions" aria-hidden="true">
+        <span class="as-mur__lit"></span>
+        <span class="as-mur__nuit"></span>
+      </div>
+      <div class="as-inner">
+        <div class="as-tete">
+          <p class="as-kicker">04 · Ce qu'on fait</p>
+          <h2 id="actions-title">Ce qu'on fait<span class="as-point">.</span></h2>
+        </div>
+        <ul class="as-cartes" role="list">
+          <li>
+            <a class="as-carte as-papier" href="evenements.html">
+              <img src="assets/img/association/riso/soiree2-riso.webp" width="800" height="533" loading="lazy" decoding="async" alt="" />
+              <span class="as-carte__num">01 · Événements</span>
+              <h3>Les soirées</h3>
+              <span class="as-carte__texte">Des soirées tekno dans le Nord Alsace, de la programmation à l'accueil.</span>
+              <span class="as-carte__lien">Voir les événements <span aria-hidden="true">→</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="as-carte as-papier" href="nos-actions.html">
+              <img src="assets/img/association/riso/rig-riso.webp" width="700" height="710" loading="lazy" decoding="async" alt="" />
+              <span class="as-carte__num">02 · Matériel</span>
+              <h3>Le sound system</h3>
+              <span class="as-carte__texte">Nos stacks, la structure et le booth suspendu, montés soirée après soirée.</span>
+              <span class="as-carte__lien">Découvrir le sound system <span aria-hidden="true">→</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="as-carte as-papier" href="artistes.html">
+              <img src="assets/img/association/riso/platines-riso.webp" width="600" height="450" loading="lazy" decoding="async" alt="" />
+              <span class="as-carte__num">03 · Line-ups</span>
+              <h3>Les artistes</h3>
+              <span class="as-carte__texte">Les DJs de nos line-ups, et le DJ Contest pour se faire entendre.</span>
+              <span class="as-carte__lien">Voir les artistes <span aria-hidden="true">→</span></span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="as-section as-rejoindre" aria-labelledby="rejoindre-title">
+      <div class="as-mur" data-mur="rejoindre" aria-hidden="true">
+        <span class="as-mur__lit"></span>
+        <span class="as-mur__nuit"></span>
+      </div>
+      <div class="as-inner">
+        <!-- Affichette à languettes : le vrai lien est dans le texte ; les languettes (l'e-mail du CMS,
+             data-info) sont décoratives, la 3e est déjà arrachée -->
+        <div class="as-affichette">
+          <div class="as-affichette__texte as-papier">
+            <h2 id="rejoindre-title">Il reste de la place sur le mur<span class="as-point">.</span></h2>
+            <p>Coup de main, projet, envie de rejoindre le crew ?</p>
+            <a href="rejoindre.html">Nous rejoindre <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="as-languettes" aria-hidden="true">
+            <span translate="no" data-info="text=email">tnd6tem@gmail.com</span>
+            <span translate="no" data-info="text=email">tnd6tem@gmail.com</span>
+            <span class="is-arrachee" translate="no" data-info="text=email">tnd6tem@gmail.com</span>
+            <span translate="no" data-info="text=email">tnd6tem@gmail.com</span>
+            <span translate="no" data-info="text=email">tnd6tem@gmail.com</span>
+            <span translate="no" data-info="text=email">tnd6tem@gmail.com</span>
+            <span translate="no" data-info="text=email">tnd6tem@gmail.com</span>
+          </div>
+          <span class="as-ruban" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Fiche d'un membre (js/components/team.js, css/components/team.css) : photo sur plaque chromée,
