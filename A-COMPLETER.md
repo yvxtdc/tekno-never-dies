@@ -5,7 +5,7 @@ Fichier de travail pour l'équipe du site : **il n'est pas publié** (exclu dans
 Cocher `[x]` quand c'est fait, ou supprimer la ligne. `npm run validate` signale aussi
 automatiquement une partie de ces manques (traductions, images inutilisées, plans absents).
 
-Dernière mise à jour : 21 octobre 2026.
+Dernière mise à jour : 22 décembre 2026.
 
 ## Soirées (`js/data/events.js`)
 
@@ -48,6 +48,11 @@ traduire dans `js/i18n/de.js` et `en.js`.
 ## Images
 - [ ] `assets/img/equipe/presentation.webp` — photo d'équipe utilisée nulle part : l'intégrer
       (page association ?) ou la supprimer.
+- [ ] Exporter width/height des flyers dans events.js (CMS) pour supprimer le décalage au chargement
+      sur Association, Événements et fiche soirée — nécessite update-cms.
+      Contexte : les flyers n'ont pas de dimensions dans `events.js` et leurs formats varient (du carré
+      au 9:16) ; la page se rallonge quand ils arrivent. La base du CMS les connaît déjà (`media.width` /
+      `media.height`) ; sur Association, une réserve `aspect-ratio: auto 4 / 5` limite seulement le décalage.
 
 ## Administratif et légal
 - [ ] Numéro **RNA** (W…) dans `mentions-legales.html` (emplacement marqué par un commentaire).
