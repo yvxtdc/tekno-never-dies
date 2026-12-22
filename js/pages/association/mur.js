@@ -189,16 +189,18 @@ export function decorItem(item) {
     if (attache && !ATTACHES[attache]) avertir(`attache inconnue « ${attache} »`, item);
   } else {
     if (!item.src) return avertir("il faut src", item), null;
+    // loading et sizes avant srcset et src : sinon WebKit télécharge tout de suite (même masqué), et le
+    // grand fichier du srcset en plus
     const img = document.createElement("img");
-    img.src = item.src;
-    // Tag agrandi : un fichier à sa taille d'affichage, un au double (écrans haute densité)
-    if (item.srcset) {
-      img.srcset = item.srcset;
-      img.sizes = px(w);
-    }
-    img.alt = "";
     img.loading = "lazy";
     img.decoding = "async";
+    img.alt = "";
+    // Tag agrandi : un fichier à sa taille d'affichage, un au double (écrans haute densité)
+    if (item.srcset) {
+      img.sizes = px(w);
+      img.srcset = item.srcset;
+    }
+    img.src = item.src;
     if (type === "tag") node = img;
     else {
       node = document.createElement("div");
