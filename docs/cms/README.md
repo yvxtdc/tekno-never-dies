@@ -164,7 +164,11 @@ npm test            # 100+ tests : authentification, permissions, CRUD, validati
 npm run validate    # site public
 ```
 
-Les tests créent des bases et des copies du site temporaires (rien n'est écrit dans le dépôt).
+Les tests créent des bases et des copies du site temporaires (rien n'est écrit dans le dépôt), toutes dans un
+dossier `tnd-tests-*` du dossier temporaire du système, propre à chaque fichier de test (`cms/test/temp-dirs.mjs`,
+via `tempDir()` de `helpers.mjs`) : il est supprimé à la fin, même si les tests échouent ou sont interrompus
+(Ctrl+C, `kill`). Un processus tué sans pouvoir réagir (`kill -9`) laisse le sien : `npm test` supprime au démarrage
+(script `pretest`) ceux de plus de 24 h. Un nouveau test crée ses dossiers avec `tempDir()`, jamais `os.tmpdir()`.
 
 ## 8. Organisation du code
 

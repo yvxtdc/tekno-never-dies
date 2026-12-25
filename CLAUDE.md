@@ -202,7 +202,8 @@ Vérification sans écriture dans le dépôt ni dans une base (usage courant) :
 - `npm run validate` — contrôle complet du site (liens, HTML, CSP, partials, `.ics`, fiches, `de/`/`en/`, sitemap,
   images, traductions manquantes) ; lance les outils en mode `--check`. `-- --strict` : avertissements bloquants.
 - `npm test` — tests du CMS (`node:test`, `cms/test/*.test.mjs`) sur bases et copies du site temporaires (dans le
-  dossier temporaire du système, pas dans le dépôt).
+  dossier temporaire du système, pas dans le dépôt ; `tempDir()` de `helpers.mjs`, nettoyés même en cas d'échec ou
+  d'interruption : `docs/cms/README.md` § 7).
 - `npm run traductions` — liste les textes HTML sans traduction.
 - `node tools/<outil>.mjs --check` (`sync-partials`, `generate-calendar`, `event-pages`, `langues`).
 
