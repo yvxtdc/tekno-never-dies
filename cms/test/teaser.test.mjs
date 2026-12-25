@@ -12,9 +12,9 @@ import { openDatabase } from "../server/db/index.mjs";
 import { buildSiteData } from "../server/export/site-data.mjs";
 import { renderModules } from "../server/export/modules.mjs";
 import { exportTeaser, importTeaser } from "../server/services/teaser.mjs";
+import { TEASER } from "../../js/data/teaser.js";
 import { runDue } from "../server/services/schedule.mjs";
 import { parisToUtc, utcToParis } from "../server/services/timeutil.mjs";
-import { TEASER } from "../../js/data/teaser.js";
 
 const local = (days, time = "18:00") => `${utcToParis(Date.now() + days * 86400e3).local.slice(0, 10)}T${time}`;
 const teaserFile = (db) => renderModules(buildSiteData(db, { mode: "public" }))["js/data/teaser.js"];
@@ -30,13 +30,13 @@ const full = (over = {}) => ({
 });
 
 describe("teasing : départ et import", () => {
-  test("migration 015 : désactivé, export null = js/data/teaser.js du dépôt (la première mise en ligne ne change rien)", () => {
+  // La migration seule est contrôlée : js/data/teaser.js est un export que le CMS fait évoluer (teasing activé).
+  test("migration 015 : teasing désactivé au départ, export null", () => {
     const dir = tempDir();
     try {
       const db = openDatabase(path.join(dir, "cms.sqlite"));
       db.migrate();
       assert.equal(exportTeaser(db), null);
-      assert.equal(TEASER, null);
       assert.ok(db.get("SELECT generation FROM teaser WHERE id = 1").generation, "contenu numéroté (programmations)");
       db.close();
     } finally {
@@ -73,7 +73,8 @@ describe("teasing : saisie, export, programmation (CMS)", { timeout: 120e3 }, ()
 
   test("lecture et modification par les éditeurs ; anonyme refusé", async () => {
     const t = (await editor.get("/api/teaser")).data;
-    assert.equal(t.active, false);
+    // Contenu importé du dépôt : actif si js/data/teaser.js publie un teasing (le CMS peut l'avoir activé)
+    assert.equal(t.active, TEASER !== null);
     assert.equal((await cms.client().get("/api/teaser")).status, 401);
     assert.equal((await cms.client().put("/api/teaser", { ...full(), version: t.version })).status, 401);
   });

@@ -17,6 +17,22 @@ import { syncInfoHtml, withInfoTokens } from "../../tools/lib/infos.mjs";
 import { parse, innerHTML, find } from "../../tools/lib/html.mjs";
 
 const values = infoValues(ASSOCIATION);
+
+// Valeurs insérées par la migration 008 (celles des pages avant le CMS), figées ici : js/data/association.js est
+// un export que le CMS fait évoluer (nouvelle adresse, nouveau responsable…), il ne peut pas servir de
+// référence à une migration.
+const DEPART_008 = {
+  email: "tnd6tem@gmail.com",
+  phone: "+33 7 81 87 82 23",
+  instagram: "https://www.instagram.com/tnd6tem/",
+  address: { street: "5 avenue Georges Clemenceau", postalCode: "67630", city: "Lauterbourg" },
+  publisher: { name: "Yannis Metzinger", role: "président de l’association" },
+  host: {
+    name: "GitHub, Inc. — GitHub Pages",
+    address: "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis",
+    url: "https://github.com/"
+  }
+};
 const valid = (over = {}) => ({
   email: "contact@tnd.test", phone: "+33 6 00 00 00 00", instagram: "https://www.instagram.com/tnd.test/",
   street: "1 rue du Rhin", postalCode: "67630", city: "Lauterbourg", publisherName: "Camille Test",
@@ -61,15 +77,15 @@ describe("infos de l'association : saisie et export (CMS)", () => {
   });
   after(async () => { await cms.close(); });
 
-  test("valeurs de départ de la migration 008 = site actuel (la première mise en ligne ne change rien)", () => {
+  test("valeurs de départ de la migration 008, avec leurs traductions", () => {
     const dir = tempDir();
     try {
       const db = openDatabase(path.join(dir, "cms.sqlite"));
       db.migrate();
-      assert.deepEqual(exportInfo(db), ASSOCIATION);
+      assert.deepEqual(exportInfo(db), DEPART_008);
       const tr = Object.fromEntries(db.all("SELECT source, lang, text FROM translations").map((t) => [`${t.lang}:${t.source}`, t.text]));
-      assert.equal(tr[`de:${ASSOCIATION.publisher.role}`], "Präsident des Vereins");
-      assert.equal(tr[`en:${ASSOCIATION.host.address}`], "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States");
+      assert.equal(tr[`de:${DEPART_008.publisher.role}`], "Präsident des Vereins");
+      assert.equal(tr[`en:${DEPART_008.host.address}`], "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States");
       db.close();
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
