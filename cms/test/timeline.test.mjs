@@ -10,7 +10,26 @@ import { startCms, tempDir, testImage } from "./helpers.mjs";
 import { openDatabase } from "../server/db/index.mjs";
 import { buildSiteData } from "../server/export/site-data.mjs";
 import { exportTimeline } from "../server/services/timeline.mjs";
-import { HISTORY } from "../../js/data/histoire.js";
+
+// Étapes insérées par la migration 009 (celles d'association.html avant le CMS), figées ici : js/data/histoire.js
+// est un export que le CMS fait évoluer (photo du chapitre II, nouvelles étapes…), il ne peut pas servir de
+// référence à une migration.
+const DEPART_009 = [
+  {
+    date: "2023-06-01",
+    datePrecision: "month",
+    title: "L'idée naît",
+    text: "Une passion commune, et l'envie d'organiser nos propres soirées.",
+    visual: "decor"
+  },
+  {
+    date: "2024-12-04",
+    datePrecision: "day",
+    title: "L'association est créée",
+    text: "Après une année à réunir l'équipe et le matériel, TND devient officiellement une association.",
+    visual: "badge"
+  }
+];
 
 describe("Notre histoire (CMS)", { timeout: 120e3 }, () => {
   let cms, admin, editor;
@@ -21,14 +40,14 @@ describe("Notre histoire (CMS)", { timeout: 120e3 }, () => {
   });
   after(async () => { await cms.close(); });
 
-  test("étapes de départ de la migration 009 = site actuel, avec leurs traductions", () => {
+  test("étapes de départ de la migration 009, avec leurs traductions", () => {
     const dir = tempDir();
     try {
       const db = openDatabase(path.join(dir, "cms.sqlite"));
       db.migrate();
-      assert.deepEqual(exportTimeline(db, () => ""), HISTORY);
+      assert.deepEqual(exportTimeline(db, () => ""), DEPART_009);
       const de = Object.fromEntries(db.all("SELECT source, text FROM translations WHERE lang = 'de'").map((t) => [t.source, t.text]));
-      for (const it of HISTORY) {
+      for (const it of DEPART_009) {
         assert.ok(de[it.title], it.title);
         assert.ok(de[it.text], it.text);
       }
