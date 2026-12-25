@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import { buildSiteData } from "../export/site-data.mjs";
 import { renderModules } from "../export/modules.mjs";
 import { variantFile } from "../services/media.mjs";
+import { audioSource } from "../services/audio.mjs";
 import { renderEventPage } from "../../../tools/lib/event-page.mjs";
 import { renderAlbumPage } from "../../../tools/lib/album-page.mjs";
 import { albumSlug } from "../../../js/pages/helpers.js";
@@ -163,6 +164,12 @@ export async function servePreview(req, res, { config, db, subPath, includeEvent
   if (rel === "js/data/site.js") {
     const source = fs.readFileSync(path.join(config.siteDir, rel), "utf8").replace(/goatcounter:\s*"[^"]*"/, 'goatcounter: ""');
     return sendText(res, 200, source, MIME[".js"], HEADERS);
+  }
+
+  // Extraits audio importés dans le CMS (pas encore dans le dépôt) ; ceux du dépôt sont servis plus bas.
+  if (data.audioFiles.has(rel)) {
+    if (serveFile(req, res, audioSource(config, data.audioFiles.get(rel)), { headers: HEADERS, cache: "no-store" })) return;
+    throw notFound();
   }
 
   // Images importées dans le CMS (variantes optimisées).

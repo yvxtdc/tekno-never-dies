@@ -9,6 +9,7 @@ import * as venues from "../services/venues.mjs";
 import * as faq from "../services/faq.mjs";
 import * as team from "../services/team.mjs";
 import * as siteInfo from "../services/site-info.mjs";
+import * as teaser from "../services/teaser.mjs";
 import * as timeline from "../services/timeline.mjs";
 import * as gallery from "../services/gallery.mjs";
 import * as translations from "../services/translations.mjs";
@@ -187,6 +188,14 @@ export function registerContentRoutes(router, { config, db }) {
     audit(db, ctx.actor, "site-info.update", "site_info", 1, "Infos de l'association modifiées");
     return info;
   }, { perm: "settings.manage" });
+
+  /* ---------- Teasing de la prochaine soirée (imprimante de la page Événements) ---------- */
+  router.get("/api/teaser", () => teaser.getTeaser(db), READ);
+  router.put("/api/teaser", async (ctx) => {
+    const t = saveMerged(db, "teaser", 1, await readJson(ctx.req), (input) => teaser.updateTeaser(db, input, ctx.user));
+    audit(db, ctx.actor, "teaser.update", "teaser", 1, `Teasing ${t.active ? "activé" : "désactivé"}, modifié`);
+    return t;
+  }, WRITE);
 
   /* ---------- Notre histoire (étapes clés, page L'association) ---------- */
   router.get("/api/timeline", () => timeline.listTimeline(db), READ);

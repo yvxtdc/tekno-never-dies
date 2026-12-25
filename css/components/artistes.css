@@ -59,7 +59,7 @@ main.ar ~ .site-footer{margin-top:0;background:#07051a;border-top-color:rgba(149
   position:relative;
   isolation:isolate;
   container-type:inline-size;
-  padding:clamp(104px,calc(15vh / var(--zoom-units, 1)),150px) 0 clamp(52px,calc(6vw / var(--zoom-units, 1)),88px);
+  padding:calc(clamp(104px,calc(15vh / var(--zoom-units, 1)),150px) + var(--safe-top)) 0 clamp(52px,calc(6vw / var(--zoom-units, 1)),88px);
   /* le noir de la couverture se fond dans le fond de page : le roster suit sans arête */
   background:
     radial-gradient(ellipse 60% 50% at 78% 38%,rgba(38,154,182,.16),transparent 70%),

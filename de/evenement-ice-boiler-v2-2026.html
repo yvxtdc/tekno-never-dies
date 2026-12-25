@@ -142,11 +142,16 @@
 
   <link rel="preload" href="assets/fonts/archivo-black-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="css/style.css?v=2" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
   <link rel="stylesheet" href="css/pages.css" />
-  <link rel="stylesheet" href="css/components/event-flyer.css" />
   <link rel="stylesheet" href="css/components/event-page.css" />
   <script type="module" src="js/partials.js"></script>
+  <!-- blocking="render", dans <head> (plus bas, le navigateur a déjà peint la page sans la fiche) : rien ne
+       s'affiche avant que la fiche soit construite (pas de page à moitié montée, et le billet de la page
+       Événements se transforme en en-tête de fiche : transition entre pages, css/components/event-page.css).
+       Module = différé : exécuté après la lecture de toute la page, après partials.js. Navigateurs qui
+       ignorent l'attribut : affichage habituel. -->
+  <script type="module" src="js/pages/evenement.js" blocking="render"></script>
 </head>
 
 <body data-page="evenements" data-slug="ice-boiler-v2-2026">
@@ -260,17 +265,16 @@
     </div>
 
     <div class="site-footer__legal">
-      <small class="footer-copy">© 2026 Tekno Never Dies · Alle Rechte vorbehalten · Website erstellt und gepflegt von Yannis und Yanniv</small>
+      <small class="footer-copy"><span><span class="footer-copy__unit">© 2026 Tekno Never Dies ·</span> <span class="footer-copy__unit">Alle Rechte vorbehalten</span></span><span class="footer-copy__sep" aria-hidden="true"> · </span><span>Website erstellt und gepflegt von Yannis und Yanniv</span></small>
       <nav aria-label="Rechtliche Informationen">
         <a href="de/mentions-legales.html">Impressum</a>
         <a href="de/confidentialite.html">Datenschutz</a>
-        <a href="de/conditions-utilisation.html">Nutzungsbedingungen</a>
-        <a href="de/conditions-evenements.html">Veranstaltungsbedingungen</a>
+        <a href="de/conditions-utilisation.html"><span class="footer-long">Nutzungsbedingungen</span><span class="footer-short" aria-hidden="true">AGB</span></a>
+        <a href="de/conditions-evenements.html"><span class="footer-long">Veranstaltungsbedingungen</span><span class="footer-short" aria-hidden="true">Teilnahme</span></a>
       </nav>
     </div>
   </div>
 </footer>
 <!-- /partial:footer -->
-  <script type="module" src="js/pages/evenement.js"></script>
 </body>
 </html>

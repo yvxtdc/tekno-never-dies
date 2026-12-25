@@ -80,8 +80,13 @@
   --zoom:1;
   --zoom-units:var(--zoom);
 
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
+  /* Zones de sécurité des téléphones (viewport-fit=cover : barre d'état, encoche, barre du bas de Safari).
+     Pas de marge sur la page entière : elle laissait voir le fond uni de la page au-dessus de la première
+     section et sous le pied de page (le « faux fond » des iPhone). Chaque première section (photo, couverture,
+     en-tête) monte sous la barre d'état et ajoute --safe-top à son propre espace du haut ; le pied de page
+     ajoute --safe-bottom au sien. Éléments fixes : env(...) directement. */
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
 }
 
 /* =====================================================================
@@ -105,6 +110,34 @@
 @media (min-width:2400px){:root{--zoom:1.5625}}
 @media (min-width:2560px){:root{--zoom:1.66667}}
 html{zoom:var(--zoom)}
+
+/* Téléphones : même rendu du plus petit au plus grand. Les pages sont réglées sur un écran de 390 px ; de
+   350 à 440 px, elles sont réduites ou agrandies par le même zoom (unités d'écran divisées par
+   --zoom-units, positions des scripts en pixels de mise en page : layoutZoom) pour garder une largeur de
+   mise en page de 390 à 395 px (paliers de 5 px, zoom = début du palier / 390) : mêmes retours à la
+   ligne, mêmes proportions. Sous 350 px, réduction limitée (0,88 : mise en page sur 364 à 398 px) pour que
+   les petites mentions restent lisibles. Conséquence pour les règles des téléphones : « max-width:440px »
+   vaut pour tous les téléphones (mise en page de 390 à 395 px) ; « max-width:349.98px » seulement pour les
+   plus petits (320 px : mise en page de 364 px). Une règle à 360, 380 ou 420 px ne s'appliquerait qu'à une
+   partie de téléphones mis en page à la même largeur. */
+@media (max-width:349.98px){:root{--zoom:.88}}
+@media (min-width:350px) and (max-width:354.98px){:root{--zoom:0.8974}}
+@media (min-width:355px) and (max-width:359.98px){:root{--zoom:0.9103}}
+@media (min-width:360px) and (max-width:364.98px){:root{--zoom:0.9231}}
+@media (min-width:365px) and (max-width:369.98px){:root{--zoom:0.9359}}
+@media (min-width:370px) and (max-width:374.98px){:root{--zoom:0.9487}}
+@media (min-width:375px) and (max-width:379.98px){:root{--zoom:0.9615}}
+@media (min-width:380px) and (max-width:384.98px){:root{--zoom:0.9744}}
+@media (min-width:385px) and (max-width:389.98px){:root{--zoom:0.9872}}
+@media (min-width:395px) and (max-width:399.98px){:root{--zoom:1.0128}}
+@media (min-width:400px) and (max-width:404.98px){:root{--zoom:1.0256}}
+@media (min-width:405px) and (max-width:409.98px){:root{--zoom:1.0385}}
+@media (min-width:410px) and (max-width:414.98px){:root{--zoom:1.0513}}
+@media (min-width:415px) and (max-width:419.98px){:root{--zoom:1.0641}}
+@media (min-width:420px) and (max-width:424.98px){:root{--zoom:1.0769}}
+@media (min-width:425px) and (max-width:429.98px){:root{--zoom:1.0897}}
+@media (min-width:430px) and (max-width:434.98px){:root{--zoom:1.1026}}
+@media (min-width:435px) and (max-width:440px){:root{--zoom:1.1154}}
 
 :root[data-theme="dark"]{
   --page:#050424;
@@ -156,7 +189,10 @@ html{
 
 body{
   margin:0;
-  background:var(--page);
+  /* La couleur de fond n'est posée qu'ici (background-color) : c'est elle que Safari reprend pour les bandes du
+     haut et de la fin de page. Les autres règles sur body ne posent que des images (background-image), jamais
+     le raccourci « background », qui la remettrait à --page (bande plus claire sous le pied de page). */
+  background-color:var(--edge,var(--page));
   color:var(--ink);
   font-family:var(--text);
   font-size:1.0625rem;
@@ -164,6 +200,23 @@ body{
   -webkit-font-smoothing:antialiased;
   overflow-x:hidden
 }
+
+/* Écrans tactiles : le haut de la page se fond dans la couleur de fond. Safari (iOS 26) n'utilise plus
+   theme-color et peint la zone de la barre d'état avec le fond de la page (body) : sans ce fondu, une bande
+   unie tranchait au-dessus des photos et des dégradés du haut des pages (« on voit derrière la page »).
+   Même couleur que body ; sous l'en-tête (1000) et le menu (999), au-dessus des sections.
+   --edge : couleur des bords de la page (fond de body, donc des bandes que Safari ajoute en haut et, en fin de
+   page, sous le pied de page) ; par défaut celle de la page, sinon celle du bas de la page quand il est plus
+   sombre (pages au fond noir : événements, galerie, artistes). */
+body:has(> main.ev),body:has(> main.ga),body:has(> main.ar){--edge:#07051a}
+@media (hover:none) and (pointer:coarse){
+  body::before{
+    content:"";position:absolute;top:0;left:0;right:0;z-index:990;height:90px;pointer-events:none;
+    background:linear-gradient(180deg,var(--edge,var(--page)),transparent)
+  }
+  /* Fiches soirées : pied de page à la couleur des bords (css/components/event-page.css, « Fin de la fiche ») */
+}
+@media print{body::before{content:none}}
 
 img,
 svg{
@@ -320,7 +373,7 @@ a{
   min-height:clamp(640px,calc(100svh / var(--zoom-units, 1)),960px);
   display:flex;
   align-items:center;
-  padding:clamp(128px,calc(15vh / var(--zoom-units, 1)),168px) 0 clamp(64px,calc(9vh / var(--zoom-units, 1)),112px);
+  padding:calc(clamp(128px,calc(15vh / var(--zoom-units, 1)),168px) + var(--safe-top)) 0 clamp(64px,calc(9vh / var(--zoom-units, 1)),112px);
   overflow:hidden
 }
 
@@ -557,7 +610,7 @@ h2{
 
   .hero{
       min-height:auto;
-      padding-top:clamp(116px,calc(18vh / var(--zoom-units, 1)),156px);
+      padding-top:calc(clamp(116px,calc(18vh / var(--zoom-units, 1)),156px) + var(--safe-top));
       padding-bottom:clamp(58px,calc(10vh / var(--zoom-units, 1)),96px)
     }
 
@@ -932,9 +985,8 @@ body{overflow-x:clip}
   --badge:var(--badge-white);
   color-scheme:dark;
   --home-bg-2:#0c0830;
-  background:
-    radial-gradient(circle at 80% 10%, rgba(149,106,255,.10), transparent 30%),
-    var(--home-bg);
+  /* image seulement : la couleur de fond de body est celle des bords (--edge, règle body du début) */
+  background-image:radial-gradient(circle at 80% 10%, rgba(149,106,255,.10), transparent 30%);
   color:#fff;
 }
 
@@ -1160,7 +1212,9 @@ body{overflow-x:clip}
   text-transform:lowercase;
 }
 
-.hero-scroll i{
+/* Aussi sous « La nuit » des fiches soirées (css/components/event-page.css) */
+.hero-scroll i,
+.fs-night__cue i{
   width:1px;
   height:36px;
   background:linear-gradient(to bottom,rgba(255,255,255,.72),transparent);
@@ -1415,22 +1469,23 @@ body{overflow-x:clip}
    lignes, coins de viseur, titres à dernière ligne remplie) avec la charte
    TND. Regroupé ici pour être facile à relire, à ajuster ou à annuler.
    ===================================================================== */
-/* 11.1 Fond, header et footer identiques sur toutes les pages */
+/* 11.1 Fond, header et footer identiques sur toutes les pages
+   (images seulement : la couleur de fond reste celle des bords, --edge, voir la règle body du début) */
 body{
-  background:
+  background-image:
     radial-gradient(circle at 88% 2%, rgba(149,106,255,.14), transparent 34%),
-    radial-gradient(circle at 2% 58%, rgba(182,38,154,.09), transparent 30%),
-    var(--page);
+    radial-gradient(circle at 2% 58%, rgba(182,38,154,.09), transparent 30%);
 }
 
 .home-page{
   --page:#0b0722;
   --home-bg:#0b0722;
   --home-bg-2:#0f0930;
-  background:
+  /* bords de la page : la couleur du pied de page de l'accueil (le haut se fond dedans, body::before) */
+  --edge:#070419;
+  background-image:
     radial-gradient(circle at 88% 2%, rgba(149,106,255,.14), transparent 34%),
-    radial-gradient(circle at 2% 58%, rgba(182,38,154,.09), transparent 30%),
-    var(--page);
+    radial-gradient(circle at 2% 58%, rgba(182,38,154,.09), transparent 30%);
 }
 
 .top,
@@ -2080,13 +2135,14 @@ main{min-height:calc(100svh / var(--zoom-units, 1))}
 
 /* =====================================================================
    Footer compact (partials/footer.html)
-   Une ligne : marque · liens utiles · e-mail, Instagram, haut de page ; puis une fine ligne légale.
+   Grand écran : une ligne (marque · liens utiles · e-mail, Instagram, haut de page), puis une fine ligne légale
+   (crédit · mentions). Fenêtre plus étroite : deux étages rangés, comme au téléphone (voir plus bas).
    Discret (peu de hauteur, textes atténués) mais complet : tout reste à un clic.
    ===================================================================== */
 /* Fond transparent : le fond de la page continue sous le pied de page, sans bande plus sombre ;
    seul le fin filet du haut le sépare du contenu. */
 .site-footer{
-  position:relative;margin-top:clamp(32px,calc(5vw / var(--zoom-units, 1)),64px);padding:clamp(26px,calc(3vw / var(--zoom-units, 1)),36px) 0 clamp(18px,calc(2vw / var(--zoom-units, 1)),24px);
+  position:relative;margin-top:clamp(32px,calc(5vw / var(--zoom-units, 1)),64px);padding:clamp(26px,calc(3vw / var(--zoom-units, 1)),36px) 0 calc(clamp(18px,calc(2vw / var(--zoom-units, 1)),24px) + var(--safe-bottom));
   border-top:1px solid rgba(149,106,255,.22);background:transparent;color:#fff;
 }
 /* Accueil : la dernière section (« Une idée, un live… ») s'assombrit jusqu'à la couleur du footer,
@@ -2095,8 +2151,12 @@ main{min-height:calc(100svh / var(--zoom-units, 1))}
 /* Pages qui finissent par le grand lien « Écris-nous » / « Tous les événements » (déjà aéré) : pas de marge en plus */
 main:has(> .cta-row:last-child) ~ .site-footer,
 main:has(.event-page__container > .cta-row:last-child) ~ .site-footer{margin-top:0}
-.site-footer__inner{display:grid;gap:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),26px)}
-.site-footer__main{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px clamp(24px,calc(4vw / var(--zoom-units, 1)),56px)}
+/* La mise en page suit la largeur du pied de page (requête de conteneur, plus bas), pas des retours à la ligne
+   au hasard : laissés libres, les blocs passaient à la ligne un par un selon la fenêtre (icônes seules sur une
+   ligne, crédit au-dessus des mentions). Par défaut, deux étages : la marque et les icônes, les liens dessous ;
+   sous le filet, les mentions puis le crédit centré, tout en bas. */
+.site-footer__inner{display:grid;gap:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),26px);container-type:inline-size}
+.site-footer__main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px clamp(24px,calc(4vw / var(--zoom-units, 1)),56px)}
 
 .site-footer__brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
 .site-footer__brand .badge{width:44px;flex:none;background-image:var(--badge-white);transition:transform .3s}
@@ -2105,7 +2165,7 @@ main:has(.event-page__container > .cta-row:last-child) ~ .site-footer{margin-top
 .site-footer__brand-text b{font-family:var(--display);font-weight:400;font-size:1.1rem;line-height:1;letter-spacing:.02em}
 .site-footer__brand-text span{color:rgba(255,255,255,.55);font-size:.78rem}
 
-.site-footer__nav{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.84rem}
+.site-footer__nav{grid-column:1 / -1;grid-row:2;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.84rem}
 .site-footer__nav a,
 .site-footer__legal a{color:rgba(255,255,255,.78);font-weight:600;text-decoration:none;transition:color .2s}
 .site-footer__nav a:hover,
@@ -2123,23 +2183,62 @@ main:has(.event-page__container > .cta-row:last-child) ~ .site-footer{margin-top
 .site-footer__top:hover{background:var(--gradient-tnd);border-color:transparent;color:#fff}
 
 .site-footer__legal{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
   padding-top:clamp(14px,calc(1.6vw / var(--zoom-units, 1)),18px);border-top:1px solid rgba(255,255,255,.08);
 }
-.site-footer__legal nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.site-footer__legal nav{order:-1;display:flex;flex-wrap:wrap;gap:4px 18px}
 .site-footer__legal a{color:rgba(255,255,255,.5);font-size:.72rem}
-.footer-copy{color:rgba(255,255,255,.4);font-size:.72rem;letter-spacing:.02em}
-
-/* Téléphone : marque et icônes sur la même ligne, liens à la suite, mentions empilées */
-@media (max-width:760px){
-  .site-footer__main{display:grid;grid-template-columns:1fr auto;gap:18px}
-  .site-footer__nav{grid-column:1 / -1;grid-row:2;gap:8px 18px;font-size:.86rem}
-  .site-footer__brand-text span{display:none}
-  .site-footer__legal{flex-direction:column;align-items:flex-start;gap:6px}
-  .site-footer__legal nav{gap:4px 14px}
+.footer-copy{color:rgba(255,255,255,.4);font-size:.72rem;letter-spacing:.02em;text-align:center;text-wrap:balance}
+/* Assez de place (fenêtre large) : tout sur une ligne, puis le crédit à gauche et les mentions à droite */
+@container (min-width:1140px){
+  .site-footer__main{display:flex;justify-content:space-between;column-gap:32px}
+  /* le crédit dans la place qui reste (sur deux lignes équilibrées si une langue l'allonge trop), les mentions
+     d'un bloc à droite */
+  .site-footer__legal{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px}
+  .site-footer__legal nav{order:0;flex-wrap:nowrap}
+  .footer-copy{text-align:left;letter-spacing:0}
 }
-/* Petit téléphone (320 px) : marque + 3 icônes de 40 px ne tiennent pas sur une ligne (débordement de 7 px) ;
-   les icônes passent sous les liens plutôt que de rétrécir les cibles tactiles. */
-@media (max-width:360px){
-  .site-footer__main{grid-template-columns:1fr}
+
+/* la ligne de crédit en deux morceaux : sur une ligne ici, sur deux lignes centrées au téléphone */
+.footer-copy__sep{white-space:pre}
+.footer-short{display:none} /* intitulés courts des mentions : téléphone seulement (le long reste lu) */
+.footer-copy__unit{white-space:nowrap} /* « … Dies · » d'un bloc : jamais de point en début de ligne */
+
+/* Téléphone : le pied de page reste petit et discret (il termine la page, il ne la prolonge pas), et rangé sur
+   une grille : la marque à gauche et les icônes à droite ; les liens du site en quatre colonnes alignées, de bord
+   à bord ; sous un filet, les mentions sur une ligne (intitulés courts), puis le crédit centré, tout en bas. */
+@media (max-width:760px){
+  .site-footer{padding-top:18px}
+  .site-footer__inner{gap:12px}
+  .site-footer__main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+  .site-footer__brand{gap:10px}
+  .site-footer__brand .badge{width:32px}
+  .site-footer__brand-text b{font-size:.92rem}
+  .site-footer__brand-text span{display:none}
+  .site-footer__actions{gap:8px}
+  .site-footer__icon{width:38px;height:38px}
+  .site-footer__nav{grid-column:1 / -1;grid-row:2;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:0 12px;font-size:.78rem}
+  .site-footer__nav a{padding-block:4px;line-height:1.3}
+  .site-footer__legal{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:10px}
+  /* les mentions sur une ligne, de bord à bord comme les liens du dessus (intitulés courts : .footer-short) */
+  .site-footer__legal nav{order:-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+  .site-footer__legal a{position:relative;padding-block:3px;font-size:.66rem;line-height:1.4}
+  .footer-short{display:inline}
+  .footer-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* le crédit, centré tout en bas, en tout petit */
+  .footer-copy{display:grid;justify-items:center;margin-top:8px;text-align:center;font-size:.6rem;line-height:1.5;letter-spacing:0;color:rgba(255,255,255,.34)}
+  .footer-copy > span{text-wrap:balance}
+  .footer-copy__sep{display:none}
+}
+/* Grand téléphone, tablette : colonnes à écart fixe, à partir de la gauche (étirées, elles s'éparpillaient) */
+@media (min-width:521px) and (max-width:760px){
+  .site-footer__nav,.site-footer__legal nav{justify-content:start;column-gap:40px}
+}
+/* Petit téléphone (320 px, mis en page sur 364 px : voir « Téléphones » en tête) : écarts serrés */
+@media (max-width:349.98px){
+  .site-footer__main{column-gap:8px}
+  .site-footer__brand{gap:8px}
+  .site-footer__actions{gap:6px}
+  .site-footer__nav{column-gap:8px}
+  .site-footer__legal a{font-size:.6rem}
 }

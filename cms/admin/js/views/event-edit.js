@@ -5,7 +5,7 @@
  * l'état prévu à cette date et ne sert qu'à programmer des modifications.
  */
 import { h, replace, append, clear, uid } from "../lib/dom.js";
-import { get, post, put, del, qs } from "../lib/api.js";
+import { get, post, put, del, qs, upload } from "../lib/api.js";
 import { navigate, setDirtyChecker } from "../lib/router.js";
 import {
   icon, toast, errorMessage, field, input, textarea, select, charCounter, showFieldErrors, loadingState, errorState,
@@ -17,6 +17,7 @@ import { scheduleChangesDialog, pendingCard, historyCard, predictedBanner, loadP
 import { can, isAdmin } from "../lib/session.js";
 import { nightMinutes, duration, frenchRange, parisToday, eventNotOver } from "/admin/shared/timeutil.mjs";
 import { eventPreview } from "/admin/shared/event-preview.js";
+import { PASS_SCENES, passSceneSvg } from "/admin/shared/pass-scenes.js";
 import { slugify } from "/admin/shared/slug.mjs";
 import { sectionFromHash } from "../lib/hash.js";
 import { prepublicationDialog, lifecycleCard } from "../lib/supervision.js";
@@ -26,7 +27,7 @@ let meta = null;
 
 const blank = () => ({
   id: null, version: 0, status: "draft", title: "", slug: "", date: "", datePrecision: "day", startTime: "21:00", endTime: "04:00", doorsTime: "",
-  venueId: null, venue: null, price: "", age: "Dès 16 ans", ticketUrl: "", tickets: [], contest: { email: "", deadline: "", text: "" }, flyerMediaId: null, flyer: null, coverMediaId: null, cover: null,
+  venueId: null, venue: null, price: "", age: "Dès 16 ans", ticketUrl: "", tickets: [], contest: { email: "", deadline: "", text: "" }, flyerMediaId: null, flyer: null, coverMediaId: null, cover: null, passMediaId: null, pass: null, passScene: "", audioId: null, audio: null,
   genres: [], description: "", practical: [], links: [], aboutKicker: "", aboutTitle: "", aboutText: "", photos: [], galleryAlbumId: null,
   seoTitle: "", seoDescription: "", notes: "", lineup: [], redirects: [], checks: { errors: [], warnings: [] }
 });
@@ -41,7 +42,7 @@ const payload = (m) => ({
   title: m.title, slug: m.slug, date: m.date, datePrecision: m.datePrecision, startTime: m.startTime || "", endTime: m.endTime || "", doorsTime: m.doorsTime || "",
   venueId: m.venueId, price: m.price, age: m.age, ticketUrl: m.ticketUrl,
   tickets: m.tickets.map((t) => ({ label: t.label, price: t.price === null || t.price === undefined ? "" : String(t.price), note: t.note, status: t.status, until: t.until, door: Boolean(t.door) })),
-  contest: { email: m.contest.email, deadline: m.contest.deadline, text: m.contest.text }, flyerMediaId: m.flyerMediaId, coverMediaId: m.coverMediaId,
+  contest: { email: m.contest.email, deadline: m.contest.deadline, text: m.contest.text }, flyerMediaId: m.flyerMediaId, coverMediaId: m.coverMediaId, passMediaId: m.passMediaId ?? null, passScene: m.passScene || "", audioId: m.audioId ?? null,
   genres: m.genres, description: m.description, practical: m.practical.filter((p) => p.trim()), links: m.links.filter((l) => l.label || l.url),
   aboutKicker: m.aboutKicker, aboutTitle: m.aboutTitle, aboutText: m.aboutText,
   photos: m.photos.map((p) => ({ mediaId: p.mediaId, caption: p.caption })), galleryAlbumId: m.galleryAlbumId,
@@ -552,7 +553,8 @@ function render(main, ev, isNew, predicted = null) {
         ticketsPreview, ticketsBox, h("p", { class: "error-text", hidden: true }))),
     section("visuels", "Visuels", "L'affiche est affichée en entier sur la fiche, utilisée pour la liste et l'aperçu des partages (recadrée en 1200 × 630).", h("div", { class: "grid grid--2" },
       h("div", { dataset: { field: "flyerMediaId" }, class: "field" }, mediaSlot({ media: m.flyer, label: "Affiche (flyer)", hint: "Portrait, 1080 × 1350 px idéalement.", onChange: (media) => { m.flyer = media; m.flyerMediaId = media?.id ?? null; touch(); } }), h("p", { class: "error-text", hidden: true })),
-      h("div", { dataset: { field: "coverMediaId" }, class: "field" }, mediaSlot({ media: m.cover, label: "Photo de fond", hint: "Facultatif : fond de l'en-tête (sinon l'affiche floutée).", onChange: (media) => { m.cover = media; m.coverMediaId = media?.id ?? null; touch(); } }), h("p", { class: "error-text", hidden: true })))),
+      h("div", { dataset: { field: "coverMediaId" }, class: "field" }, mediaSlot({ media: m.cover, label: "Photo de fond", hint: "Facultatif : fond de l'en-tête (sinon l'affiche floutée).", onChange: (media) => { m.cover = media; m.coverMediaId = media?.id ?? null; touch(); } }), h("p", { class: "error-text", hidden: true }))),
+      passSlot(m, touch)),
     section("lineup", "Line-up", "Un passage = un créneau, avec un ou plusieurs artistes (B2B). Glissez les passages pour les réordonner, ou utilisez les flèches.",
       timeline, scale,
       h("div", { class: "field", dataset: { field: "lineup" } }, h("p", { class: "error-text", hidden: true })),
@@ -574,7 +576,8 @@ function render(main, ev, isNew, predicted = null) {
       field({ label: "Accroche", control: bind("aboutTitle", input({ value: m.aboutTitle, maxlength: 120, placeholder: "Froid dehors, brûlant dedans." })), name: "aboutTitle" }),
       field({ label: "Présentation", control: bind("aboutText", textarea({ value: m.aboutText, rows: 5, maxlength: 2000 })), name: "aboutText", wide: true }),
       h("div", { class: "field field--wide", dataset: { field: "photos" } }, h("span", { class: "label" }, "Photos (2 maximum)"), photosBox, h("p", { class: "error-text", hidden: true })),
-      h("div", { class: "stack" }, field({ label: "Album de la galerie", control: album, name: "galleryAlbumId", hint: "Ajoute « Voir les photos » sur la fiche, dès que l'album est publié." }), albumState))),
+      h("div", { class: "stack" }, field({ label: "Album de la galerie", control: album, name: "galleryAlbumId", hint: "Ajoute « Voir les photos » sur la fiche, dès que l'album est publié." }), albumState),
+      h("div", { class: "field field--wide", dataset: { field: "audioId" } }, audioSlot(m, touch), h("p", { class: "error-text", hidden: true })))),
     section("pratique", "Infos pratiques", null, h("div", { class: "fields" },
       field({ label: "Lignes d'informations", control: listEditor({ values: m.practical, label: "Info pratique", placeholder: "Le son est fort : des bouchons d'oreilles sont offerts à l'entrée", addLabel: "Ajouter une info", onChange: (v) => { m.practical = [...v]; touch(); } }), name: "practical", hint: "Conseils et règles du soir (bouchons, hydratation, parking…). Les prix vont dans « Billetterie et entrée ». « Dès 16 ans » et le nombre de participants (« 250 participant·es ») alimentent aussi les repères de la fiche." }),
       field({ label: "Liens complémentaires", control: linksEditor({ values: m.links, onChange: (v) => { m.links = v.map((l) => ({ ...l })); touch(); } }), name: "links", hint: "Événement Facebook, page d'un partenaire… (affichés à la fin des infos pratiques)." }))),
@@ -882,4 +885,93 @@ function metaCard(ev) {
       publicUrl && ["published", "cancelled"].includes(ev.status) ? [h("dt", { class: "muted" }, "Sur le site"), h("dd", { style: { margin: 0, wordBreak: "break-all" } }, h("a", { href: publicUrl, target: "_blank", rel: "noopener" }, publicUrl.replace(/^https?:\/\//, "")))] : null,
       ev.redirects.length ? [h("dt", { class: "muted" }, "Anciennes adresses"), h("dd", { style: { margin: 0 } }, ev.redirects.map((r) => `evenement-${r}.html`).join(", "))] : null,
       ev.firstPublishedAt ? [h("dt", { class: "muted" }, "Statistiques"), h("dd", { style: { margin: 0 } }, h("a", { href: `/admin/stats?event=${ev.id}#soirees` }, "Visites et clics de la soirée"))] : null));
+}
+
+/**
+ * Visuel du billet de la soirée sur la page Événements (« Les nuits passées ») : automatique (couverture de
+ * l'album lié, sinon un dessin), une des illustrations de js/components/pass-scenes.js, ou une photo de la
+ * médiathèque. Une seule des trois (le serveur refuse photo + illustration). Les aperçus sont des images
+ * (data:) : le SVG n'entre jamais dans la page de l'administration.
+ */
+function passSlot(m, touch) {
+  const box = h("div", { class: "field field--wide pass-picker", dataset: { field: "passScene" } });
+  const inner = h("div");
+  // une seule zone d'erreur, hors du contenu redessiné (showFieldErrors : passScene et passMediaId)
+  const errorEl = h("p", { class: "error-text", role: "alert", hidden: true });
+  box.setError = (message) => {
+    errorEl.textContent = message || "";
+    errorEl.hidden = !message;
+    box.classList.toggle("has-error", Boolean(message));
+  };
+  const svgUrl = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const pick = (scene, media = null) => {
+    m.passScene = scene; m.pass = media; m.passMediaId = media?.id ?? null;
+    const fromKeyboard = box.contains(document.activeElement);
+    render(); touch();
+    // le choix redessiné garde le focus (navigation au clavier)
+    if (fromKeyboard && !media) inner.querySelector(".pass-choice.is-selected")?.focus();
+  };
+  const render = () => {
+    const night = { seed: m.slug || "apercu", djs: m.lineup.length, startHour: Number(String(m.startTime || "21").slice(0, 2)) };
+    const auto = !m.passScene && !m.passMediaId;
+    const choice = (selected, label, preview, onclick, hint) =>
+      h("button", { type: "button", class: ["pass-choice", selected && "is-selected"], "aria-pressed": String(selected), title: hint || label, onclick },
+        preview, h("span", { class: "pass-choice__label" }, label));
+    const photo = h("div", { class: ["pass-picker__photo", m.passMediaId && "is-selected"], dataset: { field: "passMediaId" } },
+      mediaSlot({ media: m.pass, label: "Ou une photo de la médiathèque", hint: "Paysage de préférence : elle remplace l'illustration.", wide: true, onChange: (media) => pick(media ? "" : m.passScene, media) }));
+    photo.setError = box.setError;
+    replace(inner,
+      h("span", { class: "label" }, "Visuel du billet (page Événements)"),
+      h("p", { class: "hint" }, "Image du billet de la soirée dans « Les nuits passées », une fois la soirée terminée (en bichromie violet / rose pour une photo). Automatique : la couverture de l'album lié, sinon un dessin d'après la soirée."),
+      h("div", { class: "pass-picker__grid" },
+        choice(auto, "Automatique", h("span", { class: "pass-choice__auto" }, "Album, sinon dessin"), () => pick("")),
+        ...PASS_SCENES.map((s) => choice(m.passScene === s.id, s.label, h("img", { src: svgUrl(passSceneSvg(s.id, night)), alt: "" }), () => pick(s.id), s.hint))),
+      photo);
+  };
+  render();
+  append(box, [inner, errorEl]);
+  return box;
+}
+
+/**
+ * Extrait audio facultatif (services/audio.mjs) : MP3 de quelques secondes d'un set, écouté sur la page
+ * Événements quand le visiteur active le son et survole le billet de la soirée. Sans extrait, rien ne change.
+ */
+function audioSlot(m, touch) {
+  const box = h("div", { class: "audio-slot" });
+  const fileInput = h("input", { type: "file", accept: ".mp3,audio/mpeg", hidden: true });
+  const status = h("p", { class: "hint", role: "status" });
+  const render = () => {
+    const a = m.audio;
+    replace(box,
+      h("span", { class: "label" }, "Extrait audio (facultatif)"),
+      h("p", { class: "hint", style: { margin: 0 } }, "15 à 30 secondes d'un set de la soirée, en MP3 (3 Mo et 60 secondes maximum). Sur la page Événements, un bouton « Écouter un extrait » apparaît sur le billet de la soirée ; à la souris, le visiteur qui active « Son au survol » l'entend aussi en survolant le billet. Les informations du fichier (titre, pochette…) sont retirées à l'import. Vérifiez d'avoir l'accord du ou de la DJ."),
+      a ? h("div", { class: "audio-slot__file" },
+        h("audio", { controls: true, preload: "none", src: a.url }),
+        h("span", { class: "small muted", translate: "no" }, `${a.originalName} · ${String(a.duration).replace(".", ",")} s · ${Math.max(1, Math.round(a.size / 1024))} Ko`)) : null,
+      h("div", { class: "actions" },
+        h("button", { type: "button", class: "btn btn--sm", onclick: () => fileInput.click() }, icon("plus"), a ? "Remplacer l'extrait" : "Importer un extrait MP3"),
+        a ? h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: () => { m.audio = null; m.audioId = null; render(); touch(); } }, icon("trash"), "Retirer l'extrait") : null),
+      status, fileInput);
+  };
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0];
+    fileInput.value = "";
+    if (!file) return;
+    status.textContent = `Import de ${file.name}…`;
+    try {
+      const res = await upload("/api/audio", file, { onProgress: (p) => { status.textContent = `Import de ${file.name} : ${Math.round(p * 100)} %`; } });
+      m.audio = res.audio;
+      m.audioId = res.audio.id;
+      status.textContent = "";
+      render();
+      touch();
+      toast("Extrait importé : enregistrez la soirée pour l'utiliser.");
+    } catch (error) {
+      status.textContent = "";
+      toast(errorMessage(error), "error");
+    }
+  });
+  render();
+  return box;
 }

@@ -438,6 +438,16 @@ table.table { width: 100%; border-collapse: collapse; }
 .media-slot img, .media-slot .media-slot__empty { width: 96px; height: 120px; object-fit: cover; border-radius: 8px; background: var(--card-2); }
 .media-slot--wide img, .media-slot--wide .media-slot__empty { height: 64px; }
 .media-slot__empty { display: grid; place-items: center; color: var(--faint); font-size: 12px; text-align: center; padding: 6px; }
+/* Visuel du billet (fiche soirée → Visuels) : automatique, une illustration ou une photo */
+.pass-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-top: 6px; }
+.pass-choice { display: grid; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .15s, color .15s; }
+.pass-choice img, .pass-choice__auto { display: grid; place-items: center; width: 100%; aspect-ratio: 300 / 230; border-radius: 6px; object-fit: cover; background: var(--card-2); }
+.pass-choice__auto { padding: 8px; color: var(--faint); font-size: 11px; text-align: center; }
+.pass-choice:hover { border-color: var(--line-strong); color: var(--ink); }
+.pass-choice.is-selected { border-color: var(--lav); box-shadow: 0 0 0 1px var(--lav); color: var(--ink); }
+.pass-choice:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pass-picker__photo { margin-top: 10px; }
+.pass-picker__photo.is-selected .media-slot { border-style: solid; border-color: var(--lav); }
 /* Lieu choisi d'une soirée : infos à gauche, boutons à droite ; empilés sur téléphone */
 .venue-card { grid-template-columns: minmax(0, 1fr) auto; }
 @media (max-width: 600px) { .venue-card { grid-template-columns: minmax(0, 1fr); } }
@@ -870,3 +880,26 @@ html.pref-reduce-motion *, html.pref-reduce-motion *::before, html.pref-reduce-m
 .profile { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .profile__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .user-cell { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- Teasing de la prochaine soirée (views/teaser.js) ---------- */
+.teaser-legend { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.teaser-info { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 12px; align-items: start; padding-top: 12px; border-top: 1px solid var(--line); }
+.teaser-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 8px; align-items: center; }
+.teaser-preview { padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); background: var(--field); }
+.teaser-preview__head { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: .9rem; }
+.teaser-preview__list { display: grid; gap: 6px; margin: 10px 0 0; }
+.teaser-preview__list div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; }
+.teaser-preview__list dt { color: var(--lav-soft); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.teaser-preview__list dd { margin: 0; overflow-wrap: anywhere; }
+.teaser-preview__blur { filter: blur(4px); user-select: none; }
+@media (max-width: 600px) {
+  .teaser-info { grid-template-columns: 1fr; }
+  .teaser-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .teaser-row .select { grid-column: 1; }
+  .teaser-row .btn { grid-row: 1 / span 2; grid-column: 2; }
+}
+
+/* ---------- Extrait audio d'une soirée (views/event-edit.js, audioSlot) ---------- */
+.audio-slot { display: grid; gap: 8px; }
+.audio-slot__file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.audio-slot__file audio { width: min(100%, 340px); height: 36px; }

@@ -295,6 +295,7 @@ export function mediaUsage(db, id) {
   const rows = [
     ...db.all("SELECT id, title AS label, 'event' AS type, 'Affiche' AS role FROM events WHERE flyer_media_id = ?", id),
     ...db.all("SELECT id, title AS label, 'event' AS type, 'Photo de fond' AS role FROM events WHERE cover_media_id = ?", id),
+    ...db.all("SELECT id, title AS label, 'event' AS type, 'Photo du billet' AS role FROM events WHERE pass_media_id = ?", id),
     ...db.all("SELECT e.id, e.title AS label, 'event' AS type, 'Photo « La soirée »' AS role FROM event_photos p JOIN events e ON e.id = p.event_id WHERE p.media_id = ?", id),
     ...db.all("SELECT id, name AS label, 'artist' AS type, 'Photo' AS role FROM artists WHERE photo_media_id = ?", id),
     ...db.all("SELECT id, name AS label, 'team' AS type, 'Photo' AS role FROM team_members WHERE photo_media_id = ?", id),
@@ -305,7 +306,7 @@ export function mediaUsage(db, id) {
 }
 
 const USAGE_SQL = `(
-  (SELECT COUNT(*) FROM events WHERE flyer_media_id = m.id OR cover_media_id = m.id) +
+  (SELECT COUNT(*) FROM events WHERE flyer_media_id = m.id OR cover_media_id = m.id OR pass_media_id = m.id) +
   (SELECT COUNT(*) FROM event_photos WHERE media_id = m.id) +
   (SELECT COUNT(*) FROM artists WHERE photo_media_id = m.id) +
   (SELECT COUNT(*) FROM team_members WHERE photo_media_id = m.id) +

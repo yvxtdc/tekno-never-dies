@@ -669,7 +669,9 @@ describe("migration 005 sur une base existante", () => {
       const before = db.get("SELECT * FROM events WHERE id = 1");
       assert.deepEqual(db.migrate(), listMigrations().filter((n) => n >= "005"));
       const { generation, ...after } = db.get("SELECT * FROM events WHERE id = 1");
-      assert.deepEqual(after, { ...before }, "la soirée n'est pas modifiée par la migration (seul le numéro de génération est ajouté)");
+      // Colonnes ajoutées ensuite par d'autres migrations (ex. audio_id, 016) : vides
+      for (const k of Object.keys(after).filter((k) => !(k in before))) assert.equal(after[k], null, k);
+      assert.deepEqual(Object.fromEntries(Object.keys(before).map((k) => [k, after[k]])), { ...before }, "la soirée n'est pas modifiée par la migration (seul le numéro de génération est ajouté)");
       assert.ok(generation);
       assert.match(db.get("SELECT uid FROM lineup_slots WHERE id = 1").uid, /^[0-9a-f]{16}$/);
       const op = db.get("SELECT * FROM scheduled_changes");

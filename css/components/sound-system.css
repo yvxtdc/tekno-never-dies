@@ -153,7 +153,7 @@
   justify-content:flex-end;
   min-height:calc(100vh / var(--zoom-units, 1));
   min-height:calc(100svh / var(--zoom-units, 1));
-  padding:clamp(130px,calc(20vh / var(--zoom-units, 1)),200px) var(--pad) clamp(84px,calc(12vh / var(--zoom-units, 1)),130px);
+  padding:calc(clamp(130px,calc(20vh / var(--zoom-units, 1)),200px) + var(--safe-top)) var(--pad) clamp(84px,calc(12vh / var(--zoom-units, 1)),130px);
   overflow:hidden
 }
 .ss-hero__media{
