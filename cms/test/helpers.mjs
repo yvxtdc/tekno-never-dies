@@ -1,6 +1,5 @@
 /** Utilitaires de test : base temporaire, serveur HTTP réel, client avec cookies. */
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
@@ -10,12 +9,15 @@ import { openDatabase } from "../server/db/index.mjs";
 import { createApp } from "../server/app.mjs";
 import { createUser } from "../server/services/users.mjs";
 import { importFromRepo } from "../server/export/import-repo.mjs";
+import { testRoot } from "./temp-dirs.mjs";
 
 export const ORIGIN = "http://cms.test";
 export const PASSWORD = "mot-de-passe-de-test-solide";
 
+/** Dossier temporaire, dans la racine du processus (temp-dirs.mjs) : supprimé à la fin des tests,
+    même s'ils échouent ou sont interrompus. */
 export function tempDir(prefix = "tnd-cms-") {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  return fs.mkdtempSync(path.join(testRoot(), prefix));
 }
 
 /** Copie du site (sans .git ni données) dans un dossier temporaire, avec node_modules en lien. */

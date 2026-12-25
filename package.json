@@ -17,6 +17,7 @@
     "plans": "node tools/maps.mjs",
     "cms": "node --disable-warning=ExperimentalWarning cms/server/index.mjs",
     "cms:admin": "node --disable-warning=ExperimentalWarning cms/bin/cms.mjs",
+    "pretest": "node cms/test/temp-dirs.mjs --sweep",
     "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"cms/test/*.test.mjs\""
   },
   "license": "UNLICENSED",
