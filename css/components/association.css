@@ -1,200 +1,873 @@
 /* =====================================================================
-   Page Association (association.html) — octobre 2026
-   1. Qui sommes-nous, sous le titre : texte et chiffres à gauche, photo de l'équipe à droite, avec le public
-      de chaque soirée en vumètres posé sur la photo (le design « barres de son »).
-   2. Le bandeau de l'équipe (css/components/team.css).
-   3. Notre histoire : un chapitre par année, grande année en contour, une image par chapitre
-      (étoile chromée, badge TND, affiches des soirées), deux lignes de texte.
-   Chargé après pages.css et team.css.
+   Page L'association, « Affichage sauvage » (association.html)
+   Brief et maquettes : docs/association-v3/ ; mode d'emploi : docs/association.md.
+
+   Un mur de local dessiné au trait court du haut au bas de la page, derrière les sections :
+   - .as-local    ce qui est commun à toute la page : parpaings discrets, plafond, gaine électrique
+                  continue à droite, sol (qui se fond dans la nuit sous le pied de page) ;
+   - .as-mur      le calque de chaque section, posé en absolu dans la section (il la suit quand elle
+                  grandit) : parpaings nets sous sa lumière, lueurs, objets de js/pages/association/decor.js.
+   Les sections restent dans le flux (pas de hauteur fixe). Le décor est au niveau 0, le contenu de
+   toutes les sections au niveau 1 : aucun décor ne passe jamais au-dessus d'un texte.
+   Préfixe des classes : as-. Variables locales : --as-*.
    ===================================================================== */
 
-.asso-kicker{display:block;margin:0 0 12px;color:var(--lav);font-size:.72rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
-
-/* ---------- 1. Qui sommes-nous ---------- */
-.asso-head{padding-bottom:clamp(48px,calc(6vw / var(--zoom-units, 1)),84px)}
-.asso-head h1{margin-bottom:clamp(18px,calc(2.4vw / var(--zoom-units, 1)),32px)}
-.asso-intro{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,calc(5vw / var(--zoom-units, 1)),80px);align-items:center;
-  position:relative;z-index:2;
+.as-page{
+  --as-trait:var(--lav);                 /* objets du mur */
+  --as-trait-clair:#c1b1ff;              /* plans 3D, luminaires */
+  --as-rose:#e046a0;                     /* étiquettes des sections, points des titres */
+  --as-encre:#160b3d;                    /* texte sur le rose */
+  --as-rose-papier:#94186a;              /* texte rose sur papier (surtitres, liens) : AA même sur la texture */
+  --as-marge:clamp(20px,calc(6.667vw / var(--zoom-units, 1)),96px);
+  --as-tuile:224px 92px;                 /* motif des parpaings (assets/img/association/mur/parpaings.svg) */
+  --as-plafond:78px;                     /* trait bas du plafond, depuis le haut de la page */
+  --as-gaine:44px;                       /* axe de la gaine, depuis le bord droit de la scène */
+  /* La scène du décor : centrée, alignée sur le contenu, 1720 px au plus. Au-delà (très grands écrans,
+     zoom arrière), seuls les parpaings, le plafond, le sol et les lumières continuent jusqu'aux bords.
+     --as-bord : la marge de chaque côté de la scène, à utiliser dans un calque de toute la largeur. */
+  --as-scene-max:1720px;
+  --as-bord:max(0px,calc((100% - var(--as-scene-max)) / 2));
+  --as-sol:18px;                         /* épaisseur du sol (double trait), tout en bas du contenu */
+  --as-deborde:360px;                    /* les lumières d'une section débordent d'autant en haut et en bas */
+  position:relative;
+  /* Les lumières qui débordent d'une section restent dans la page : rien ne dépasse sous le pied de
+     page (il prolonge lui-même le sol, plus bas) ni sur les côtés. */
+  overflow:clip
 }
-.asso-intro h2{
-  margin:0 0 18px;font-family:var(--display);font-weight:400;text-transform:uppercase;
-  font-size:clamp(1.35rem,calc(2.4vw / var(--zoom-units, 1)),2rem);line-height:1.04;letter-spacing:-.015em;text-wrap:balance;
-}
-.asso-intro h2 span{color:var(--lav)}
-.page-head .asso-kicker{max-width:none;margin:0 0 12px;font-size:.72rem}
-.page-head .asso-intro p:not(.asso-kicker){max-width:50ch;color:var(--muted);font-size:clamp(.95rem,calc(1.1vw / var(--zoom-units, 1)),1.05rem);line-height:1.6}
-
-/* Les chiffres : grands nombres dégradés sur une ligne, en colonnes de même largeur (une à trois selon
-   les données), centrés ; ils comptent depuis 0 à l'arrivée sur la page (js/pages/association.js) */
-.asso-figures{
-  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
-  margin:clamp(24px,calc(3vw / var(--zoom-units, 1)),34px) 0 0;padding:0;list-style:none;
-}
-.asso-figures[hidden]{display:none}
-.asso-figures li{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:clamp(8px,calc(1vw / var(--zoom-units, 1)),12px) 8px;text-align:center}
-.asso-figures b{
-  font-family:var(--display);font-weight:400;font-size:clamp(2.2rem,calc(3.4vw / var(--zoom-units, 1)),3rem);line-height:.9;font-variant-numeric:tabular-nums;
-  background:var(--gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent;
-}
-.asso-figures span{max-width:16ch;color:var(--muted);font-size:.8rem;line-height:1.3;text-wrap:balance}
-
-/* La photo, sur un second cadre dégradé légèrement tourné, teintée de violet par le bas pour coller à la nuit.
-   Cadre et teinte ont la taille de la photo (sur téléphone, la carte du public est sous la photo, dans le bloc). */
-.asso-intro__media{--photo-ratio:5 / 4;position:relative;margin:0 0 0 clamp(0px,calc(4vw / var(--zoom-units, 1)),64px)}
-.asso-intro__media::before,
-.asso-intro__media::after{content:"";position:absolute;top:0;left:0;width:100%;aspect-ratio:var(--photo-ratio);border-radius:28px}
-.asso-intro__media::before{background:var(--gradient-tnd);opacity:.55;transform:rotate(3.5deg) translate(10px,6px)}
-.asso-intro__media::after{
-  background:linear-gradient(205deg,transparent 40%,rgba(66,38,182,.6));mix-blend-mode:multiply;pointer-events:none;
-}
-.asso-photo{
-  position:relative;display:block;width:100%;height:auto;aspect-ratio:var(--photo-ratio);object-fit:cover;object-position:72% 45%;
-  border-radius:28px;border:1px solid rgba(255,255,255,.18);background:var(--card);
-  box-shadow:0 30px 70px rgba(0,0,0,.55),var(--glow-lav);
+@media (max-width:760px){
+  .as-page{--as-tuile:140px 57.5px;--as-plafond:60px;--as-gaine:9px;--as-sol:14px}
 }
 
-/* Le public : une carte compacte posée sur le coin de la photo */
-.asso-crowd{
-  position:absolute;left:clamp(-96px,calc(-6vw / var(--zoom-units, 1)),-24px);bottom:clamp(-44px,calc(-3vw / var(--zoom-units, 1)),-24px);z-index:2;margin:0;
-  padding:16px 20px 14px;border-radius:20px;border:1px solid rgba(149,106,255,.4);
-  background:rgba(11,7,34,.84);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-  box-shadow:0 24px 50px rgba(0,0,0,.5);
+/* ---------- Le local : parpaings discrets, plafond, gaine, sol ---------- */
+.as-local{position:absolute;inset:0;z-index:0;pointer-events:none}
+/* Parpaings à peine visibles dans la nuit, du plafond au sol. Le motif part du haut de la page : les
+   parpaings nets de chaque section (.as-mur__lit) se calent dessus (--as-y, js/pages/association/mur.js). */
+.as-local::before{
+  content:"";position:absolute;inset:var(--as-plafond) 0 var(--as-sol) 0;
+  background:url("../../assets/img/association/mur/parpaings.svg") 0 calc(-1 * var(--as-plafond)) / var(--as-tuile) repeat;
+  opacity:.08
 }
-.asso-crowd[hidden]{display:none}
-.asso-crowd .asso-kicker{margin-bottom:4px}
-.asso-crowd figcaption{margin-bottom:14px}
-.asso-crowd figcaption > span:last-child{display:block;max-width:27ch;color:#fff;font-size:.8rem;line-height:1.35}
-/* Vumètres : segments entiers (round), du violet au rose ; hauteur = public / le plus grand public */
-.asso-crowd__bars{
-  --meter:clamp(64px,calc(6.4vw / var(--zoom-units, 1)),84px);
-  display:flex;align-items:flex-end;gap:16px;margin:0;padding:0;list-style:none;
+.as-local__plafond,
+.as-local__sol{position:absolute;left:0;right:0;border-block:1px solid var(--as-trait)}
+.as-local__plafond{top:calc(var(--as-plafond) - 12px);height:12px;opacity:.55}
+/* Le sol : ses hachures continuent sous le pied de page (en bas de ce fichier) */
+.as-local__sol{bottom:0;height:var(--as-sol);opacity:.3}
+/* La gaine électrique : du plafond au sol, sans coupure d'une section à l'autre */
+.as-local__gaine{
+  position:absolute;top:var(--as-plafond);bottom:var(--as-sol);
+  right:calc(var(--as-bord) + var(--as-gaine) - 4px);width:8px;
+  border-inline:1px solid var(--as-trait);opacity:.55
 }
-.asso-crowd__bars li{display:flex;flex-direction:column;align-items:flex-start;width:72px;min-width:0}
-.asso-crowd__bars b{margin-bottom:6px;font-family:var(--display);font-weight:400;font-size:1rem;line-height:1}
-.asso-crowd__meter{
-  width:32px;height:calc(var(--meter) * var(--level,0));
-  background:linear-gradient(to top,var(--violet),var(--lav) 55%,var(--pink)) bottom/100% var(--meter) no-repeat;
-  -webkit-mask:linear-gradient(to top,#000 0 5px,transparent 5px) bottom/100% 8px round;
-          mask:linear-gradient(to top,#000 0 5px,transparent 5px) bottom/100% 8px round;
+@media (max-width:760px){
+  .as-local__plafond{height:6px;top:calc(var(--as-plafond) - 6px)}
+  .as-local__gaine{right:calc(var(--as-bord) + var(--as-gaine) - 3px);width:6px}
 }
-.asso-crowd__name{margin-top:8px;color:#fff;font-size:.62rem;font-weight:700;line-height:1.2;text-transform:uppercase;letter-spacing:.04em;text-decoration:none}
-.asso-crowd__name:hover,
-.asso-crowd__name:focus-visible{color:var(--lav)}
-.asso-crowd__date{margin-top:2px;color:var(--muted);font-size:.62rem}
 
-/* ---------- 3. Notre histoire ---------- */
-.asso-history{margin-bottom:clamp(56px,calc(8vw / var(--zoom-units, 1)),110px)}
-.asso-history__head{margin-bottom:clamp(20px,calc(3vw / var(--zoom-units, 1)),36px)}
-.asso-history h2{
-  margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;
-  font-size:clamp(2.2rem,calc(5.6vw / var(--zoom-units, 1)),4.4rem);line-height:.88;letter-spacing:-.03em;
-}
-.asso-history h2 span{color:var(--lav)}
+/* ---------- Les sections et leur calque de mur ---------- */
+.as-section{position:relative}
+.as-inner{position:relative;z-index:1;max-width:1440px;margin-inline:auto;padding-inline:var(--as-marge)}
 
-.asso-chapters{
-  --year:clamp(3.4rem,calc(7vw / var(--zoom-units, 1)),6.4rem);
-  position:relative;display:grid;grid-template-columns:repeat(var(--chapters,2),minmax(0,1fr));gap:0 clamp(18px,calc(2.6vw / var(--zoom-units, 1)),36px);
-  margin:0;padding:0;list-style:none;
+.as-mur{position:absolute;inset:0;z-index:0;overflow-x:clip;pointer-events:none}
+/* La scène du décor de la section (decor.js, posé par mur.js) */
+.as-mur__scene{position:absolute;top:0;bottom:0;left:var(--as-bord);right:var(--as-bord)}
+/* Lumières d'une section : leurs calques débordent de --as-deborde en haut et en bas, sous le contenu des
+   sections voisines (niveau 1), pour s'estomper au lieu d'être coupées net. Dans --as-lit et --as-lueur,
+   les positions verticales se comptent donc depuis le haut du calque : calc(var(--as-deborde) + 470px)
+   = 470 px sous le haut de la section ; 50 % = le milieu de la section ; calc(100% - var(--as-deborde))
+   = son bas. */
+/* Parpaings nets là où tombe la lumière de la section (--as-lit : forme et place de la tache), calés sur
+   le motif discret de toute la page */
+.as-mur__lit{
+  position:absolute;inset:calc(-1 * var(--as-deborde)) 0;
+  background:url("../../assets/img/association/mur/parpaings.svg") 0 calc(var(--as-y, 0px) + var(--as-deborde)) / var(--as-tuile) repeat;
+  opacity:.42;
+  -webkit-mask-image:radial-gradient(var(--as-lit),#000 0,rgba(0,0,0,.5) 55%,transparent 100%);
+  mask-image:radial-gradient(var(--as-lit),#000 0,rgba(0,0,0,.5) 55%,transparent 100%)
 }
-/* Le fil du temps, sous les années, du violet au rose */
-.asso-chapters::before{
-  content:"";position:absolute;left:0;right:0;top:calc(var(--year) * .86 + 18px);height:2px;
-  background:linear-gradient(90deg,rgba(149,106,255,.15),var(--lav) 30%,var(--pink));
+/* Les lueurs de la section (--as-lueur) */
+.as-mur__nuit{position:absolute;inset:calc(-1 * var(--as-deborde)) 0;background:var(--as-lueur, none);mix-blend-mode:screen}
+
+/* Luminaires au trait (projecteur, applique, néon) */
+.as-page .as-projecteur,
+.as-applique svg,
+.as-neon svg{display:block;fill:none;stroke:var(--as-trait-clair);stroke-width:1.6;overflow:visible}
+.as-lampe__corps{fill:#150d3b}
+.as-lampe__ampoule{fill:#fff6ea;stroke:#fff}
+/* La lampe du haut de page : sous l'abat-jour, une lumière dégradée et un bord lumineux (pas de tache
+   blanche pleine) */
+.as-projecteur .as-lampe__dedans{fill:url(#as-lampe-dedans);stroke:none}
+.as-projecteur .as-lampe__halo{fill:none;stroke:rgba(255,232,206,.55);stroke-width:6}
+.as-projecteur .as-lampe__bord{fill:none;stroke:#fff1de;stroke-width:1.8}
+
+/* ---------- Le décor posé par js/pages/association/decor.js ---------- */
+.as-deco{position:absolute;display:block;max-width:none;height:auto;pointer-events:none}
+svg.as-deco{fill:none;stroke:currentColor;stroke-width:1.15;overflow:visible}
+.as-deco--objet{color:var(--as-trait)}
+.as-deco--plan{color:var(--as-trait-clair)}
+/* Photos du mur (js/pages/association/mur-photos.js, emplacements de decor.js) : des « relevés » du local,
+   comme des tirages de repérage scotchés, une seule règle pour toutes. Marge papier claire ; photo
+   désaturée, contraste remonté, éclaircie selon sa luminosité (--as-lum, du manifeste : une photo sombre
+   l'est davantage, pour que toutes aient la même présence) ; deux voiles sur la photo seule : ombres
+   éclaircies (lighten), teinte violet nuit (color). Le cadre a la forme de l'emplacement (paysage 4/3,
+   portrait 3/4, any carré) : la photo est recadrée, la hauteur ne dépend jamais de la photo. */
+.as-deco--photo{padding:4px;background:#e2daee;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.as-deco--photo img{
+  display:block;width:100%;height:auto;object-fit:cover;
+  filter:grayscale(1) brightness(clamp(.95,calc(.46 / var(--as-lum,.46)),2)) contrast(1.14)
 }
-.asso-chapter{position:relative;display:grid;grid-template-rows:auto auto 1fr;min-width:0}
-/* Les points ont la couleur du fil à leur place : lavande jusqu'à 30 % du fil, puis de plus en plus rose
-   (--i : rang du chapitre, posé par js/pages/association.js ; --chapters : leur nombre) */
-.asso-chapter::after{
-  content:"";position:absolute;left:2px;top:calc(var(--year) * .86 + 13px);width:12px;height:12px;border-radius:50%;
-  background:var(--lav);box-shadow:0 0 14px rgba(149,106,255,.6);
+.as-deco--paysage img{aspect-ratio:4 / 3}
+.as-deco--portrait img{aspect-ratio:3 / 4}
+.as-deco--any img{aspect-ratio:1}
+.as-deco--photo::before,
+.as-deco--photo::after{content:"";position:absolute;inset:4px;pointer-events:none}
+.as-deco--photo::before{background:#2a1f4d;mix-blend-mode:lighten}
+.as-deco--photo::after{background:#6a52c4;mix-blend-mode:color}
+/* Attaches des photos : scotch, punaises (toujours discrètes), au-dessus des voiles */
+.as-deco .scotch{
+  position:absolute;z-index:1;width:clamp(34px,42%,72px);height:18px;
+  background:rgba(236,230,246,.32);box-shadow:0 1px 2px rgba(0,0,0,.3)
 }
-@supports (color:color-mix(in srgb,red,blue)){
-  .asso-chapter::after{
-    --dot:color-mix(in srgb,var(--pink) clamp(0%,(var(--i,0) / var(--chapters,2) - .3) / .7 * 100%,100%),var(--lav));
-    background:var(--dot);box-shadow:0 0 14px color-mix(in srgb,var(--dot) 60%,transparent);
+.as-deco .scotch--haut{top:-9px;left:50%;translate:-50% 0;rotate:-3deg}
+.as-deco .scotch--hg{top:-6px;left:-14px;rotate:-32deg}
+.as-deco .scotch--hd{top:-6px;right:-14px;rotate:32deg}
+.as-deco .scotch--bg{bottom:-6px;left:-14px;rotate:32deg}
+.as-deco .scotch--bd{bottom:-6px;right:-14px;rotate:-32deg}
+.as-deco .punaise{
+  position:absolute;z-index:1;top:6px;width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#ff9bdc,var(--as-rose) 55%,#7a1660);box-shadow:0 2px 3px rgba(0,0,0,.55)
+}
+.as-deco .punaise--haut{left:50%;translate:-50% 0}
+.as-deco .punaise--g{left:8px}
+.as-deco .punaise--d{right:8px}
+/* Le téléphone reçoit un décor allégé (bp de decor.js) ; « large » : seulement à partir de 1024 px */
+/* Reste d'une ancienne affiche arrachée : les deux coins du haut restés sous leur scotch, et des lambeaux
+   de papier clair déchiré le long des bords (.15 à .2 d'opacité). Jamais de cadre vide. */
+/* La tranche du papier déchiré (liseré clair le long des déchirures) et une ombre légère : du papier, pas
+   une tache */
+.as-deco--trace{filter:drop-shadow(0 0 .7px rgba(236,230,246,.6)) drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.as-deco--trace span{position:absolute;--as-papier:.2}
+/* Le papier : ton clair et texture de colle (le fichier du tirage du collectif, déjà chargé), translucide */
+.as-deco--trace span::before{
+  content:"";position:absolute;inset:0;opacity:var(--as-papier);
+  background:#ece6f6 url("../../assets/img/association/textures/papier-colle-1.webp") center / 260px auto;
+  background-blend-mode:multiply
+}
+.as-deco--trace .coin{top:0;width:34%;height:30%}
+.as-deco--trace .coin--g{left:0;clip-path:polygon(0 0,100% 0,88% 22%,96% 38%,62% 52%,70% 70%,34% 78%,22% 100%,0 84%)}
+.as-deco--trace .coin--d{right:0;clip-path:polygon(0 0,100% 0,100% 92%,82% 74%,64% 86%,46% 58%,22% 50%,30% 30%,8% 18%)}
+/* Le scotch sur chaque coin */
+.as-deco--trace .coin::after{content:"";position:absolute;top:4%;width:70%;height:22%;background:rgba(236,230,246,.3)}
+.as-deco--trace .coin--g::after{left:-8%;rotate:-28deg}
+.as-deco--trace .coin--d::after{right:-8%;rotate:30deg}
+.as-deco--trace .lambeau--1{left:0;top:44%;width:16%;height:34%;--as-papier:.17;clip-path:polygon(0 0,70% 8%,100% 30%,62% 46%,90% 70%,40% 84%,0 100%)}
+.as-deco--trace .lambeau--2{left:30%;bottom:0;width:44%;height:12%;--as-papier:.18;clip-path:polygon(0 100%,8% 40%,26% 62%,40% 10%,58% 52%,74% 0,90% 44%,100% 100%)}
+.as-deco--trace .lambeau--3{right:0;top:52%;width:12%;height:26%;--as-papier:.16;clip-path:polygon(100% 0,100% 100%,30% 88%,64% 64%,10% 44%,56% 22%)}
+/* Inscription au pochoir dans la plaque d'une caisse (mur.js, etiquette) */
+.as-etiquette{font-family:var(--display);fill:currentColor;stroke:none;letter-spacing:.08em;text-anchor:middle}
+/* Objet posé sur la gaine (boîte, prise, interrupteur) : un fond plein couleur mur la cache, et il
+   n'est pas transparent (sinon la gaine se verrait au travers) : sa couleur est déjà atténuée. */
+svg.as-deco.as-deco--plein{fill:#120b30;color:color-mix(in srgb,var(--as-trait) 62%,#120b30);opacity:1!important}
+/* Marquages au trait : plaque de l'extincteur, inscriptions sur les caisses */
+.as-deco--texte{font:400 11px/1 var(--display);letter-spacing:.12em;color:var(--as-trait);white-space:nowrap}
+.as-deco--cadre{padding:9px 7px 8px;border:1.15px solid currentColor;border-radius:3px}
+/* Goulotte : deux traits verticaux qui partent du tableau électrique */
+.as-deco--goulotte{width:7px;border-inline:1.15px solid var(--as-trait)}
+/* Largeurs de chaque bp : recopiées dans mur.js (BP_MASQUE), qui ne crée l'image d'une photo que hors masque */
+@media (max-width:760px){.as-deco.is-desktop{display:none}}
+@media (max-width:1023px){.as-deco.is-large{display:none}}
+@media (max-width:1279px){.as-deco.is-xl{display:none}}
+@media (min-width:761px){.as-deco.is-mobile{display:none}}
+@media (max-width:760px),(min-width:1024px){.as-deco.is-tablette{display:none}}
+@media (max-width:760px),(min-width:1280px){.as-deco.is-moyen{display:none}}
+
+/* ---------- Textes communs ---------- */
+.as-kicker{
+  display:inline-block;margin:0;padding:10px 22px 9px 16px;
+  background:var(--as-rose);color:var(--as-encre);
+  font:700 13px/1 var(--text);letter-spacing:.26em;text-transform:uppercase;
+  clip-path:polygon(0 0,96% 4%,100% 30%,97% 55%,100% 80%,96% 100%,2% 96%,0 60%,3% 35%);
+  rotate:1.5deg
+}
+.as-page h2{
+  margin:.45em 0 .5em;
+  font:400 clamp(40px,calc(5vw / var(--zoom-units, 1)),72px)/.9 var(--display);
+  letter-spacing:-.025em;text-transform:uppercase;color:#fff;text-shadow:0 4px 30px rgba(11,6,34,.8)
+}
+.as-point{color:var(--as-rose)}
+/* Papier (photo de groupe, chapitres, cartes) et ruban de scotch, comme dans la maquette */
+.as-papier{
+  background-color:#ece6f5;
+  background-image:radial-gradient(rgba(66,38,182,.07) 1px,transparent 1.4px),linear-gradient(115deg,rgba(255,255,255,.4),rgba(40,20,90,.06) 55%,rgba(255,255,255,.25));
+  background-size:5px 5px,100% 100%
+}
+.as-ruban{position:absolute;z-index:2;width:92px;height:26px;background:rgba(236,230,246,.36);box-shadow:0 1px 2px rgba(0,0,0,.3);pointer-events:none}
+.as-intro,
+.as-collectif__texte p{margin:0 0 16px;font-size:17px;line-height:1.7;color:rgba(255,255,255,.8)}
+@media (max-width:760px){
+  .as-kicker{padding:8px 18px 7px 12px;font-size:11px;letter-spacing:.24em}
+  .as-intro,
+  .as-collectif__texte p{font-size:15px;line-height:1.65}
+}
+
+/* Une consigne pour la souris, une pour le doigt (pas de survol sur un écran tactile) */
+.as-pour-doigt{display:none}
+@media (hover:none),(pointer:coarse){
+  .as-pour-souris{display:none}
+  .as-pour-doigt{display:block}
+}
+
+/* =====================================================================
+   Haut de page : le projecteur au plafond, son faisceau sur le logo tagué, les affiches des dernières
+   soirées collées autour (js/pages/association.js)
+   ===================================================================== */
+.as-hero{
+  /* Le haut de page fait la hauteur de l'écran (au moins 820 px) : « scroll » reste dans le premier écran,
+     comme sur les autres pages. --as-texte : place du titre et du texte sous la scène (padding compris). */
+  --as-h:max(820px,calc(100svh / var(--zoom-units, 1)));
+  --as-texte:290px;
+  /* Unité de la maquette : 1 px de la maquette ordinateur (1440 px de large, scène haute de 690 px) ; plus
+     petite quand la fenêtre est plus étroite ou moins haute, pour que la scène garde ses proportions et
+     reste au-dessus du titre. */
+  --as-u:min(1px,calc(calc(100vw / var(--zoom-units, 1)) / 1440),calc((var(--as-h) - var(--as-texte)) / 690));
+  --as-lit:ellipse 640px 460px at 50% calc(var(--as-deborde) + 470px);
+  --as-lueur:
+    radial-gradient(ellipse 760px 560px at 50% calc(var(--as-deborde) + 470px),rgba(255,240,226,.10),transparent 70%),
+    radial-gradient(ellipse 620px 260px at 50% calc(100% - 310px),rgba(255,236,220,.07),transparent 75%),
+    radial-gradient(ellipse 900px 360px at 39% calc(100% - 260px),rgba(193,177,255,.06),transparent 75%);
+  /* La lampe (abat-jour de 107 unités, 95 px en 1440 × 900) : son bord lumineux descend juste sous le haut de l'anneau du logo
+     (156 unités), qu'elle recouvre un peu ; elle pend du plafond au bout de sa tige (au moins 6 px) */
+  --as-lampe-w:calc(124 * var(--as-u));
+  --as-lampe-bord:166;
+  --as-lampe-h:calc(var(--as-lampe-w) * 84 / 120);
+  --as-lampe-top:max(calc(var(--as-plafond) + 6px),calc(var(--as-lampe-bord) * var(--as-u) - var(--as-lampe-h) * 70 / 84));
+  --as-lampe-bas:calc(var(--as-lampe-top) + var(--as-lampe-h) * 70 / 84);
+  display:flex;align-items:flex-end;
+  min-height:var(--as-h);
+  padding:calc(var(--as-plafond) + var(--safe-top)) 0 88px
+}
+.as-hero .as-inner{width:100%}
+/* La lampe passe devant le logo (niveau 2, au-dessus de la scène) : c'est le seul décor de ce niveau, loin
+   des textes du haut de page */
+.as-projecteur{position:absolute;z-index:2;left:50%;translate:-50% 0;top:var(--as-lampe-top);width:var(--as-lampe-w);height:var(--as-lampe-h);pointer-events:none}
+.as-suspente{
+  position:absolute;z-index:2;left:50%;translate:-50% 0;top:calc(var(--as-plafond) - 1px);
+  width:2px;height:calc(var(--as-lampe-top) - var(--as-plafond) + 2px);background:var(--as-trait-clair);pointer-events:none
+}
+/* La rosace au plafond */
+.as-suspente::before{content:"";position:absolute;left:50%;top:0;translate:-50% 0;width:20px;height:5px;border:1.5px solid var(--as-trait-clair);border-top:0;background:#150d3b}
+/* La lumière que la lampe pose sur le logo, devant lui : un cône léger qui s'efface avant son centre */
+.as-cone{
+  position:absolute;z-index:2;left:0;right:0;top:0;height:calc(var(--as-lampe-bas) + 300 * var(--as-u));pointer-events:none;
+  background:conic-gradient(from 162deg at 50% calc(var(--as-lampe-bas) - 60 * var(--as-u)),transparent 0deg,rgba(255,244,232,.05) 6deg,rgba(255,244,232,.13) 18deg,rgba(255,244,232,.05) 30deg,transparent 36deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent var(--as-lampe-bas),#000 calc(var(--as-lampe-bas) + 30px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent var(--as-lampe-bas),#000 calc(var(--as-lampe-bas) + 30px),transparent 100%);
+  mix-blend-mode:screen
+}
+/* Le câble du projecteur, le long du plafond jusqu'à la gaine */
+.as-cable{
+  position:absolute;left:50%;right:calc(var(--as-bord) + var(--as-gaine));top:var(--as-plafond);width:auto;height:14px;
+  fill:none;stroke:var(--as-trait);stroke-width:1.1;overflow:visible;opacity:.55
+}
+.as-cable path{vector-effect:non-scaling-stroke}
+/* Le faisceau : un cône de lumière chaude qui descend jusque dans « Le collectif » en s'estompant */
+.as-faisceau{
+  position:absolute;left:0;right:0;top:0;height:calc(100% + 520px);
+  background:conic-gradient(from 160deg at 50% calc(var(--as-lampe-bas) - 60 * var(--as-u)),transparent 0deg,rgba(255,244,232,.04) 5deg,rgba(255,244,232,.13) 12deg,rgba(255,244,232,.2) 20deg,rgba(255,244,232,.13) 28deg,rgba(255,244,232,.04) 35deg,transparent 40deg);
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 52%,rgba(0,0,0,.35) 75%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 52%,rgba(0,0,0,.35) 75%,transparent 100%);
+  mix-blend-mode:screen
+}
+/* La flaque de lumière sur le logo */
+.as-flaque{position:absolute;inset:0;background:radial-gradient(ellipse 360px 290px at 50% calc(415 * var(--as-u)),rgba(255,236,220,.22),transparent 75%);mix-blend-mode:screen}
+
+/* ---------- La scène : logo, photo riso, affiches (positions de la maquette, en --as-u depuis le centre) ---------- */
+.as-scene{position:absolute;z-index:1;inset:0 0 auto;pointer-events:none}
+/* Le logo laisse la place du projecteur sous le plafond : le haut de son anneau est à 156 unités */
+.as-logo{
+  position:absolute;left:calc(50% - 265 * var(--as-u));top:calc(150 * var(--as-u));width:calc(530 * var(--as-u));height:auto;
+  max-width:none;rotate:-4deg
+}
+.as-riso{
+  position:absolute;z-index:3;left:calc(50% - 570 * var(--as-u));top:calc(430 * var(--as-u));
+  width:calc(270 * var(--as-u));height:calc(172 * var(--as-u));rotate:3deg;box-shadow:0 12px 28px rgba(0,0,0,.6)
+}
+.as-riso img{display:block;width:100%;height:100%;object-fit:cover}
+.as-affiches{list-style:none;margin:0;padding:0}
+.as-affiche{position:absolute;z-index:3;pointer-events:auto}
+.as-affiche a{display:block;box-shadow:0 14px 30px rgba(0,0,0,.6);transition:translate .2s ease,box-shadow .2s ease}
+.as-affiche img{display:block;width:100%;height:auto}
+.as-affiche a:hover{translate:0 -4px;box-shadow:0 20px 38px rgba(0,0,0,.65)}
+.as-affiche a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+/* Rang 1 = la soirée la plus récente : en grand, en haut à droite, en partie sur le logo */
+.as-affiche--1{z-index:4;left:calc(50% + 252 * var(--as-u));top:calc(132 * var(--as-u));width:calc(232 * var(--as-u));rotate:5deg}
+.as-affiche--2{z-index:4;left:calc(50% - 402 * var(--as-u));top:calc(252 * var(--as-u));width:calc(178 * var(--as-u));rotate:-7deg}
+.as-affiche--3{left:calc(50% + 430 * var(--as-u));top:calc(430 * var(--as-u));width:calc(196 * var(--as-u));rotate:-3deg}
+.as-affiche--4{left:calc(50% - 600 * var(--as-u));top:calc(128 * var(--as-u));width:calc(150 * var(--as-u));rotate:-4deg}
+/* La 3e affiche est juste au-dessus du texte de droite : un flyer plus haut que large (9:16, A4) est
+   coupé par le bas, pour ne jamais descendre sur le texte (ni sur le drapé du mur, decor.js) */
+.as-affiche--3 img{max-height:calc(240 * var(--as-u));object-fit:cover;object-position:50% 0}
+/* Le scotch qui tient chaque affiche (et la photo riso) */
+.as-scene .as-scotch{
+  position:absolute;z-index:1;height:calc(26 * var(--as-u));
+  background:rgba(236,230,246,.36);box-shadow:0 1px 2px rgba(0,0,0,.3);pointer-events:none
+}
+.as-affiche--1 .as-scotch{left:calc(68 * var(--as-u));top:calc(-14 * var(--as-u));width:calc(92 * var(--as-u));rotate:-9deg}
+.as-affiche--2 .as-scotch{left:calc(48 * var(--as-u));top:calc(-14 * var(--as-u));width:calc(72 * var(--as-u));rotate:17deg}
+.as-affiche--3 .as-scotch{left:calc(60 * var(--as-u));top:calc(-10 * var(--as-u));width:calc(72 * var(--as-u));rotate:11deg}
+.as-affiche--4 .as-scotch{left:calc(30 * var(--as-u));top:calc(-12 * var(--as-u));width:calc(72 * var(--as-u));rotate:-4deg}
+.as-riso .as-scotch{left:calc(-10 * var(--as-u));top:calc(-10 * var(--as-u));width:calc(70 * var(--as-u));rotate:-33deg}
+
+.as-hero__vertical{
+  position:absolute;z-index:1;left:calc(var(--as-bord) + clamp(10px,calc(1.4vw / var(--zoom-units, 1)),20px));top:calc(var(--as-plafond) + 12px);
+  margin:0;writing-mode:vertical-rl;rotate:180deg;
+  font:700 11px/1 var(--text);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.4);white-space:nowrap
+}
+.as-hero__inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,382px);align-items:end;gap:40px}
+.as-surtitre{
+  display:flex;align-items:center;gap:14px;margin:0 0 18px;
+  font:700 13px/1 var(--text);letter-spacing:.3em;text-transform:uppercase;color:var(--as-trait-clair)
+}
+.as-surtitre__trait{display:inline-block;width:40px;height:1px;background:var(--as-trait)}
+.as-hero h1{
+  margin:0;font:400 clamp(48px,calc(6.667vw / var(--zoom-units, 1)),96px)/.88 var(--display);
+  letter-spacing:-.03em;text-transform:uppercase;text-shadow:0 6px 40px rgba(11,6,34,.9)
+}
+/* « Ein Kollektiv. » et « One collective. » sont plus longs que « Un collectif. » (8,5 et 9,7 em contre 8) :
+   titre réduit d'autant, pour garder deux lignes à côté du texte (à trois, le surtitre remonte sur la scène) */
+html[lang="de"] .as-hero h1{font-size:clamp(44px,calc(6.13vw / var(--zoom-units, 1)),88px)}
+html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 1)),78px)}
+.as-hero__l1,
+.as-hero__l2{display:block}
+.as-hero__l1{color:#fff}
+.as-hero__l2{
+  padding-left:.67em;
+  background:linear-gradient(90deg,#f3eeff,#b89cff 45%,#de5cc4);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:none
+}
+.as-hero__texte{padding-left:22px;border-left:1px solid rgba(149,106,255,.6);margin-bottom:8px}
+.as-hero__texte p{margin:0;font-size:15px;line-height:1.65;color:rgba(255,255,255,.78)}
+.as-hero__texte .as-hero__devise{margin:0 0 10px;font:400 19px/1.15 var(--display);text-transform:uppercase;color:#fff}
+/* Petit ordinateur : colonne de droite plus étroite, titre un peu plus petit, « Un collectif. » sur une ligne */
+@media (max-width:1279px){
+  .as-hero__inner{grid-template-columns:minmax(0,1fr) minmax(0,300px)}
+  .as-hero h1{font-size:clamp(48px,calc(6.1vw / var(--zoom-units, 1)),96px)}
+  html[lang="de"] .as-hero h1{font-size:clamp(44px,calc(5.6vw / var(--zoom-units, 1)),88px)}
+  html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(4.94vw / var(--zoom-units, 1)),78px)}
+}
+/* Fenêtre moyenne : le texte passe sous le titre (côte à côte, ils se touchaient) */
+@media (max-width:1023px){
+  .as-hero{--as-texte:410px;padding-bottom:110px}
+  .as-hero__inner{grid-template-columns:minmax(0,1fr);gap:28px}
+  .as-hero__texte{max-width:440px}
+}
+
+/* ---------- Téléphone : la maquette 390 px (--as-u = 1 px à 390 px de large) ---------- */
+@media (max-width:760px){
+  .as-hero{
+    /* Scène de 460 px de haut dans la maquette 390 ; jamais réduite à moins de 80 % (petits écrans) */
+    --as-h:max(640px,calc(100svh / var(--zoom-units, 1)));
+    --as-u:min(1.3px,calc(calc(100vw / var(--zoom-units, 1)) / 390),max(calc(calc(100vw / var(--zoom-units, 1)) / 390 * .8),calc((var(--as-h) - 410px) / 460)));
+    --as-lit:ellipse 300px 320px at 50% calc(var(--as-deborde) + 330px);
+    --as-lueur:radial-gradient(ellipse 300px 280px at 50% calc(var(--as-deborde) + 300px),rgba(255,240,226,.12),transparent 70%);
+    min-height:max(var(--as-h),calc(460 * var(--as-u) + 410px));padding-bottom:110px
+  }
+  .as-faisceau{
+    height:calc(100% + 350px);
+    background:conic-gradient(from 160deg at 50% calc(var(--as-lampe-bas) - 40 * var(--as-u)),transparent 0deg,rgba(255,244,232,.04) 5deg,rgba(255,244,232,.14) 12deg,rgba(255,244,232,.2) 20deg,rgba(255,244,232,.14) 28deg,rgba(255,244,232,.04) 35deg,transparent 40deg);
+    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 50%,rgba(0,0,0,.3) 74%,transparent 100%);
+    mask-image:linear-gradient(180deg,#000 0,#000 50%,rgba(0,0,0,.3) 74%,transparent 100%)
+  }
+  .as-flaque{background:radial-gradient(ellipse 230px 200px at 50% calc(305 * var(--as-u)),rgba(255,236,220,.2),transparent 75%)}
+  /* Haut de l'anneau du logo à 153 unités : abat-jour de 60 unités */
+  .as-hero{--as-lampe-w:calc(70 * var(--as-u));--as-lampe-bord:161}
+  .as-logo{left:calc(50% - 155 * var(--as-u));top:calc(150 * var(--as-u));width:calc(310 * var(--as-u))}
+  .as-riso{display:none}
+  .as-affiche a{box-shadow:0 8px 18px rgba(0,0,0,.6)}
+  .as-affiche--1{left:calc(50% + 85 * var(--as-u));top:calc(110 * var(--as-u));width:calc(100 * var(--as-u));rotate:6deg}
+  .as-affiche--2{left:calc(50% - 181 * var(--as-u));top:calc(300 * var(--as-u));width:calc(92 * var(--as-u));rotate:-7deg}
+  .as-affiche--3{left:calc(50% + 91 * var(--as-u));top:calc(330 * var(--as-u));width:calc(92 * var(--as-u));rotate:-4deg}
+  .as-affiche--4{left:calc(50% - 187 * var(--as-u));top:calc(96 * var(--as-u));width:calc(74 * var(--as-u));rotate:-5deg}
+  .as-affiche--3 img{max-height:calc(118 * var(--as-u))}
+  .as-scene .as-scotch{height:calc(20 * var(--as-u))}
+  .as-affiche--1 .as-scotch{left:calc(20 * var(--as-u));top:calc(-10 * var(--as-u));width:calc(52 * var(--as-u));rotate:-12deg}
+  .as-affiche--2 .as-scotch{left:calc(16 * var(--as-u));top:calc(-10 * var(--as-u));width:calc(52 * var(--as-u));rotate:17deg}
+  .as-affiche--3 .as-scotch,
+  .as-affiche--4 .as-scotch{display:none}
+  .as-hero__vertical{display:none}
+  .as-hero__inner{grid-template-columns:minmax(0,1fr);gap:18px}
+  .as-surtitre{font-size:11px;letter-spacing:.28em;gap:10px;margin-bottom:12px}
+  .as-surtitre__trait{width:auto;height:auto;background:none}
+  .as-surtitre__trait::before{content:"·";letter-spacing:0}
+  .as-hero h1{font-size:clamp(44px,calc(13vw / var(--zoom-units, 1)),52px)}
+  /* « Ein Sound. » et « One sound. » sont plus longs que « Un son. » : titre un peu plus petit, pour qu'ils
+     tiennent sur une ligne (sinon le titre passe à 4 lignes et remonte sur le logo) */
+  html[lang="de"] .as-hero h1{font-size:clamp(36px,calc(12.2vw / var(--zoom-units, 1)),52px)}
+  html[lang="en"] .as-hero h1{font-size:clamp(36px,calc(11.4vw / var(--zoom-units, 1)),52px)}
+  .as-hero__l2{padding-left:.6em}
+  .as-hero__texte{padding-left:0;border-left:0;max-width:330px}
+  .as-hero__texte p{font-size:14px;line-height:1.6}
+  .as-hero__texte .as-hero__devise{display:none}
+}
+/* Téléphone peu haut (700 px…) : la scène peut descendre aux deux tiers de la maquette et le texte
+   garde 16 px de moins sous lui, pour que « scroll » reste dans le premier écran */
+@media (max-width:760px) and (max-height:760px){
+  .as-hero{
+    --as-u:min(1.3px,calc(calc(100vw / var(--zoom-units, 1)) / 390),max(calc(calc(100vw / var(--zoom-units, 1)) / 390 * .66),calc((var(--as-h) - 394px) / 460)));
+    min-height:max(var(--as-h),calc(460 * var(--as-u) + 394px));padding-bottom:94px
   }
 }
-.asso-chapter__year{
-  display:block;margin-bottom:46px;font-family:var(--display);font-size:var(--year);line-height:.86;letter-spacing:-.03em;
-  color:transparent;-webkit-text-stroke:1.5px rgba(193,177,255,.7);
-}
-.asso-chapter:last-child .asso-chapter__year{-webkit-text-stroke-color:rgba(222,92,196,.85)}
-@supports not (-webkit-text-stroke:1px){.asso-chapter__year{color:rgba(193,177,255,.7)}}
 
-/* L'image du chapitre : même hauteur pour tous, pour aligner les textes */
-.asso-chapter__visual{position:relative;display:flex;align-items:center;height:clamp(170px,calc(17vw / var(--zoom-units, 1)),220px);margin-bottom:22px}
-.asso-chapter__visual--decor img{width:clamp(110px,calc(11vw / var(--zoom-units, 1)),150px);filter:drop-shadow(0 0 30px rgba(149,106,255,.45))}
-.asso-chapter__visual--badge img{
-  width:clamp(120px,calc(12vw / var(--zoom-units, 1)),160px);aspect-ratio:1;border-radius:50%;transform:rotate(-8deg);
-  box-shadow:0 0 0 6px rgba(149,106,255,.22),0 20px 50px rgba(0,0,0,.5);
+/* ---------- L'arrivée : le projecteur grésille puis s'allume, les affiches se posent (moins de 2 s) ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .as-faisceau,
+  .as-flaque,
+  .as-cone,
+  .as-projecteur .as-lampe__lueur{animation:as-gresille .9s linear .1s both}
+  .as-logo{animation:as-logo-allume .9s linear .1s both}
+  .as-affiche,
+  .as-riso{animation:as-pose .38s cubic-bezier(.2,.9,.3,1.15) both}
+  /* Les affiches sont posées par le script : leurs délais partent du chargement de la page (--as-tard,
+     temps écoulé quand elles arrivent), pas de leur arrivée. Script en retard : elles sont déjà posées. */
+  .as-affiche--1{animation-delay:calc(.95s - var(--as-tard, 0ms))}
+  .as-affiche--2{animation-delay:calc(1.07s - var(--as-tard, 0ms))}
+  .as-affiche--3{animation-delay:calc(1.19s - var(--as-tard, 0ms))}
+  .as-affiche--4{animation-delay:calc(1.31s - var(--as-tard, 0ms))}
+  .as-riso{animation-delay:1.43s}
 }
-/* Étape clé illustrée d'une photo (CMS, « Notre histoire ») : même cadre que les affiches */
-.asso-chapter__visual--photo img{
-  width:clamp(120px,calc(12vw / var(--zoom-units, 1)),160px);aspect-ratio:4 / 5;object-fit:cover;border-radius:10px;
-  border:1px solid rgba(255,255,255,.22);background:var(--card);box-shadow:0 18px 40px rgba(0,0,0,.5);transform:rotate(-4deg);
+@keyframes as-gresille{
+  0%{opacity:0} 8%{opacity:.7} 12%{opacity:.1} 22%{opacity:.85} 26%{opacity:.25}
+  40%{opacity:1} 44%{opacity:.6} 55%,100%{opacity:1}
 }
-/* Affiches en éventail ; la prochaine soirée porte une étiquette « À venir » */
-.asso-chapter__visual--flyers{padding-left:6px}
-.asso-flyer{
-  position:relative;flex:none;display:block;width:clamp(96px,calc(9.4vw / var(--zoom-units, 1)),128px);aspect-ratio:4 / 5;
-  border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.22);background:var(--card);
-  box-shadow:0 18px 40px rgba(0,0,0,.5);transform:rotate(-6deg);transition:transform .35s cubic-bezier(.2,.8,.2,1);
+@keyframes as-logo-allume{
+  0%{filter:brightness(.3)} 8%{filter:brightness(.75)} 12%{filter:brightness(.35)} 22%{filter:brightness(.85)}
+  26%{filter:brightness(.45)} 40%{filter:brightness(1)} 44%{filter:brightness(.75)} 55%,100%{filter:none}
 }
-.asso-flyer + .asso-flyer{margin-left:calc(clamp(96px,calc(9.4vw / var(--zoom-units, 1)),128px) * -.28);transform:rotate(5deg) translateY(10px)}
-.asso-flyer img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-.asso-flyer > span:not(.asso-flyer__tag){display:grid;place-items:center;height:100%;padding:8px;font-family:var(--display);font-size:.8rem;text-align:center;text-transform:uppercase}
-.asso-flyer.is-next{border:1px dashed rgba(222,92,196,.8)}
-.asso-flyer__tag{
-  position:absolute;left:6px;bottom:6px;padding:3px 8px;border-radius:999px;background:var(--gradient-tnd);
-  color:#fff;font-size:.56rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+@keyframes as-pose{
+  from{opacity:0;translate:0 -18px;scale:1.06}
+  to{opacity:1;translate:0 0;scale:1}
 }
-.asso-chapter__visual--flyers:hover .asso-flyer{transform:rotate(-9deg) translateX(-6px)}
-.asso-chapter__visual--flyers:hover .asso-flyer + .asso-flyer{transform:rotate(8deg) translate(8px,6px)}
-
-.asso-chapter__text time{display:block;margin-bottom:6px;color:var(--lav);font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
-.asso-chapter__text h3{margin:0 0 8px;font-family:var(--display);font-weight:400;font-size:clamp(1rem,calc(1.4vw / var(--zoom-units, 1)),1.25rem);line-height:1.05;text-transform:uppercase}
-.asso-chapter__text p{margin:0;max-width:30ch;color:var(--muted);font-size:.86rem;line-height:1.55}
-.asso-chapter__events{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.asso-chapter__events a{display:block;color:#fff;font-weight:700;font-size:.9rem;text-decoration:none}
-.asso-chapter__events a:hover,
-.asso-chapter__events a:focus-visible{color:var(--lav)}
-.asso-chapter__events span{color:var(--muted);font-size:.78rem}
-.asso-chapter__events b{color:var(--pink-text)}
-
-/* ---------- Tablette et téléphone ---------- */
-@media (max-width:1000px){
-  /* Qui sommes-nous : la photo sous le texte, la carte du public chevauche son bas */
-  .asso-intro{grid-template-columns:1fr;gap:clamp(32px,calc(6vw / var(--zoom-units, 1)),48px)}
-  .asso-intro__media{--photo-ratio:3 / 2;margin:0 8px 0 0;max-width:640px}
-  .asso-crowd{position:relative;left:auto;bottom:auto;width:fit-content;max-width:calc(100% - 16px);margin:-36px 0 0 12px}
-
-  /* Histoire : les chapitres l'un sous l'autre, l'année et l'image côte à côte, le fil à gauche */
-  .asso-chapters{--year:clamp(3rem,calc(13vw / var(--zoom-units, 1)),4.6rem);grid-template-columns:1fr;gap:clamp(28px,calc(6vw / var(--zoom-units, 1)),44px);padding-left:26px}
-  .asso-chapters::before{left:5px;right:auto;top:10px;bottom:10px;width:2px;height:auto;
-    background:linear-gradient(180deg,rgba(149,106,255,.3),var(--lav) 30%,var(--pink))}
-  .asso-chapter{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"year visual" "text text";column-gap:18px;align-items:center}
-  .asso-chapter::after{left:-26px;top:calc(var(--year) * .43 - 6px)}
-  .asso-chapter__year{grid-area:year;margin:0}
-  .asso-chapter__visual{grid-area:visual;justify-content:flex-end;height:auto;min-height:0;margin:0}
-  .asso-chapter__visual--decor img{width:clamp(70px,calc(20vw / var(--zoom-units, 1)),100px)}
-  .asso-chapter__visual--badge img{width:clamp(72px,calc(20vw / var(--zoom-units, 1)),104px)}
-  .asso-chapter__visual--photo img{width:clamp(72px,calc(20vw / var(--zoom-units, 1)),104px)}
-  .asso-flyer{width:clamp(72px,calc(19vw / var(--zoom-units, 1)),100px)}
-  .asso-flyer + .asso-flyer{margin-left:calc(clamp(72px,calc(19vw / var(--zoom-units, 1)),100px) * -.28)}
-  .asso-chapter__text{grid-area:text;margin-top:14px}
-  .asso-chapter__text p{max-width:46ch}
-}
-@media (max-width:440px){
-  /* « L'association » tient sur une ligne jusqu'à 320 px */
-  .asso-head h1{font-size:clamp(1.9rem,calc(10.6vw / var(--zoom-units, 1)),2.4rem)}
-  .asso-figures li{padding-inline:4px}
-  .asso-figures span{font-size:.74rem}
-  .asso-crowd{padding:14px 14px 12px}
-  .asso-crowd__bars{gap:10px}
-  .asso-crowd__bars li{width:66px}
-}
-
 @media (prefers-reduced-motion:reduce){
-  .asso-flyer{transition:none}
+  .as-affiche a{transition:none}
+  .as-affiche a:hover{translate:none}
+}
+
+/* =====================================================================
+   01 · Le collectif : l'applique murale éclaire la photo de groupe
+   ===================================================================== */
+.as-collectif{
+  --as-lit:ellipse 560px 460px at 29% calc(var(--as-deborde) + 440px);
+  --as-lueur:radial-gradient(ellipse 520px 420px at 29% calc(var(--as-deborde) + 440px),rgba(193,177,255,.10),transparent 70%);
+  padding:clamp(120px,calc(10.4vw / var(--zoom-units, 1)),150px) 0 clamp(100px,calc(14vw / var(--zoom-units, 1)),200px)
+}
+/* Assez de place sous le texte pour l'étagère du matériel lumière (decor.js, ancrée en bas) */
+@media (min-width:1024px){.as-collectif{padding-bottom:260px}}
+.as-collectif__inner{
+  display:grid;grid-template-columns:minmax(0,700fr) minmax(0,480fr);column-gap:clamp(40px,calc(5.8vw / var(--zoom-units, 1)),84px);
+  grid-template-areas:"photo tete" "photo texte";grid-template-rows:auto 1fr;align-items:start
+}
+.as-collectif__photo{grid-area:photo;position:relative;margin:0;rotate:-1.4deg}
+/* Le tirage : papier, texture de colle (papier-colle-1 à .7), légende imprimée dans la marge du bas */
+.as-collectif__papier{position:relative;padding:16px 16px 54px;box-shadow:0 24px 54px rgba(0,0,0,.7)}
+.as-collectif__papier img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.as-collectif__colle{
+  position:absolute;inset:0;pointer-events:none;opacity:.7;
+  background:url("../../assets/img/association/textures/papier-colle-1.webp") center / 100% 100% no-repeat
+}
+.as-collectif__papier figcaption{
+  position:absolute;left:32px;bottom:20px;
+  font:700 12px/1 var(--text);letter-spacing:.24em;text-transform:uppercase;color:#4226b6
+}
+.as-collectif .as-ruban--hg{left:-30px;top:-10px;rotate:-32deg}
+.as-collectif .as-ruban--hd{right:-42px;top:-22px;rotate:30deg}
+.as-collectif .as-ruban--bd{right:-48px;bottom:-5px;rotate:-34deg}
+.as-collectif__tete{grid-area:tete;padding-top:clamp(20px,calc(4.4vw / var(--zoom-units, 1)),64px)}
+.as-collectif__texte{grid-area:texte}
+/* L'applique, au-dessus de la photo, et son cône de lumière froide (derrière la photo) */
+.as-applique{position:absolute;left:46%;top:-90px;width:80px;height:60px}
+.as-applique svg{width:100%;height:100%}
+.as-applique::after{
+  content:"";position:absolute;z-index:-1;left:-560px;top:44px;width:1200px;height:900px;
+  background:conic-gradient(from 150deg at 50% 0,transparent 0deg,rgba(214,200,255,.10) 14deg,rgba(214,200,255,.14) 30deg,rgba(214,200,255,.10) 46deg,transparent 60deg);
+  -webkit-mask-image:linear-gradient(180deg,#000 25%,transparent 92%);
+  mask-image:linear-gradient(180deg,#000 25%,transparent 92%);
+  mix-blend-mode:screen;pointer-events:none
+}
+@media (max-width:900px){
+  .as-collectif__inner{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "photo" "texte";grid-template-rows:none}
+  .as-collectif__tete{padding-top:0}
+  .as-collectif__photo{margin:120px 0 30px;rotate:-1deg}
+}
+@media (max-width:760px){
+  .as-collectif{
+    --as-lit:ellipse 260px 360px at 50% calc(var(--as-deborde) + 350px);
+    --as-lueur:none;
+    padding:40px 0 50px
+  }
+  .as-collectif__photo{margin-top:90px}
+  .as-applique{top:-66px;width:60px;height:45px;left:calc(50% - 30px)}
+  .as-applique::after{left:-570px;top:34px}
+  .as-collectif__papier{padding:9px 9px 34px;box-shadow:0 16px 36px rgba(0,0,0,.6)}
+  .as-collectif__papier figcaption{left:16px;bottom:12px;font-size:9px;letter-spacing:.22em}
+  .as-collectif .as-ruban--hg{left:-12px;top:-6px;rotate:-30deg}
+  .as-collectif .as-ruban--hd{right:-12px;top:-6px;rotate:30deg}
+  .as-collectif .as-ruban--bd{display:none}
+}
+
+/* =====================================================================
+   02 · Le crew : le néon, le pochoir géant
+   ===================================================================== */
+.as-crew{
+  --as-lit:ellipse 760px 560px at 50% calc(var(--as-deborde) + 640px);
+  --as-lueur:radial-gradient(ellipse 900px 460px at 50% calc(var(--as-deborde) + 640px),rgba(149,106,255,.16),transparent 70%);
+  padding:20px 0 190px
+}
+/* Le pochoir géant, derrière le néon : il commence sous l'en-tête et déborde nettement au-dessus de la
+   première rangée d'affiches (il suit l'en-tête : il est dans .as-neon) */
+.as-pochoir{
+  position:absolute;z-index:-1;left:50%;top:-14px;translate:-50% 0;
+  font:400 clamp(120px,calc(16vw / var(--zoom-units, 1)),240px)/1 var(--display);letter-spacing:-.02em;
+  color:transparent;-webkit-text-stroke:2px rgba(149,106,255,.3);white-space:nowrap
+}
+.as-crew__tete{display:grid;grid-template-columns:auto minmax(0,640px);justify-content:space-between;align-items:center;column-gap:40px}
+.as-crew__tete .as-intro{margin:0}
+/* Le néon au trait, et son halo */
+.as-neon{position:relative;width:min(900px,100%);margin:20px auto 0}
+.as-neon svg{width:100%;height:auto}
+.as-neon__fil{stroke:url(#as-neon-monte)}
+.as-neon::after{
+  content:"";position:absolute;left:50%;top:calc(63% - 200px);width:1440px;height:400px;translate:-50% 0;
+  background:radial-gradient(ellipse 760px 130px at 50% 50%,rgba(199,178,255,.6),rgba(149,106,255,.18) 45%,transparent 75%);
+  mix-blend-mode:screen;pointer-events:none
+}
+/* Les affiches (css/components/affiche.css) : collées côte à côte, un peu de travers, bords qui se
+   chevauchent. Rotation, décalage et superposition suivent un cycle de 9 réglages (maquette) : la grille
+   se réorganise seule avec 10, 12 ou 15 membres. 5 puis 4 par rangée pour 9 membres sur ordinateur. */
+.as-crew__liste{
+  /* 30 px de plus de chaque côté que le texte : 5 affiches tiennent par rangée en 1440 et 1280, même avec
+     la barre de défilement (environ 15 px) */
+  list-style:none;margin:clamp(30px,calc(3.9vw / var(--zoom-units, 1)),56px) -30px 0;padding:0;
+  display:flex;flex-wrap:wrap;justify-content:center;row-gap:30px
+}
+.as-crew__affiche{
+  position:relative;width:clamp(150px,calc(18vw / var(--zoom-units, 1)),262px);margin-inline:-6px;
+  translate:0 var(--as-dy, 0px)
+}
+.as-crew__affiche:nth-child(9n+1){--as-rot:-1.6deg;--as-droit:-0.6deg;--as-dy:0px;z-index:2}
+.as-crew__affiche:nth-child(9n+2){--as-rot:1.2deg;--as-droit:0.2deg;--as-dy:16px;z-index:4}
+.as-crew__affiche:nth-child(9n+3){--as-rot:-0.4deg;--as-droit:0deg;--as-dy:-6px;z-index:1}
+.as-crew__affiche:nth-child(9n+4){--as-rot:1.8deg;--as-droit:0.8deg;--as-dy:22px;z-index:3}
+.as-crew__affiche:nth-child(9n+5){--as-rot:-1.2deg;--as-droit:-0.2deg;--as-dy:4px;z-index:2}
+.as-crew__affiche:nth-child(9n+6){--as-rot:0.9deg;--as-droit:0deg;--as-dy:0px;z-index:3}
+.as-crew__affiche:nth-child(9n+7){--as-rot:-1.7deg;--as-droit:-0.7deg;--as-dy:16px;z-index:1}
+.as-crew__affiche:nth-child(9n+8){--as-rot:0.6deg;--as-droit:0deg;--as-dy:-6px;z-index:4}
+.as-crew__affiche:nth-child(9n+9){--as-rot:-1deg;--as-droit:0deg;--as-dy:22px;z-index:2}
+.as-crew__affiche .affiche{rotate:var(--as-rot, 0deg)}
+/* Survol et focus : l'affiche passe devant et se redresse d'un degré (son coin se soulève : affiche.css) */
+.as-crew__affiche:hover,
+.as-crew__affiche:focus-within{z-index:10}
+.as-crew__affiche .affiche:hover,
+.as-crew__affiche .affiche:focus-visible{rotate:var(--as-droit, 0deg)}
+@media (prefers-reduced-motion:no-preference){
+  .as-crew__affiche .affiche{transition:rotate .2s ease}
+}
+@media (max-width:900px){
+  .as-crew__tete{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .as-crew{
+    --as-lit:ellipse 300px 700px at 50% 50%;
+    --as-lueur:none;
+    padding:40px 0 230px
+  }
+  .as-pochoir{display:none}
+  .as-neon{margin:22px 0 26px}
+  /* Deux colonnes ; une affiche seule en dernière rangée est centrée */
+  .as-crew__liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 0;margin:0 -6px}
+  .as-crew__affiche{width:auto;margin:0;translate:6px 0}
+  .as-crew__affiche:nth-child(2n){translate:-6px 16px}
+  .as-crew__affiche:last-child:nth-child(odd){grid-column:1 / -1;justify-self:center;width:52%}
+  .as-neon::after{width:600px;top:calc(63% - 180px);height:360px;background:radial-gradient(ellipse 300px 140px at 50% 50%,rgba(199,178,255,.45),transparent 75%)}
+}
+
+/* =====================================================================
+   03 · L'histoire
+   ===================================================================== */
+.as-histoire{
+  --as-lit:ellipse 720px 700px at 50% 50%;
+  --as-lueur:
+    radial-gradient(ellipse 900px 700px at 50% 50%,rgba(182,38,154,.24),transparent 70%),
+    radial-gradient(ellipse 760px 300px at 40% calc(100% - var(--as-deborde) - 200px),rgba(222,70,170,.22),transparent 72%);
+  padding:20px 0 clamp(80px,calc(8vw / var(--zoom-units, 1)),120px)
+}
+.as-histoire .as-intro{max-width:560px}
+/* Machine à écrire des feuilles de chapitre (assets/fonts/LICENSE-special-elite.txt : Apache 2.0) */
+@font-face{font-family:"Special Elite";font-weight:400;font-style:normal;font-display:swap;src:url("../../assets/fonts/special-elite-latin-400-normal.woff2") format("woff2")}
+
+/* Chapitres (js/pages/association/chapitres.js) : en zigzag, chacun avec son année géante en contour et
+   sa feuille tapée à la machine ; les médias (photo, flyers) du côté extérieur. À partir de 1280 px, les
+   chapitres se croisent en hauteur (moins de la moitié de la largeur chacun) ; en dessous, ils
+   descendent en escalier. Le trait de marqueur (.as-fil) est tracé par le script, d'une feuille à
+   l'autre : il suit le nombre et la place des chapitres. */
+.as-histoire__fil{position:relative;margin-top:70px}
+.as-chapitres{position:relative;list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.as-fil{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke:var(--pink-text);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.as-chap{width:min(100%,var(--as-chap-l,440px))}
+/* Décor en face d'un chapitre (mur.js, renderChapitres) : sans position, le chapitre laisse ce calque
+   s'étendre sur toute la largeur de la liste, calé sur le haut du chapitre */
+.as-chap__mur{position:absolute;left:0;right:0;height:0;pointer-events:none}
+.as-chap--photo{--as-chap-l:560px}
+.as-chap--flyers{--as-chap-l:600px}
+.as-chap--droite{align-self:flex-end}
+.as-chap + .as-chap{margin-top:40px}
+/* Zigzag : chaque chapitre remonte à côté du précédent ; assez d'écart entre eux pour que leurs colonnes
+   libres reçoivent le tag ICE BOILER (sous le chapitre I) et le plan du portique (à côté du III) */
+@media (min-width:1280px){
+  .as-chap{max-width:calc(50% - 24px)}
+  .as-chap + .as-chap{margin-top:-10px}
+}
+.as-chap__annee{
+  margin:0;font:400 140px/1 var(--display);letter-spacing:-.03em;
+  color:transparent;-webkit-text-stroke:2px rgba(193,177,255,.55)
+}
+.as-chap--droite .as-chap__annee{text-align:right}
+.as-chap__corps{position:relative;display:flex;align-items:flex-start;gap:18px}
+/* Ordre du HTML : la feuille, puis le média ; à gauche, le média passe à l'extérieur (à gauche) */
+.as-chap--gauche .as-chap__corps{flex-direction:row-reverse;justify-content:flex-end}
+.as-chap__annee + .as-chap__corps{margin-top:-40px}
+.as-chap__feuille{
+  position:relative;z-index:1;flex:0 1 400px;min-width:0;padding:22px 24px;
+  rotate:var(--as-chap-rot,-1.8deg);box-shadow:0 14px 30px rgba(0,0,0,.6)
+}
+.as-chap:nth-child(4n+2){--as-chap-rot:1.4deg}
+.as-chap:nth-child(4n+3){--as-chap-rot:-1.2deg}
+.as-chap:nth-child(4n+4){--as-chap-rot:1.4deg}
+.as-chap--flyers .as-chap__feuille{flex:0 0 44%;padding:20px 22px;margin-top:20px}
+.as-chap__kicker{margin:0 0 6px;font:700 11px/1.3 var(--text);letter-spacing:.24em;text-transform:uppercase;color:var(--as-rose-papier)}
+.as-chap__titre{margin:0 0 10px;font:400 28px/1 var(--display);text-transform:uppercase;color:#2a1680;overflow-wrap:anywhere}
+.as-chap--flyers .as-chap__titre{font-size:24px}
+.as-chap__texte{margin:0;font:400 15px/1.6 "Special Elite","Courier New",monospace;color:#1c0f4a}
+/* Tampon d'une date au jour près */
+.as-tampon{
+  position:absolute;right:14px;bottom:-14px;padding:5px 9px 4px;
+  border:2px solid #d8318f;border-radius:3px;background:#ece6f5;color:#c4247f;
+  font:700 11px/1 var(--text);letter-spacing:.18em;rotate:-7deg
+}
+/* Photo d'une étape (riso du rig) : carrée, cadrée en haut pour garder le haut de la structure */
+.as-chap__visuel{flex:0 0 190px;aspect-ratio:1;rotate:4deg;box-shadow:0 12px 26px rgba(0,0,0,.6)}
+.as-chap__visuel img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+/* Flyers des soirées de l'année : ils se chevauchent, en quinconce */
+.as-chap__flyers{
+  flex:1 1 0;min-width:0;list-style:none;margin:0;padding:0;
+  display:flex;align-items:flex-start
+}
+.as-chap--gauche .as-chap__flyers{flex-direction:row}
+/* La rotation est sur le lien, pas sur le <li> : sans contexte d'empilement, le Dymo d'un flyer
+   (z-index) reste devant le flyer suivant */
+.as-chap__flyer{position:relative;flex:0 0 calc(100% / var(--n,1) + 12% * (var(--n,1) - 1) / var(--n,1));--as-fly-rot:-3deg}
+.as-chap__flyer + .as-chap__flyer{margin-left:-12%}
+.as-chap__flyer:nth-child(2){--as-fly-rot:4deg;margin-top:70px}
+.as-chap__flyer:nth-child(3){--as-fly-rot:-2deg;margin-top:20px}
+.as-chap--flyers.as-chap--droite .as-chap__flyer:first-child{margin-top:-20px}
+.as-chap__flyer a{display:block;rotate:var(--as-fly-rot);box-shadow:0 14px 28px rgba(0,0,0,.6)}
+/* Place réservée avant le chargement (lazy) : format 4/5 tant que l'image n'est pas là, puis son vrai
+   format (« auto ») ; évite que les chapitres suivants remontent sous le décor pendant le chargement */
+.as-chap__flyer img{display:block;width:100%;height:auto;aspect-ratio:auto 4 / 5}
+.as-chap__flyer a:focus-visible{outline:3px solid var(--lav);outline-offset:4px}
+/* Étiquette Dymo de la fréquentation, collée au bas du flyer */
+.as-dymo{
+  position:absolute;left:8px;bottom:-14px;white-space:nowrap;
+  display:inline-flex;align-items:center;min-height:32px;padding:7px 12px 6px;border-radius:3px;
+  background:linear-gradient(180deg,#3a2596,#25145f 55%,#1a0e47);color:#f4efff;
+  font:700 13px/1 var(--text);letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 0 rgba(0,0,0,.6);
+  box-shadow:0 2px 0 rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22);
+  rotate:-2deg;z-index:2;pointer-events:none
+}
+.as-chap__flyer:nth-child(2) .as-dymo{rotate:1.5deg}
+@media (max-width:760px){
+  .as-histoire__fil{margin-top:30px}
+  .as-chap{width:100%;max-width:none}
+  .as-chap--texte{width:min(100%,320px)}
+  .as-chap--photo{width:min(100%,340px)}
+  .as-chap + .as-chap{margin-top:70px}
+  /* Années toujours dans l'écran, alignées à gauche (le contour dépasse de la boîte du texte) */
+  .as-chap__annee{font-size:min(72px,calc(17vw / var(--zoom-units, 1)));-webkit-text-stroke-width:1.5px;padding-left:2px}
+  .as-chap--droite .as-chap__annee{text-align:left}
+  .as-chap__annee + .as-chap__corps{margin-top:-22px}
+  .as-chap__feuille{padding:18px}
+  .as-chap__kicker{font-size:10px;letter-spacing:.22em}
+  .as-chap__titre{font-size:22px;margin-bottom:8px}
+  .as-chap__texte{font-size:13px;line-height:1.55}
+  .as-tampon{right:12px;bottom:-12px;padding:4px 8px 3px;font-size:10px;letter-spacing:.16em}
+  /* La photo de l'étape passe derrière, en haut à gauche, à côté de l'année */
+  .as-chap--photo .as-chap__visuel{position:absolute;left:-6px;top:-90px;width:110px;z-index:0;rotate:-5deg}
+  /* Chapitre à flyers : la feuille en pleine largeur, les flyers en rangée dessous, dans l'écran */
+  .as-chap--flyers .as-chap__corps,
+  .as-chap--gauche.as-chap--flyers .as-chap__corps{flex-direction:column;align-items:stretch;gap:22px}
+  .as-chap--flyers .as-chap__feuille{flex:none;padding:18px;margin-top:0}
+  .as-chap--flyers .as-chap__titre{font-size:20px}
+  .as-chap__flyers,
+  .as-chap--gauche .as-chap__flyers{flex:none;width:84%;margin-inline:8% 0;padding-bottom:16px}
+  .as-chap__flyer:nth-child(2){margin-top:30px}
+  .as-chap--flyers.as-chap--droite .as-chap__flyer:first-child{margin-top:0}
+  .as-dymo{min-height:28px;padding:6px 10px 5px;font-size:11px;letter-spacing:.16em}
+}
+@media (max-width:760px){
+  .as-histoire{
+    --as-lit:ellipse 300px 900px at 50% 50%;
+    --as-lueur:radial-gradient(ellipse 340px 900px at 50% 50%,rgba(182,38,154,.14),transparent 70%);
+    padding:40px 0 50px
+  }
+}
+
+/* =====================================================================
+   04 · Ce qu'on fait : trois cartes papier (photo riso, texture papier-colle-3), un peu de travers ;
+   en haut à droite, le tag TND67 et le plan du portique (decor.js)
+   ===================================================================== */
+.as-actions{
+  --as-lit:ellipse 700px 420px at 50% calc(var(--as-deborde) + 310px);
+  --as-lueur:radial-gradient(ellipse 700px 380px at 50% calc(var(--as-deborde) + 310px),rgba(193,177,255,.08),transparent 70%);
+  padding:20px 0 clamp(50px,calc(5vw / var(--zoom-units, 1)),70px)
+}
+.as-cartes{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,calc(2.8vw / var(--zoom-units, 1)),40px);align-items:start}
+.as-cartes > li:nth-child(1){rotate:-1.2deg}
+.as-cartes > li:nth-child(2){rotate:1deg;margin-top:26px}
+.as-cartes > li:nth-child(3){rotate:-.6deg;margin-top:8px}
+.as-carte{
+  position:relative;display:flex;flex-direction:column;padding:14px 14px 26px;
+  color:#1c0f4a;text-decoration:none;box-shadow:0 18px 40px rgba(0,0,0,.6)
+}
+/* Texture du papier collé (plis, traces de colle) : en multiply, le blanc ne change rien */
+.as-carte::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("../../assets/img/association/textures/papier-colle-3.webp") center / 100% 100%;
+  mix-blend-mode:multiply;opacity:.45
+}
+.as-carte img{display:block;width:100%;height:240px;object-fit:cover}
+.as-carte__num{margin:20px 8px 10px;font:700 11px/1.3 var(--text);letter-spacing:.24em;text-transform:uppercase;color:var(--as-rose-papier)}
+.as-carte h3{margin:0 8px 12px;font:400 32px/.95 var(--display);text-transform:uppercase;color:#2a1680}
+.as-carte__texte{margin:0 8px 18px;font-size:15px;line-height:1.55;color:#2e2058}
+.as-carte__lien{
+  margin:auto 8px 0;font:700 13px/1.4 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--violet);
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px
+}
+.as-carte:hover .as-carte__lien{color:var(--as-rose-papier)}
+.as-carte:focus-visible{outline:3px solid var(--lav);outline-offset:5px}
+@media (max-width:1023px){
+  .as-carte h3{font-size:26px}
+  .as-carte img{height:190px}
+}
+@media (max-width:900px){
+  .as-cartes{grid-template-columns:minmax(0,1fr);max-width:460px;gap:28px}
+  .as-cartes > li:nth-child(n){margin-top:0}
+}
+@media (max-width:760px){
+  .as-actions{
+    --as-lit:ellipse 260px 600px at 50% 50%;
+    --as-lueur:none;
+    padding:40px 0 30px
+  }
+  .as-cartes{margin-top:24px}
+  .as-carte{padding:10px 10px 18px}
+  .as-carte__num{margin:14px 6px 6px;font-size:10px;letter-spacing:.22em}
+  .as-carte h3{margin:0 6px 8px}
+  .as-carte__texte{margin:0 6px 12px;font-size:14px;line-height:1.5}
+  .as-carte__lien{margin-inline:6px;font-size:12px;letter-spacing:.12em}
+}
+
+/* =====================================================================
+   Rejoindre : une petite affichette à languettes, au-dessus du sol du local. Le sol porte le matériel
+   (stacks, flight cases, caisses, échelle : decor.js, ancrés en bas) : la section lui laisse la hauteur.
+   ===================================================================== */
+.as-rejoindre{
+  --as-lit:ellipse 560px 260px at 39% calc(var(--as-deborde) + 160px);
+  /* Lumière rose du dancefloor : au sol sous les stacks, et sur le mur entre les cartes et le sol */
+  --as-lueur:
+    radial-gradient(ellipse 560px 150px at 18% calc(100% - var(--as-deborde) - 10px),rgba(232,70,170,.38),transparent 72%),
+    radial-gradient(ellipse 800px 260px at 39% calc(100% - 340px),rgba(182,38,154,.3),transparent 75%),
+    radial-gradient(ellipse 1100px 300px at 50% calc(var(--as-deborde) + 40px),rgba(182,38,154,.14),transparent 72%);
+  padding:170px 0 calc(var(--as-sol) + 26px)
+}
+@media (max-width:1023px){
+  .as-rejoindre{padding-top:130px}
+}
+.as-affichette{
+  position:relative;width:250px;margin-left:auto;margin-right:clamp(0px,calc(6vw / var(--zoom-units, 1)),90px);
+  color:#1c0f4a;rotate:2.5deg
+}
+/* Ombres : grande sous le texte, courte sous les languettes, pour que la languette arrachée laisse voir
+   le mur (une seule ombre sur l'ensemble remplissait le trou de noir) */
+.as-affichette__texte{padding:18px 18px 14px;box-shadow:0 10px 22px rgba(0,0,0,.5)}
+.as-languettes{filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.as-page .as-affichette h2{margin:0 0 8px;font-size:20px;line-height:1;color:#2a1680;text-shadow:none}
+.as-affichette .as-point{color:var(--as-rose-papier)}
+.as-affichette p{margin:0 0 10px;font-size:12px;line-height:1.45;color:#2e2058}
+.as-affichette a{font:700 11px/1.4 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--violet)}
+.as-affichette a:focus-visible{outline:3px solid var(--lav);outline-offset:3px}
+/* Un seul ruban adhésif, centré sur le haut */
+.as-affichette .as-ruban{left:50%;translate:-50% 0;top:-12px;width:80px;rotate:-3deg}
+/* Les languettes prédécoupées, chacune sur son papier : l'e-mail à la verticale (tourné de 180° : la
+   bordure de droite passe à gauche, le bas en haut). La ligne de découpe sous le texte est un seul
+   pointillé continu sur toute la largeur ; entre les languettes, des pointillés verticaux tous calés de
+   la même façon (même hauteur, même départ). La 3e est arrachée : il n'en reste qu'un bout de papier
+   déchiré qui pend sous la ligne de découpe, et le mur se voit dessous. */
+.as-languettes{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.as-languettes::before{
+  content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:1.5px;
+  background:repeating-linear-gradient(90deg,rgba(66,38,182,.5) 0 4px,transparent 4px 8px)
+}
+.as-languettes span{
+  display:block;height:104px;padding:6px 0;overflow:hidden;background:#ece6f5;
+  border-right:1.5px dashed rgba(66,38,182,.5);
+  writing-mode:vertical-rl;rotate:180deg;text-align:center;
+  font:700 8px/1 var(--text);letter-spacing:.03em;color:#2a1680;white-space:nowrap
+}
+.as-languettes span:first-child{border-right:0}
+/* Le bout arraché : le haut visible est le bas de l'élément (tourné de 180°), d'où une découpe écrite
+   à l'envers : papier plein en bas de l'élément, bord déchiré irrégulier vers son haut */
+.as-languettes .is-arrachee{
+  height:24px;padding:0;color:transparent;
+  clip-path:polygon(0 100%,100% 100%,100% 46%,93% 30%,86% 50%,72% 20%,64% 33%,49% 6%,38% 40%,30% 24%,18% 46%,9% 28%,0 36%)
+}
+@media (max-width:760px){
+  .as-rejoindre{
+    --as-lit:ellipse 300px 260px at 50% 50%;
+    --as-lueur:radial-gradient(ellipse 320px 220px at 50% calc(100% - 300px),rgba(182,38,154,.3),transparent 75%);
+    padding:20px 0 calc(var(--as-sol) + 20px)
+  }
+  .as-affichette{width:220px;margin-right:8px}
+  .as-affichette__texte{padding:16px 16px 12px}
+  .as-page .as-affichette h2{font-size:17px;margin-bottom:6px}
+  .as-affichette p{font-size:11px;margin-bottom:8px}
+  .as-affichette a{font-size:10px}
+  .as-languettes{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .as-languettes span:last-child{display:none}
+}
+
+/* =====================================================================
+   Pied de page (composant commun, seul son fond change ici) : il pose son texte sur le sol du local,
+   dont les hachures se fondent dans la nuit, et sur la lueur rose du bas de page, qui continue celle de
+   « Rejoindre » (même ellipse, même place à l'écran) : pas de bordure ni de bande séparée.
+   ===================================================================== */
+main.as-page ~ .site-footer{
+  margin-top:0;border-top-color:transparent;isolation:isolate;
+  /* La lueur rose de « Rejoindre », puis la nuit qui tombe sous le sol (comme la maquette) */
+  background:
+    radial-gradient(ellipse 800px 260px at 39% 20px,rgba(182,38,154,.26),transparent 75%),
+    linear-gradient(180deg,rgba(9,5,28,0),rgba(9,5,28,.45) 45%,rgba(9,5,28,.92))
+}
+/* Les hachures du sol, sous son double trait (.as-local__sol), s'effacent avant le texte du pied de page */
+main.as-page ~ .site-footer::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:repeating-linear-gradient(120deg,var(--lav) 0 1px,transparent 1px 14px);
+  /* Fondu long (40 px de plus qu'au départ, jusqu'au bas du pied de page au plus) : pas de bande visible */
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.07) calc(40% + 40px),transparent min(100%,calc(85% + 40px)));
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.07) calc(40% + 40px),transparent min(100%,calc(85% + 40px)))
+}
+@media (max-width:760px){
+  main.as-page ~ .site-footer{
+    background:
+      radial-gradient(ellipse 320px 220px at 50% 60px,rgba(182,38,154,.3),transparent 75%),
+      linear-gradient(180deg,rgba(9,5,28,0),rgba(9,5,28,.75) 40%,rgba(9,5,28,.94))
+  }
+  main.as-page ~ .site-footer::before{background:repeating-linear-gradient(120deg,var(--lav) 0 1px,transparent 1px 10px)}
 }

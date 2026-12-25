@@ -5,7 +5,7 @@ Fichier de travail pour l'équipe du site : **il n'est pas publié** (exclu dans
 Cocher `[x]` quand c'est fait, ou supprimer la ligne. `npm run validate` signale aussi
 automatiquement une partie de ces manques (traductions, images inutilisées, plans absents).
 
-Dernière mise à jour : 21 octobre 2026.
+Dernière mise à jour : 22 décembre 2026.
 
 ## Soirées (`js/data/events.js`)
 
@@ -48,6 +48,17 @@ traduire dans `js/i18n/de.js` et `en.js`.
 ## Images
 - [ ] `assets/img/equipe/presentation.webp` — photo d'équipe utilisée nulle part : l'intégrer
       (page association ?) ou la supprimer.
+- [ ] Exporter width/height des flyers dans events.js (CMS) pour supprimer le décalage au chargement
+      sur Association, Événements et fiche soirée — nécessite update-cms.
+      Contexte : les flyers n'ont pas de dimensions dans `events.js` et leurs formats varient (du carré
+      au 9:16) ; la page se rallonge quand ils arrivent. La base du CMS les connaît déjà (`media.width` /
+      `media.height`) ; sur Association, une réserve `aspect-ratio: auto 4 / 5` limite seulement le décalage.
+- [ ] **CMS V1 des photos du mur (Association)** — branche à part, après la mise en ligne de la page.
+      Section « Mur de l'Association » (choix de médias, ordre, actif, emplacement épinglé), migration
+      `NNN_mur_photos.sql` : numéro à reprendre au moment voulu (dernière d'origin/main + branches en cours ;
+      017 au 22-12-2026). Export `js/data/mur-photos.js` (WebP 480/960 sans métadonnées, luminosité) dans
+      `MANAGED_MODULES` / `MANAGED_PATHS` ; la page le lit s'il est non vide, sinon le manifeste de
+      `tools/mur-photos.mjs`. Tests (export aller-retour, validation, permissions) ; nécessite update-cms.
 
 ## Administratif et légal
 - [ ] Numéro **RNA** (W…) dans `mentions-legales.html` (emplacement marqué par un commentaire).

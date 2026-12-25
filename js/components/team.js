@@ -1,7 +1,8 @@
 /**
- * Équipe de la page Association (association.html, qui charge ce module directement) : cartes des
- * membres construites depuis js/data/equipe.js, carrousel infini (défilement automatique, glisser à la
- * souris ou au doigt) et fiche détaillée en fenêtre (#team-modal). Rendu d'une carte : team-card.js
+ * Équipe de la page Association (association.html, qui charge ce module directement) : fiche détaillée
+ * en fenêtre (#team-modal), ouverte par tout bouton data-member de la page, et, si la page en a un,
+ * carrousel infini des cartes des membres construites depuis js/data/equipe.js (défilement automatique,
+ * glisser à la souris ou au doigt). Rendu d'une carte : team-card.js
  * (partagé avec le CMS) ; mise en page : team-composition.js et team-layout.js ; objets chromés :
  * chrome.js ; styles : css/components/team.css.
  * Contrairement aux autres modules de js/components/, celui-ci agit dès son chargement (DOM requis) :
@@ -13,12 +14,10 @@ import { track as trackClick, layoutZoom } from '../pages/helpers.js';
 import { cardComposition } from './team-composition.js';
 import { teamSlide, missionBadge, chromeObject } from './team-card.js';
 
+// Carrousel facultatif : sans lui (page Association, une affiche par membre), seules la fiche et ses
+// déclencheurs data-member servent (voir « AUTRES DÉCLENCHEURS DE LA FICHE »).
 const carousel = document.querySelector('.team-carousel');
 const track = document.querySelector('.team-track');
-
-if (!carousel || !track) {
-  throw new Error('Composant équipe introuvable.');
-}
 
 
 /* =========================================================
@@ -34,242 +33,284 @@ function el(tag, className, text) {
   return node;
 }
 
-// clone : copie du carrousel infini, masquée aux lecteurs d'écran et sans identifiants
-const slide = (member, clone = false) => teamSlide(member, {
-  label: t('Voir la fiche de {name}', { name: member.name }),
-  clone
-});
+if (carousel && track) {
+
+  // clone : copie du carrousel infini, masquée aux lecteurs d'écran et sans identifiants
+  const slide = (member, clone = false) => teamSlide(member, {
+    label: t('Voir la fiche de {name}', { name: member.name }),
+    clone
+  });
 
 
-const cards = TEAM.map(member => slide(member));
+  const cards = TEAM.map(member => slide(member));
 
-track.replaceChildren(...cards);
-
-
-/* =========================================================
-   DUPLICATION POUR LE CARROUSEL INFINI
-   Copies reconstruites (et non clonées) : chaque objet SVG
-   garde des identifiants de dégradés uniques.
-========================================================= */
-
-track.append(...TEAM.map(member => slide(member, true)));
+  track.replaceChildren(...cards);
 
 
-/* =========================================================
-   VARIABLES CARROUSEL
-========================================================= */
+  /* =========================================================
+     DUPLICATION POUR LE CARROUSEL INFINI
+     Copies reconstruites (et non clonées) : chaque objet SVG
+     garde des identifiants de dégradés uniques.
+  ========================================================= */
 
-let offset = 0;
-let lastTime = performance.now();
-
-let paused = false;
-let dragging = false;
-
-let startX = 0;
-let startOffset = 0;
-let dragged = false; // vrai si le doigt / la souris a vraiment bougé (ce n'est plus un clic)
+  track.append(...TEAM.map(member => slide(member, true)));
 
 
-/* =========================================================
-   LARGEUR D'UN CYCLE
-========================================================= */
+  /* =========================================================
+     VARIABLES CARROUSEL
+  ========================================================= */
 
-// Distance entre une carte et sa copie : toutes les cartes et tous les espaces d'un cycle,
-// y compris celui qui sépare la dernière carte de la première copie (sinon saut au bouclage).
-function cycleWidth() {
-  const first = track.children[0];
-  const copy = track.children[track.children.length / 2];
+  let offset = 0;
+  let lastTime = performance.now();
 
-  if (!first || !copy) return 0;
+  let paused = false;
+  let dragging = false;
 
-  return copy.offsetLeft - first.offsetLeft;
-}
+  let startX = 0;
+  let startOffset = 0;
+  let dragged = false; // vrai si le doigt / la souris a vraiment bougé (ce n'est plus un clic)
 
 
-/* =========================================================
-   NORMALISATION DU DÉFILEMENT
-========================================================= */
+  /* =========================================================
+     LARGEUR D'UN CYCLE
+  ========================================================= */
 
-// La piste contient chaque carte deux fois : le décalage est ramené dans ]-cycle, 0]. Revenir d'un
-// cycle entier ne se voit pas, la copie affichée étant identique à l'original.
-function normalize() {
-  const width = cycleWidth();
+  // Distance entre une carte et sa copie : toutes les cartes et tous les espaces d'un cycle,
+  // y compris celui qui sépare la dernière carte de la première copie (sinon saut au bouclage).
+  function cycleWidth() {
+    const first = track.children[0];
+    const copy = track.children[track.children.length / 2];
 
-  if (!width) return;
+    if (!first || !copy) return 0;
 
-  while (offset <= -width) {
-    offset += width;
+    return copy.offsetLeft - first.offsetLeft;
   }
 
-  while (offset > 0) {
-    offset -= width;
-  }
-}
 
+  /* =========================================================
+     NORMALISATION DU DÉFILEMENT
+  ========================================================= */
 
-/* =========================================================
-   AFFICHAGE DU CARROUSEL
-========================================================= */
+  // La piste contient chaque carte deux fois : le décalage est ramené dans ]-cycle, 0]. Revenir d'un
+  // cycle entier ne se voit pas, la copie affichée étant identique à l'original.
+  function normalize() {
+    const width = cycleWidth();
 
-function render() {
-  track.style.transform =
-    `translate3d(${offset}px, 0, 0)`;
-}
+    if (!width) return;
 
+    while (offset <= -width) {
+      offset += width;
+    }
 
-/* =========================================================
-   ANIMATION AUTOMATIQUE
-========================================================= */
-
-function animate(now) {
-  const dt =
-    Math.min(50, now - lastTime);
-
-  lastTime = now;
-
-  const reducedMotion =
-    window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-  if (
-    !paused &&
-    !dragging &&
-    !reducedMotion
-  ) {
-    // Vitesse : 0,035 px par milliseconde (35 px/s), indépendante de la fréquence d'affichage.
-    offset -= dt * 0.035;
-
-    normalize();
-    render();
-  }
-
-  requestAnimationFrame(animate);
-}
-
-
-/* =========================================================
-   SOURIS
-========================================================= */
-
-carousel.addEventListener(
-  'mouseenter',
-  () => {
-    paused = true;
-  }
-);
-
-carousel.addEventListener(
-  'mouseleave',
-  () => {
-    if (!dragging) {
-      paused = false;
+    while (offset > 0) {
+      offset -= width;
     }
   }
-);
 
 
-/* =========================================================
-   SOURIS / DOIGT : DÉBUT DU DÉPLACEMENT
-========================================================= */
+  /* =========================================================
+     AFFICHAGE DU CARROUSEL
+  ========================================================= */
 
-let captureTarget = null;
-
-carousel.addEventListener(
-  'pointerdown',
-  (event) => {
-
-    // Clic droit / molette : pas de défilement.
-    if (event.button !== 0) return;
-
-    dragging = true;
-    paused = true;
-
-    carousel.classList.add(
-      'is-dragging'
-    );
-
-    const card =
-      event.target.closest('button[data-member]');
-
-    captureTarget = card || carousel;
-
-    captureTarget.setPointerCapture(
-      event.pointerId
-    );
-
-    startX = event.clientX;
-    startOffset = offset;
-    dragged = false;
+  function render() {
+    track.style.transform =
+      `translate3d(${offset}px, 0, 0)`;
   }
-);
 
 
-/* =========================================================
-   SOURIS / DOIGT : DÉPLACEMENT
-========================================================= */
+  /* =========================================================
+     ANIMATION AUTOMATIQUE
+  ========================================================= */
 
-carousel.addEventListener(
-  'pointermove',
-  (event) => {
+  function animate(now) {
+    const dt =
+      Math.min(50, now - lastTime);
+
+    lastTime = now;
+
+    const reducedMotion =
+      window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+
+    if (
+      !paused &&
+      !dragging &&
+      !reducedMotion
+    ) {
+      // Vitesse : 0,035 px par milliseconde (35 px/s), indépendante de la fréquence d'affichage.
+      offset -= dt * 0.035;
+
+      normalize();
+      render();
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+
+  /* =========================================================
+     SOURIS
+  ========================================================= */
+
+  carousel.addEventListener(
+    'mouseenter',
+    () => {
+      paused = true;
+    }
+  );
+
+  carousel.addEventListener(
+    'mouseleave',
+    () => {
+      if (!dragging) {
+        paused = false;
+      }
+    }
+  );
+
+
+  /* =========================================================
+     SOURIS / DOIGT : DÉBUT DU DÉPLACEMENT
+  ========================================================= */
+
+  let captureTarget = null;
+
+  carousel.addEventListener(
+    'pointerdown',
+    (event) => {
+
+      // Clic droit / molette : pas de défilement.
+      if (event.button !== 0) return;
+
+      dragging = true;
+      paused = true;
+
+      carousel.classList.add(
+        'is-dragging'
+      );
+
+      const card =
+        event.target.closest('button[data-member]');
+
+      captureTarget = card || carousel;
+
+      captureTarget.setPointerCapture(
+        event.pointerId
+      );
+
+      startX = event.clientX;
+      startOffset = offset;
+      dragged = false;
+    }
+  );
+
+
+  /* =========================================================
+     SOURIS / DOIGT : DÉPLACEMENT
+  ========================================================= */
+
+  carousel.addEventListener(
+    'pointermove',
+    (event) => {
+
+      if (!dragging) return;
+
+      if (Math.abs(event.clientX - startX) > 6) dragged = true;
+
+      // Déplacement du pointeur (pixels d'écran) ramené en pixels de mise en page : la bande suit
+      // exactement la souris, même avec le zoom des grands écrans.
+      offset =
+        startOffset +
+        (event.clientX - startX) / layoutZoom();
+
+      normalize();
+      render();
+    }
+  );
+
+
+  /* =========================================================
+     FIN DU DÉPLACEMENT
+  ========================================================= */
+
+  function endDrag(event) {
 
     if (!dragging) return;
 
-    if (Math.abs(event.clientX - startX) > 6) dragged = true;
+    dragging = false;
 
-    // Déplacement du pointeur (pixels d'écran) ramené en pixels de mise en page : la bande suit
-    // exactement la souris, même avec le zoom des grands écrans.
-    offset =
-      startOffset +
-      (event.clientX - startX) / layoutZoom();
+    carousel.classList.remove(
+      'is-dragging'
+    );
 
-    normalize();
-    render();
+    paused =
+      carousel.matches(':hover');
+
+    try {
+      if (
+        captureTarget &&
+        captureTarget.hasPointerCapture(event.pointerId)
+      ) {
+        captureTarget.releasePointerCapture(
+          event.pointerId
+        );
+      }
+    } catch (_) {}
+
+    captureTarget = null;
   }
-);
 
 
-/* =========================================================
-   FIN DU DÉPLACEMENT
-========================================================= */
-
-function endDrag(event) {
-
-  if (!dragging) return;
-
-  dragging = false;
-
-  carousel.classList.remove(
-    'is-dragging'
+  carousel.addEventListener(
+    'pointerup',
+    endDrag
   );
 
-  paused =
-    carousel.matches(':hover');
+  carousel.addEventListener(
+    'pointercancel',
+    endDrag
+  );
 
-  try {
-    if (
-      captureTarget &&
-      captureTarget.hasPointerCapture(event.pointerId)
-    ) {
-      captureTarget.releasePointerCapture(
-        event.pointerId
-      );
+
+  /* =========================================================
+     CLIC SUR UNE CARTE
+  ========================================================= */
+
+  track.addEventListener(
+    'click',
+    (event) => {
+
+      const button =
+        event.target.closest(
+          'button[data-member]'
+        );
+
+      if (!button) return;
+
+      // Fin d'un glisser sur une carte : on ne l'ouvre pas.
+      if (dragged && event.detail !== 0) {
+        dragged = false;
+        return;
+      }
+
+      const index =
+        TEAM.findIndex(
+          item =>
+            item.slug ===
+            button.dataset.member
+        );
+
+
+      if (index >= 0) {
+        openModal(index, button);
+      }
     }
-  } catch (_) {}
+  );
 
-  captureTarget = null;
+
+  requestAnimationFrame(animate);
 }
-
-
-carousel.addEventListener(
-  'pointerup',
-  endDrag
-);
-
-carousel.addEventListener(
-  'pointercancel',
-  endDrag
-);
 
 
 /* =========================================================
@@ -532,25 +573,21 @@ function closeModal() {
 
 
 /* =========================================================
-   CLIC SUR UNE CARTE
+   AUTRES DÉCLENCHEURS DE LA FICHE
+   Tout bouton data-member hors du carrousel (affiches du crew,
+   js/pages/association.js) ouvre la même fiche ; le focus y
+   revient à la fermeture.
 ========================================================= */
 
-track.addEventListener(
+document.querySelector('main')?.addEventListener(
   'click',
   (event) => {
 
     const button =
-      event.target.closest(
-        'button[data-member]'
-      );
+      event.target.closest('button[data-member]');
 
-    if (!button) return;
-
-    // Fin d'un glisser sur une carte : on ne l'ouvre pas.
-    if (dragged && event.detail !== 0) {
-      dragged = false;
-      return;
-    }
+    // Les cartes du carrousel ont leur propre écoute (ci-dessus).
+    if (!button || track?.contains(button)) return;
 
     const index =
       TEAM.findIndex(
@@ -558,7 +595,6 @@ track.addEventListener(
           item.slug ===
           button.dataset.member
       );
-
 
     if (index >= 0) {
       openModal(index, button);
@@ -620,9 +656,3 @@ document.addEventListener(
   }
 );
 
-
-/* =========================================================
-   LANCEMENT
-========================================================= */
-
-requestAnimationFrame(animate);

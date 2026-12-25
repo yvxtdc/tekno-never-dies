@@ -9,3 +9,12 @@ cms/.env
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+# Page Association (docs/association-v3/) : images d'origine livrées avec la maquette, en double des
+# images du site ou de publication non confirmée (affiches des membres, photo de groupe). Non versionnées :
+# voir docs/association.md, « Régénérer un visuel ».
+docs/association-v3/assets/
+docs/association-v3/reference/affiches-maquette/
+docs/association-v3/reference/badge-white-reference.png
+# Originaux des médias non publiés (photos du mur de L'association : media-sources/association-mur/,
+# convertis par tools/mur-photos.mjs). Jamais versionnés : le dépôt est public.
+media-sources/

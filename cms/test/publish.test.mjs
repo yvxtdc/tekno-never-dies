@@ -57,7 +57,7 @@ describe("mise en ligne (mode commit, dépôt Git temporaire)", { timeout: 300e3
     const res = await editor.post("/api/publications", {});
     assert.equal(res.data.status, "success", res.data.log);
     const files = git(siteDir, "show", "--name-only", "--format=", "HEAD").split("\n");
-    for (const f of ["evenement-printemps-tekno-2030.html", "de/evenement-printemps-tekno-2030.html", "en/evenement-printemps-tekno-2030.html", "calendar/events.ics", "sitemap.xml", "js/data/events.js", "assets/img/events/og/printemps-tekno-2030.jpg"]) {
+    for (const f of ["evenement-printemps-tekno-2030.html", "de/evenement-printemps-tekno-2030.html", "en/evenement-printemps-tekno-2030.html", "calendar/events.ics", "sitemap.xml", "js/data/events.js", "assets/img/events/og/printemps-tekno-2030.jpg", "assets/img/events/og/printemps-tekno-2030-480.webp"]) {
       assert.ok(files.includes(f), `${f} dans le commit`);
     }
     assert.ok(files.some((f) => /^assets\/img\/cms\/flyer-printemps-[0-9a-f]{12}-v1\.webp$/.test(f)));
@@ -76,6 +76,7 @@ describe("mise en ligne (mode commit, dépôt Git temporaire)", { timeout: 300e3
     assert.equal(fs.existsSync(path.join(siteDir, "evenement-printemps-tekno-2030.html")), false);
     assert.doesNotMatch(fs.readFileSync(path.join(siteDir, "sitemap.xml"), "utf8"), /printemps-tekno/);
     assert.equal(fs.readdirSync(path.join(siteDir, "assets/img/cms")).filter((f) => f.includes("printemps")).length, 0, "image inutilisée retirée");
+    assert.equal(fs.readdirSync(path.join(siteDir, "assets/img/events/og")).filter((f) => f.includes("printemps")).length, 0, "aperçu et vignette retirés");
   });
 
   test("fichier modifié à la main hors du CMS : mise en ligne bloquée, forçage réservé aux administrateurs", async () => {

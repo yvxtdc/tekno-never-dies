@@ -117,6 +117,18 @@ export function eventPath(slug) {
   return `evenement-${slug}.html`;
 }
 
+/** Largeur (px) de la vignette d'un flyer : assez pour une petite affiche, même sur un téléphone 3x. */
+export const FLYER_THUMB_W = 480;
+
+/**
+ * Vignette du flyer d'une soirée : "assets/img/events/og/ice-boiler-v2-2026-480.webp", créée par
+ * tools/event-pages.mjs à côté de l'image d'aperçu. Une page qui l'affiche garde le flyer complet en
+ * secours : une soirée pas encore mise en ligne (aperçu du CMS) n'a pas encore de vignette.
+ */
+export function flyerThumb(slug) {
+  return `assets/img/events/og/${slug}-${FLYER_THUMB_W}.webp`;
+}
+
 /**
  * Adresse d'un album de la galerie (js/data/galerie.js) : son eventSlug (identifiant saisi dans le CMS),
  * sinon tirée du titre. Sert d'ancre (galerie.html#ice-boiler-v2) et de nom de sa page.

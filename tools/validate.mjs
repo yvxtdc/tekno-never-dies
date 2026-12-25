@@ -102,6 +102,10 @@ if (eventPages.status !== 0) errors.push(...eventPages.stderr.trim().split("\n")
 const albumPages = spawnSync(process.execPath, [path.join(root, "tools", "album-pages.mjs"), "--check"], { encoding: "utf8" });
 if (albumPages.status !== 0) errors.push(...albumPages.stderr.trim().split("\n").filter(Boolean));
 
+/* ---------- 2 ter ter. photos du mur de L'association (manifeste et WebP, originaux s'ils sont là) ---------- */
+const murPhotos = spawnSync(process.execPath, [path.join(root, "tools", "mur-photos.mjs"), "--check"], { encoding: "utf8" });
+if (murPhotos.status !== 0) errors.push(...murPhotos.stderr.trim().split("\n").filter(Boolean));
+
 /* ---------- 2 quater. pages de/ et en/, sitemap à jour ---------- */
 const langPages = spawnSync(process.execPath, [path.join(root, "tools", "langues.mjs"), "--check"], { encoding: "utf8" });
 if (langPages.status !== 0) errors.push(...langPages.stderr.trim().split("\n").filter(Boolean));
@@ -220,7 +224,11 @@ const images = [];
 // js/pages/evenement.js. Utilisés si la soirée a un "venue" ; un plan attendu manquant est une erreur.
 const expectedMaps = new Set(events.filter((e) => e.venue).flatMap((e) => [`${e.slug}-village`, ...(e.venue.precise === false ? [] : [`${e.slug}-lieu`])]).map((n) => `assets/img/maps/${n}.svg`));
 for (const map of expectedMaps) if (!fs.existsSync(path.join(root, map))) err(path.join(root, "js/data/events.js"), `plan absent : ${map} (lance : npm run plans)`);
-for (const image of images) if (!sources.includes(rel(image)) && !expectedMaps.has(rel(image))) todo.push(`${rel(image)} : image utilisée nulle part (à supprimer ?)`);
+// Vignettes des flyers (assets/img/events/og/<slug>-480.webp) : adresses construites par les pages
+// (flyerThumb) ; tools/event-pages.mjs --check signale celles qui manquent.
+const { flyerThumb } = await import(pathToFileURL(path.join(root, "js/pages/helpers.js")).href);
+const expectedThumbs = new Set(events.filter((e) => e.flyer).map((e) => flyerThumb(e.slug)));
+for (const image of images) if (!sources.includes(rel(image)) && !expectedMaps.has(rel(image)) && !expectedThumbs.has(rel(image))) todo.push(`${rel(image)} : image utilisée nulle part (à supprimer ?)`);
 
 // Contenu conforme à l'extension (ex. un PNG de plusieurs Mo renommé en .webp : servi avec le mauvais
 // type et bien plus lourd que prévu) : signature des premiers octets.

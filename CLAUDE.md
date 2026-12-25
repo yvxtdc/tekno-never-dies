@@ -94,6 +94,7 @@ Avant de modifier un fichier, déterminer s'il est **source**, **exporté par le
 | Infos du site (URL, agenda, stats, identité légale) | `js/data/site.js` (code) | — (URL aussi dans CSP : `validate` contrôle) |
 | Coordonnées (e-mail, téléphone, Instagram, siège), responsable de publication, hébergeur | CMS → **Infos de l'association** | `js/data/association.js` ; valeurs marquées `data-info` des pages et partials (`tools/sync-infos.mjs`, jamais à la main) |
 | Frise « Notre histoire » (étapes clés) | CMS → **Notre histoire** | `js/data/histoire.js` |
+| Photos du mur de L'association | originaux `media-sources/association-mur/` (hors Git) + `tools/mur-photos.mjs` (`npm run mur-photos`) | `js/pages/association/mur-photos.js` (manifeste), `assets/img/association/mur/photos/` |
 | Pages institutionnelles, textes d'interface, CSS, JS | le code (HTML/CSS/JS) | — |
 
 Liste exacte des chemins gérés par la mise en ligne : `MANAGED_PATHS` (`publisher.mjs`) et `MANAGED_MODULES`

@@ -1,0 +1,92 @@
+/* =====================================================================
+   Affiche de rue (js/components/affiche.js) : la photo d'un membre, vieillie en CSS.
+   Utilisée par le crew de la page L'association ; la mise en page (rotations, chevauchements) appartient
+   à la page qui l'utilise. Les tailles du texte imprimé sont en cqw (1cqw = 1 % de la largeur de
+   l'affiche) : relevées sur l'affiche de 480 × 620 px de docs/association-v3/outils/poster.py
+   (1cqw = 4,8 px de ce modèle).
+   ===================================================================== */
+.affiche{
+  all:unset;box-sizing:border-box;position:relative;display:block;width:100%;cursor:pointer;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.55)) drop-shadow(0 0 1px rgba(0,0,0,.6));
+  -webkit-tap-highlight-color:transparent
+}
+.affiche:focus-visible{outline:3px solid var(--lav);outline-offset:5px}
+
+.affiche__papier{
+  position:relative;display:block;aspect-ratio:262/338;overflow:hidden;container-type:inline-size;
+  background:#1a0f45;
+  /* Coins déchirés (masque PNG) et trois petits accrocs sur les bords (cercles retirés) */
+  -webkit-mask:var(--affiche-masque) center / 100% 100% no-repeat;
+  mask-image:var(--affiche-masque),
+    radial-gradient(circle 5px at var(--accroc-1),transparent 96%,#000),
+    radial-gradient(circle 4px at var(--accroc-2),transparent 96%,#000),
+    radial-gradient(circle 6px at var(--accroc-3),transparent 96%,#000);
+  mask-size:100% 100%;mask-repeat:no-repeat;mask-composite:intersect
+}
+.affiche--v1{--accroc-1:0 38%;--accroc-2:100% 71%;--accroc-3:63% 100%;--affiche-masque:url("../../assets/img/association/crew/affiche-masque-1.png");--affiche-fx:url("../../assets/img/association/crew/affiche-fx-1.webp")}
+.affiche--v2{--accroc-1:100% 22%;--accroc-2:0 64%;--accroc-3:24% 0;--affiche-masque:url("../../assets/img/association/crew/affiche-masque-2.png");--affiche-fx:url("../../assets/img/association/crew/affiche-fx-2.webp")}
+.affiche--v3{--accroc-1:41% 0;--accroc-2:100% 49%;--accroc-3:0 83%;--affiche-masque:url("../../assets/img/association/crew/affiche-masque-3.png");--affiche-fx:url("../../assets/img/association/crew/affiche-fx-3.webp")}
+
+.affiche__photo{
+  position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:var(--focus, 50% 30%);
+  filter:brightness(1.1) contrast(1.1) saturate(.85)
+}
+/* Ombres éclaircies, comme un tirage un peu passé : les photos de nuit ne virent pas au noir, les claires
+   ne brûlent pas (screen ne fait que remonter les tons sombres) */
+.affiche__voile{position:absolute;inset:0;background:#2f2850;mix-blend-mode:screen;opacity:.55}
+/* Voile violet : unifie les photos sans trop les filtrer */
+.affiche__teinte{position:absolute;inset:0;background:#2a1670;mix-blend-mode:color;opacity:.12}
+/* Plis, bulles de colle, reflet glacé et bords imbibés (calque RGBA posé tel quel ; ses zones sombres sont
+   allégées de 40 % par rapport à docs/association-v3/assets/crew/, pour ne pas noircir les photos sombres) */
+.affiche__fx{position:absolute;inset:0;background:var(--affiche-fx) center / 100% 100% no-repeat}
+
+/* ---------- Texte imprimé ---------- */
+.affiche__bandeau{position:absolute;inset:0;color:#faf6ff;text-transform:uppercase;line-height:1}
+.affiche__bandeau b,
+.affiche__bandeau i{font-family:var(--display);font-weight:400;font-style:normal}
+.affiche__bandeau small{display:block;font:700 3.125cqw/1 var(--text);letter-spacing:.03em;white-space:nowrap;word-spacing:.3em}
+
+/* A : bandeau sombre en bas, « TND6TEM » blanc, sous-titre rose */
+.affiche--a .affiche__bandeau{top:auto;height:24.6cqw;padding:2.6cqw 5cqw 0;background:rgba(14,8,40,.59)}
+.affiche--a .affiche__bandeau b{display:block;font-size:12.1cqw;letter-spacing:-.01em;color:rgba(250,246,255,.92)}
+.affiche--a .affiche__bandeau small{margin-top:2.6cqw;margin-left:.6cqw;color:#de5cc4}
+
+/* B : bandeau rose en haut, « TND » en grand et « 6TEM » plus petit en bas */
+.affiche__haut{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;height:9.6cqw;padding:0 3.75cqw;background:rgba(224,70,160,.92);color:#160b3d}
+.affiche__haut b{font:700 4.17cqw/1 var(--text)}
+.affiche__haut small{font:700 2.92cqw/1 var(--text);letter-spacing:.02em}
+.affiche__tnd{position:absolute;left:4.6cqw;bottom:3.4cqw;font-size:17.5cqw;line-height:.86;color:rgba(255,255,255,.88);letter-spacing:-.01em}
+.affiche__tnd small{display:inline;position:relative;top:.2em;font:400 8.3cqw/1 var(--display);letter-spacing:0;margin-left:.4cqw}
+
+/* C : bas en papier clair, « TND6TEM » violet, sous-titre rose et cadre « 67 » */
+.affiche--c .affiche__bandeau{top:auto;height:19.2cqw;padding:2.7cqw 4.6cqw 0;background:#ece6f5;color:#2a1680}
+.affiche--c .affiche__bandeau b{display:block;font-size:8.75cqw}
+.affiche--c .affiche__bandeau small{margin-top:1.7cqw;margin-left:.4cqw;font-size:2.71cqw;color:#d8318f}
+.affiche--c .affiche__bandeau i{
+  position:absolute;right:4.6cqw;top:2.9cqw;display:grid;place-items:center;width:10cqw;height:10cqw;box-sizing:border-box;
+  border:.625cqw solid currentColor;font-size:5cqw
+}
+
+/* Membre sans photo : affiche typographique sur papier */
+.affiche__sans-photo{
+  position:absolute;inset:0 0 19.2cqw;display:grid;place-content:center;padding:0 5cqw;
+  background-color:#ece6f5;
+  background-image:radial-gradient(rgba(66,38,182,.07) 1px,transparent 1.4px),linear-gradient(115deg,rgba(255,255,255,.4),rgba(40,20,90,.06) 55%,rgba(255,255,255,.25));
+  background-size:5px 5px,100% 100%;
+  font:400 27cqw/.86 var(--display);letter-spacing:-.02em;color:#2a1680;text-align:center
+}
+.affiche__sans-photo ~ :is(.affiche__voile,.affiche__teinte){display:none}
+
+/* ---------- Survol et focus : l'affiche se redresse (page), un coin se soulève ---------- */
+.affiche::after{
+  content:"";position:absolute;right:0;bottom:0;width:15%;aspect-ratio:1;
+  background:linear-gradient(135deg,transparent 50%,#d8cfee 50%,#f1ecfa 78%,#c9bde6);
+  filter:drop-shadow(-3px -3px 3px rgba(0,0,0,.45));
+  transform-origin:100% 100%;scale:0;opacity:0;pointer-events:none
+}
+.affiche--v3::after{right:auto;left:0;background:linear-gradient(225deg,transparent 50%,#d8cfee 50%,#f1ecfa 78%,#c9bde6);transform-origin:0 100%;filter:drop-shadow(3px -3px 3px rgba(0,0,0,.45))}
+.affiche:hover::after,
+.affiche:focus-visible::after{scale:1;opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .affiche::after{transition:scale .2s ease,opacity .2s ease}
+}

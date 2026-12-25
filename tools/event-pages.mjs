@@ -16,6 +16,11 @@
 // Image d'aperçu : le flyer (portrait, WebP) est recadré en JPEG 1200 × 630 sur fond flouté dans
 // assets/img/events/og/<slug>.jpg, le format que tous les réseaux affichent. Il faut sharp
 // (npm install) ; l'image est recréée quand le flyer est plus récent. Supprime-la pour la refaire.
+//
+// Vignette du flyer : assets/img/events/og/<slug>-480.webp (flyerThumb, js/pages/helpers.js), 480 px
+// de large, pour les pages qui montrent les flyers en petit (Association : affiches du haut, chapitres
+// de l'histoire) au lieu du flyer complet (1600 px). Même règle de mise à jour que l'image d'aperçu ;
+// --check signale une vignette manquante.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -25,11 +30,13 @@ const check = process.argv.includes("--check");
 const load = (file) => import(pathToFileURL(path.join(ROOT, file)).href);
 
 const { EVENTS, EVENT_REDIRECTS = {} } = await load("js/data/events.js");
-const { eventPath } = await load("js/pages/helpers.js");
+const { eventPath, flyerThumb, FLYER_THUMB_W } = await load("js/pages/helpers.js");
 const { renderEventPage, OG_W, OG_H } = await load("tools/lib/event-page.mjs");
 
 const OG_DIR = "assets/img/events/og";
 const ogImage = (ev) => `${OG_DIR}/${ev.slug}.jpg`;
+/** Soirées dont le flyer existe : elles ont une vignette. */
+const withFlyer = EVENTS.filter((ev) => ev.flyer && fs.existsSync(path.join(ROOT, ev.flyer)));
 
 /** Crée les images d'aperçu manquantes ou plus anciennes que le flyer (sans sharp : ignoré). */
 async function makeOgImages() {
@@ -51,6 +58,13 @@ async function makeOgImages() {
     const foreground = await sharp(src).resize({ height: OG_H, width: OG_W, fit: "inside" }).toBuffer();
     await sharp(background).composite([{ input: foreground, gravity: "centre" }]).jpeg({ quality: 82, mozjpeg: true }).toFile(dest);
     console.log(`✓ ${ogImage(ev)}`);
+  }
+  for (const ev of withFlyer) {
+    const src = path.join(ROOT, ev.flyer);
+    const dest = path.join(ROOT, flyerThumb(ev.slug));
+    if (fs.existsSync(dest) && fs.statSync(dest).mtimeMs >= fs.statSync(src).mtimeMs) continue;
+    await sharp(src).resize({ width: FLYER_THUMB_W, withoutEnlargement: true }).webp({ quality: 78, effort: 6 }).toFile(dest);
+    console.log(`✓ ${flyerThumb(ev.slug)}`);
   }
 }
 if (!check) await makeOgImages();
@@ -81,6 +95,9 @@ const write = (name, content) => {
 
 for (const [name, html] of expected) write(name, html);
 
+// Vignettes des flyers (la page garde le flyer complet en secours, mais elle serait plus lourde)
+if (check) for (const ev of withFlyer) if (!fs.existsSync(path.join(ROOT, flyerThumb(ev.slug)))) problems.push(`${flyerThumb(ev.slug)} absente`);
+
 // Fiches d'événements retirés de events.js
 for (const name of fs.readdirSync(ROOT).filter((f) => /^evenement-.+\.html$/.test(f) && !expected.has(f))) {
   if (check) problems.push(`${name} ne correspond plus à aucun événement`);
@@ -90,10 +107,11 @@ for (const name of fs.readdirSync(ROOT).filter((f) => /^evenement-.+\.html$/.tes
   }
 }
 
-// Images d'aperçu des événements retirés (validate les signale comme inutilisées ; pas d'échec en --check).
+// Images d'aperçu et vignettes des événements retirés (validate les signale comme inutilisées ; pas
+// d'échec en --check).
 if (!check && fs.existsSync(path.join(ROOT, OG_DIR))) {
-  const slugs = new Set(EVENTS.map((ev) => ev.slug));
-  for (const name of fs.readdirSync(path.join(ROOT, OG_DIR)).filter((f) => f.endsWith(".jpg") && !slugs.has(f.slice(0, -4)))) {
+  const keep = new Set([...EVENTS.map((ev) => path.basename(ogImage(ev))), ...withFlyer.map((ev) => path.basename(flyerThumb(ev.slug)))]);
+  for (const name of fs.readdirSync(path.join(ROOT, OG_DIR)).filter((f) => /\.(jpg|webp)$/.test(f) && !keep.has(f))) {
     fs.rmSync(path.join(ROOT, OG_DIR, name));
     console.log(`✗ ${OG_DIR}/${name} supprimée`);
   }
