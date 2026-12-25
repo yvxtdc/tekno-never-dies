@@ -14,7 +14,10 @@
 //
 // Sans le dossier des originaux (dépôt cloné, serveur du CMS, CI), --check vérifie seulement que le
 // manifeste et les WebP sont cohérents. Mode d'emploi : docs/association.md, « Photos du mur ».
-import sharp from "sharp";
+//
+// sharp n'est chargé que pour convertir ou remesurer les originaux : --check sans les originaux n'a besoin
+// d'aucune dépendance (le déploiement GitHub Pages lance validate sans npm ci). Les WebP publiés y sont lus
+// par lireWebp (en-tête RIFF : dimensions, blocs de métadonnées).
 import { readdir, readFile, writeFile, mkdir, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -36,6 +39,51 @@ const slug = (s) =>
 const fichier = (id, taille) => path.join(SORTIE, `${id}-${taille}.webp`);
 const SORTIE_RE = /^([a-z0-9-]+)-(480|960)\.webp$/;
 const erreurs = [];
+
+/** sharp, chargé à la demande (null s'il n'est pas installé). */
+let sharpCharge;
+async function chargerSharp() {
+  if (sharpCharge === undefined) {
+    try {
+      sharpCharge = (await import("sharp")).default;
+    } catch {
+      sharpCharge = null;
+    }
+  }
+  return sharpCharge;
+}
+
+/**
+ * En-tête d'un WebP, lu sans dépendance : dimensions et blocs de métadonnées (EXIF, XMP, ICCP).
+ * Format RIFF : « RIFF », taille, « WEBP », puis des blocs (code de 4 lettres, taille sur 4 octets,
+ * contenu complété à une longueur paire). null si ce n'est pas un WebP.
+ */
+function lireWebp(buf) {
+  if (buf.length < 20 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WEBP") return null;
+  let w = 0, h = 0;
+  const metadonnees = [];
+  for (let o = 12; o + 8 <= buf.length; ) {
+    const id = buf.toString("ascii", o, o + 4);
+    const n = buf.readUInt32LE(o + 4);
+    const d = o + 8;
+    if (d + n > buf.length) return null;
+    if (id === "VP8X") {
+      w = buf.readUIntLE(d + 4, 3) + 1;
+      h = buf.readUIntLE(d + 7, 3) + 1;
+    } else if (id === "VP8 " && !w) {
+      w = buf.readUInt16LE(d + 6) & 0x3fff;
+      h = buf.readUInt16LE(d + 8) & 0x3fff;
+    } else if (id === "VP8L" && !w) {
+      const bits = buf.readUInt32LE(d + 1);
+      w = (bits & 0x3fff) + 1;
+      h = ((bits >>> 14) & 0x3fff) + 1;
+    } else if (id === "EXIF" || id === "XMP " || id === "ICCP") {
+      metadonnees.push(id.trim());
+    }
+    o = d + n + (n & 1);
+  }
+  return { w, h, metadonnees };
+}
 
 /** Manifeste écrit dans le dépôt : [{ id, src480, src960, w, h, orientation, luminosite }]. */
 async function lireManifeste() {
@@ -76,6 +124,7 @@ async function lireSources() {
 
 /** Convertit un original : WebP sans métadonnées, et son entrée du manifeste. */
 async function convertir({ id, chemin }) {
+  const sharp = await chargerSharp();
   // rotate() sans argument : applique l'orientation EXIF ; sharp n'écrit aucune métadonnée par défaut
   const base = sharp(chemin, { failOn: "error" }).rotate();
   let w = 0, h = 0;
@@ -102,9 +151,10 @@ async function verifierSorties(photos) {
       attendus.add(path.basename(f));
       if (p[`src${taille}`] !== web(f)) erreurs.push(`${web(MANIFESTE)} : ${p.id}, src${taille} devrait être ${web(f)}`);
       if (!existsSync(f)) { erreurs.push(`${web(f)} absent (manifeste : ${p.id}) : lance npm run mur-photos`); continue; }
-      const m = await sharp(f).metadata();
-      if (m.exif || m.icc || m.xmp || m.iptc) erreurs.push(`${web(f)} : contient encore des métadonnées`);
-      if (taille === 960 && (m.width !== p.w || m.height !== p.h)) erreurs.push(`${web(f)} : ${m.width}×${m.height}, le manifeste dit ${p.w}×${p.h}`);
+      const m = lireWebp(await readFile(f));
+      if (!m) { erreurs.push(`${web(f)} : n'est pas un WebP lisible`); continue; }
+      if (m.metadonnees.length) erreurs.push(`${web(f)} : contient encore des métadonnées (${m.metadonnees.join(", ")})`);
+      if (taille === 960 && (m.w !== p.w || m.h !== p.h)) erreurs.push(`${web(f)} : ${m.w}×${m.h}, le manifeste dit ${p.w}×${p.h}`);
     }
   }
   const presents = existsSync(SORTIE) ? await readdir(SORTIE) : [];
@@ -123,7 +173,9 @@ if (check) {
     // Un original remplacé sous le même nom : remesuré (proportions après orientation EXIF, luminosité) et
     // comparé au manifeste. Pas de comparaison de dates : une copie du dépôt ou un checkout les change.
     const parId = new Map(photos.map((p) => [p.id, p]));
-    for (const s of sources) {
+    const sharp = await chargerSharp();
+    if (!sharp) erreurs.push("sharp absent (lance npm install) : les originaux présents ne peuvent pas être comparés au manifeste");
+    for (const s of sharp ? sources : []) {
       const p = parId.get(s.id);
       if (!p) continue;
       try {
@@ -144,6 +196,10 @@ if (check) {
 } else {
   if (!sourcesPresentes) {
     console.error(`Dossier des originaux introuvable : ${web(SOURCES)} (voir docs/association.md, « Photos du mur »)`);
+    process.exit(1);
+  }
+  if (!(await chargerSharp())) {
+    console.error("sharp absent : lance npm install avant npm run mur-photos");
     process.exit(1);
   }
   const sources = await lireSources();

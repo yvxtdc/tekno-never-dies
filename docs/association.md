@@ -28,7 +28,7 @@ Les fichiers `js/data/*.js` (équipe, soirées, étapes clés) sont **écrits pa
 | `js/pages/association/decor.js` | **Le décor du mur, en données seulement.** |
 | `js/pages/association/mur.js` | Rendu du décor et répartition des photos du mur (à ne pas modifier pour ajouter un élément). |
 | `js/pages/association/mur-photos.js` | **Généré** par `tools/mur-photos.mjs` : manifeste des photos du mur. Ne pas le modifier. |
-| `tools/mur-photos.mjs` | Prépare les photos du mur (WebP sans métadonnées, manifeste) ; `--check` est lancé par `npm run validate`. |
+| `tools/mur-photos.mjs` | Prépare les photos du mur (WebP sans métadonnées, manifeste ; il faut `sharp`, donc `npm install`) ; `--check` est lancé par `npm run validate` et, sans les originaux, n'a besoin d'aucune dépendance (le déploiement valide le site sans `npm ci`). |
 | `js/pages/association/chapitres.js` | Calcul des chapitres de l'histoire et tracé du trait. |
 | `js/pages/association/histoire.js` | Titres et phrases rédigés de l'histoire, par année. |
 | `assets/img/association/` | Images de la page : `logo/`, `crew/`, `mur/` (sprite, `photos/`, `tags/`), `collectif/`, `textures/`, `riso/`. |
