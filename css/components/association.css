@@ -698,8 +698,11 @@ html[lang="en"] .as-hero h1{font-size:clamp(40px,calc(5.4vw / var(--zoom-units, 
   .as-chap__titre{font-size:22px;margin-bottom:8px}
   .as-chap__texte{font-size:13px;line-height:1.55}
   .as-tampon{right:12px;bottom:-12px;padding:4px 8px 3px;font-size:10px;letter-spacing:.16em}
-  /* La photo de l'étape passe derrière, en haut à gauche, à côté de l'année */
-  .as-chap--photo .as-chap__visuel{position:absolute;left:-6px;top:-90px;width:110px;z-index:0;rotate:-5deg}
+  /* Chapitre à photo : la photo passe sous la feuille, à gauche (le tampon reste visible à droite) ;
+     rien ne la superpose à l'année géante ni à la feuille, quel que soit le chapitre */
+  .as-chap--photo .as-chap__corps{flex-direction:column;align-items:stretch;gap:24px}
+  .as-chap--photo .as-chap__feuille{flex:none}
+  .as-chap--photo .as-chap__visuel{flex:none;width:min(62%,210px);margin-left:6%;rotate:-3deg}
   /* Chapitre à flyers : la feuille en pleine largeur, les flyers en rangée dessous, dans l'écran */
   .as-chap--flyers .as-chap__corps,
   .as-chap--gauche.as-chap--flyers .as-chap__corps{flex-direction:column;align-items:stretch;gap:22px}
