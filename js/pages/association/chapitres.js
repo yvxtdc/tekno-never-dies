@@ -142,7 +142,7 @@ export function chapitresHTML(liste) {
    flèche ; il passe dans le vide qui les sépare, jamais sur un texte :
    - départ : du bord intérieur de la feuille si le chapitre suivant est en face (zigzag, ordinateur),
      sinon du bas de la feuille, du côté du suivant (flyers et Dymo sont du côté extérieur) ; sur
-     téléphone, quand les flyers sont sous la feuille, du bas des flyers ;
+     téléphone, quand les flyers ou la photo sont sous la feuille, du bas de ceux-ci ;
    - arrivée : sur le bord de la feuille suivante s'il reste de la place à côté, sinon sur le haut de la
      feuille suivante, à un endroit que son année géante ne couvre pas (le départ passe alors du même
      côté de l'année, pour que la courbe ne coupe pas son coin) ; seulement si l'année couvre toute la
@@ -220,12 +220,12 @@ export function tracerFil(ol) {
     const chapsEl = [...ol.querySelectorAll(":scope > .as-chap")];
     const chaps = chapsEl.map(boite);
     const feuilles = chapsEl.map((c) => boite(c.querySelector(".as-chap__feuille")));
-    // Départ : la feuille avec ce qui en dépasse (Dymo de la date), et ses flyers quand ils sont dessous
-    // (téléphone) : le trait part alors sous eux au lieu de passer derrière
+    // Départ : la feuille avec ce qui en dépasse (Dymo de la date), et ses flyers ou sa photo quand ils
+    // sont dessous (téléphone) : le trait part alors sous eux au lieu de passer derrière
     const departs = chapsEl.map((c, i) => {
       const f = feuilles[i];
       const els = [...c.querySelectorAll(".as-chap__feuille *")];
-      const fl = c.querySelector(".as-chap__flyers");
+      const fl = c.querySelector(".as-chap__flyers, .as-chap__visuel");
       if (fl && boite(fl).t >= f.b - 4) els.push(fl, ...fl.querySelectorAll("*"));
       const bs = els.map(boite).filter((v) => v.r > v.l);
       return { l: Math.min(f.l, ...bs.map((v) => v.l)), t: f.t, r: Math.max(f.r, ...bs.map((v) => v.r)), b: Math.max(f.b, ...bs.map((v) => v.b)) };
