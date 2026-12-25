@@ -16,6 +16,7 @@ export const HISTORY = [
     "datePrecision": "day",
     "title": "L'association est créée",
     "text": "Après une année à réunir l'équipe et le matériel, TND devient officiellement une association.",
-    "visual": "badge"
+    "visual": "photo",
+    "image": "assets/img/cms/rig-riso-d731c96624c9-v1.webp"
   }
 ];
