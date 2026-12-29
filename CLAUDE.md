@@ -17,7 +17,7 @@ sur une doc qui le contredit.
 reconstruction, contrôles) : référence unique `docs/cms/proxmox.md`. Les scripts et unités de l'hôte (sauvegarde
 quotidienne, test de restauration) sont versionnés dans `cms/deploy/proxmox/` (correspondance avec les chemins
 installés : § 2.1) ; ceux de la sauvegarde sont des copies exactes de la production : ne pas les « améliorer » sans
-demande. Ils contiennent des valeurs propres à cette installation (UUID, CT 126, chemins : § 10.0). Ce qui reste
+demande. Ils contiennent des valeurs propres à cette installation (identifiant du marqueur, CT 126, chemins : § 10.0). Ce qui reste
 inconnu (§ 9 : version du site déployée, pare-feu de niveau supérieur, modèle du LXC, mise à jour de `cloudflared`…)
 ne se réécrit jamais de mémoire : le relever, le relire sans secret, puis le reporter ou le versionner. Aucune valeur de
 secret (`cms/.env`, `/etc/cloudflared/token`, clés) n'entre dans Git, même dans ce document. Toute modification

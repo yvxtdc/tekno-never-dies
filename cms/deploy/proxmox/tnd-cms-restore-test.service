@@ -11,7 +11,7 @@ Type=oneshot
 ExecStart=/usr/local/sbin/tnd-cms-restore-test.sh
 # Réglages explicites (valeurs de l'installation ; le script n'utilise rien d'autre).
 Environment=TND_GRAID_MOUNT=/mnt/yPlexLib
-Environment=TND_GRAID_UUID=f5b884b5-a8c9-45f2-8275-3bfe71bb5a95
+Environment=TND_BACKUP_TARGET_ID=tnd-cms-backup
 Environment=TND_BACKUP_TARGET=/mnt/yPlexLib/sauvegardes/tnd-cms
 Environment=TND_CTID=126
 Environment=TND_CT_MOUNT=/mnt/tnd-backups

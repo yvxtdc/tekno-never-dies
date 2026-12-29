@@ -14,7 +14,8 @@ sauvegardes, restauration, mises à jour : [exploitation.md](exploitation.md) ; 
 > **inconnu** doit encore être relevé (§ 9).
 >
 > **Propre à cette installation.** Les scripts et unités de `cms/deploy/proxmox/` contiennent en dur
-> l'UUID du G-RAID, ses chemins, le numéro du conteneur (126), le compte `tnd-cms` et les chemins du CMS.
+> l'identifiant du marqueur (`tnd-cms-backup`), les chemins du disque de sauvegarde, le numéro du conteneur
+> (126), le compte `tnd-cms` et les chemins du CMS. Aucun ne dépend plus de l'UUID d'un disque (§ 5).
 > Ils ne sont pas universels : sur un autre serveur, adapter d'abord les valeurs du § 10.0.
 
 ## 1. Vue d'ensemble
@@ -26,18 +27,24 @@ Hôte Proxmox « yHomeLab » (root@yHomeLab) — proxmox-ve 9.2.0, pve-manager 9
 │                     ├─ /srv/tnd-cms/site   copie du site et du CMS (version déployée : § 2.2)
 │                     ├─ /srv/tnd-cms/data   base SQLite, médias, sauvegardes locales, rapports
 │                     └─ /mnt/tnd-backups    ◄── point de montage mp0 (bind) ──┐
-├─ Disque G-RAID ext4 (/dev/sdd1 lors du relevé ; UUID f5b884b5-a8c9-45f2-8275-3bfe71bb5a95)
+├─ Disque principal WD ext4 (/dev/sde1 lors du relevé ; UUID 2396688f-202d-4fc8-812d-746676d233b4)
 │     monté sur /mnt/yPlexLib ; dossier /mnt/yPlexLib/sauvegardes/tnd-cms ─────┘
-│     (marqueur .tnd-backup-target, backups/, originals/)
+│     (marqueur .tnd-backup-target = « tnd-cms-backup », backups/, originals/)
+├─ Disque G-RAID ext4, miroir (/dev/sdb1 lors du relevé ; UUID f5b884b5-a8c9-45f2-8275-3bfe71bb5a95)
+│     monté sur /mnt/yPlexLib2 ; recopié depuis le WD par /usr/local/sbin/sync-yplex.sh
+├─ /etc/cron.d/sync-yplex        chaque jour 04:00 → sync-yplex.sh (miroir WD → G-RAID) ; 10:00 → contrôle --check
 ├─ tnd-cms-backup.timer          chaque jour 06:00 → tnd-cms-backup.service → /usr/local/sbin/tnd-cms-backup-safe.sh --run
 └─ tnd-cms-restore-test.timer    dimanche 06:30  → tnd-cms-restore-test.service → /usr/local/sbin/tnd-cms-restore-test.sh
 ```
 
 Horaires en heure locale de l'hôte (`Europe/Paris`).
 
-Le G-RAID est un disque **séparé du disque système mais branché au même serveur** : il protège d'une
-panne du disque du conteneur ou d'une erreur de manipulation, **pas** d'une perte du serveur (incendie,
-vol, surtension). Il n'existe pas encore de copie hors site.
+Le disque de sauvegarde (aujourd'hui le WD, monté sur `/mnt/yPlexLib`) est **séparé du disque système
+mais branché au même serveur**, comme son miroir G-RAID (`/mnt/yPlexLib2`) : ils protègent d'une panne
+du disque du conteneur ou d'une erreur de manipulation, **pas** d'une perte du serveur (incendie, vol,
+surtension). Il n'existe pas encore de copie hors site. Les deux disques peuvent échanger leurs rôles :
+les scripts ne visent que le point de montage `/mnt/yPlexLib` et le marqueur, jamais l'UUID d'un disque.
+La recopie du WD vers le G-RAID est faite par `/usr/local/sbin/sync-yplex.sh` (§ 5), hors du dépôt.
 
 Le site public n'est pas hébergé ici : GitHub Pages, alimenté par les commits du CMS sur `main`.
 
@@ -60,14 +67,15 @@ Cinq catégories, à ne pas confondre :
 | 1 | Code du CMS, site, outils | LXC : `/srv/tnd-cms/site` | **B** | sources versionnées, mais **version déployée non identifiée** : `git rev-parse --is-inside-work-tree` n'y a pas reconnu de dépôt Git exploitable lors du relevé (§ 2.2) |
 | 1 | `update-cms` | LXC : lien `/usr/local/bin/update-cms` → `/srv/tnd-cms/site/cms/deploy/update-cms.sh` | **B** (script) ; lien **C, relevé** | `command -v update-cms` n'a rien renvoyé dans l'environnement du relevé : utiliser le chemin absolu (§ 10 B.4) |
 | 1 | Copie externe (rsync, vérification, rétention, rapport) | LXC : `cms/deploy/backup-media.sh` | **B** | fait partie du site déployé (version non identifiée, § 2.2) ; lancé avec succès par la production |
-| 2 | Script de sauvegarde quotidien | hôte : `/usr/local/sbin/tnd-cms-backup-safe.sh` | **A** | SHA-256 de production = source du dépôt (§ 2.1) ; `root:root 750` (relevé) |
+| 2 | Script de sauvegarde quotidien | hôte : `/usr/local/sbin/tnd-cms-backup-safe.sh` | **B** | l'hôte et le dépôt sont tous deux passés au marqueur fixe (mêmes contrôles, commentaires différents : empreintes différentes) ; `--check` réussi le 29/12/2026 ; à réinstaller depuis le dépôt pour aligner les empreintes (§ 2.1) ; `root:root 750` (relevé du 27/10/2026) |
 | 3 | `tnd-cms-backup.service`, `.timer` | hôte : `/etc/systemd/system/` | **A** | SHA-256 de production = sources (§ 2.1) ; `root:root 644`, activés (relevé) |
-| 4 | Test de restauration : script, service, minuteur | hôte : `/usr/local/sbin/`, `/etc/systemd/system/` | **A** | SHA-256 de production = sources (§ 2.1) ; installés par `pct pull` ; test réel réussi |
+| 4 | Test de restauration : script, service, minuteur | hôte : `/usr/local/sbin/`, `/etc/systemd/system/` | **B** (script, service) ; **A** (minuteur) | script et service passés au marqueur fixe sur l'hôte et dans le dépôt (mêmes contrôles, empreintes différentes) ; test réel réussi le 29/12/2026 ; à réinstaller depuis le dépôt pour aligner les empreintes (§ 2.1) |
 | 4 | Test de restauration : programme | LXC : `cms/bin/restore-test.mjs`, `cms/server/services/restore-test.mjs` | **B** | fait partie du site déployé (version non identifiée, § 2.2) ; test réel réussi |
-| 5 | Montage du G-RAID | hôte : `/etc/fstab`, `/mnt/yPlexLib` | **C, relevé** | ligne `fstab`, ext4, UUID (§ 5) |
+| 5 | Montage des disques de sauvegarde | hôte : `/etc/fstab`, `/mnt/yPlexLib` (WD), `/mnt/yPlexLib2` (G-RAID) | **C, relevé** | lignes `fstab`, ext4, UUID, périphériques et labels (relevé du 29/12/2026, § 5) |
+| 5 | Miroir WD → G-RAID | hôte : `/usr/local/sbin/sync-yplex.sh`, `/etc/cron.d/sync-yplex` | **C** (rôle et horaires relevés) | `rsync` en miroir, corbeille `.deleted` de 30 jours sur la destination ; 04:00, contrôle `--check` à 10:00 ; contenu des fichiers ni relevé ni versionné (§ 5, § 9) |
 | 6 | Montage dans le LXC (`mp0`) | hôte : `/etc/pve/lxc/126.conf` | **C, relevé** | § 5.1 |
 | 7 | UID/GID (non privilégié) | conteneur et hôte | **C, relevé** | `tnd-cms` 999:991 ↔ 100999:100991 ; aucune ligne `lxc.idmap` (§ 6) |
-| 8 | Marqueur `.tnd-backup-target` | hôte : `…/sauvegardes/tnd-cms/.tnd-backup-target` | **C, relevé** | `100999:100991`, mode `440`, contenu = UUID (§ 5) ; jamais versionné |
+| 8 | Marqueur `.tnd-backup-target` | hôte : `…/sauvegardes/tnd-cms/.tnd-backup-target` | **C, relevé** | contenu `tnd-cms-backup` (texte fixe), `100999:100991`, mode `440` (relevé du 29/12/2026, § 5) ; jamais versionné |
 | 9 | Chemins et permissions des données | LXC | **C, relevé** | `status/` 999:991 `755`, copie externe `750` (§ 3, § 6) |
 | 10 | Conteneur 126 : configuration | hôte : `/etc/pve/lxc/126.conf` | **C, relevé** | § 5.1 ; pas d'`onboot` |
 | 10 | Conteneur 126 : modèle (template) de création | — | **D** | § 9 |
@@ -85,13 +93,13 @@ Cinq catégories, à ne pas confondre :
 | 11 | Mise à jour, déploiement, restauration | — | **C, décrit** | [exploitation.md § 4 à 6](exploitation.md#4-sauvegardes) ; test de restauration réel réussi |
 | 12 | `cms/.env` | LXC | **E** (valeurs) ; noms **C, relevé** | 21 variables (§ 8) |
 | 12 | Jeton du tunnel | LXC : `/etc/cloudflared/token` (`root:root`, `600`, relevé ; contenu jamais lu) | **E** | § 8 |
-| 12 | Clé SSH de déploiement, comptes du CMS, bases, sauvegardes, rapports | LXC, G-RAID | **E** | § 8 |
+| 12 | Clé SSH de déploiement, comptes du CMS, bases, sauvegardes, rapports | LXC, disques de sauvegarde | **E** | § 8 |
 
 ### 2.1 Fichiers de l'hôte : source dans le dépôt → chemin installé
 
 | Source (dépôt) | Installé sur l'hôte | Propriétaire, mode installés | Origine du contenu |
 |---|---|---|---|
-| `cms/deploy/proxmox/tnd-cms-backup-safe.sh` | `/usr/local/sbin/tnd-cms-backup-safe.sh` | `root:root`, `750` (relevé) | copie exacte du relevé du 27/10/2026 |
+| `cms/deploy/proxmox/tnd-cms-backup-safe.sh` | `/usr/local/sbin/tnd-cms-backup-safe.sh` | `root:root`, `750` (relevé) | relevé du 27/10/2026, puis modifié dans le dépôt (marqueur fixe, plus de contrôle d'UUID) |
 | `cms/deploy/proxmox/tnd-cms-backup.service` | `/etc/systemd/system/tnd-cms-backup.service` | `root:root`, `644` (relevé) | copie exacte du relevé |
 | `cms/deploy/proxmox/tnd-cms-backup.timer` | `/etc/systemd/system/tnd-cms-backup.timer` | `root:root`, `644` (relevé) | copie exacte du relevé |
 | `cms/deploy/proxmox/tnd-cms-restore-test.sh` | `/usr/local/sbin/tnd-cms-restore-test.sh` | `root:root`, `755` (procédure d'installation) | écrit dans le dépôt, installé par `pct pull` |
@@ -99,22 +107,29 @@ Cinq catégories, à ne pas confondre :
 | `cms/deploy/proxmox/tnd-cms-restore-test.timer` | `/etc/systemd/system/tnd-cms-restore-test.timer` | `root:root`, `644` (procédure) | idem |
 
 Dans le dépôt, Git ne conserve que « exécutable ou non » : les scripts y sont en `755`. Le mode installé
-est celui du tableau. Les trois fichiers de la sauvegarde quotidienne sont versionnés **sans aucune
+est celui du tableau. Les trois fichiers de la sauvegarde quotidienne ont été versionnés **sans aucune
 modification** (pas même un commentaire d'en-tête), pour rester comparables octet par octet avec la
-production ; leur documentation est ici. Toute évolution se fait dans le dépôt, puis est réinstallée
-(§ 10 D), jamais l'inverse sans relevé.
+production ; leur documentation est ici. Seule évolution depuis : `tnd-cms-backup-safe.sh` compare le
+marqueur à `tnd-cms-backup` au lieu de l'UUID du disque (les deux disques peuvent échanger leurs rôles).
+Ce changement a d'abord été fait **directement sur l'hôte** (relevé du 29/12/2026), puis reporté dans le
+dépôt avec les mêmes contrôles mais des commentaires différents. Toute évolution se fait dans le dépôt,
+puis est réinstallée (§ 10 D), jamais l'inverse sans relevé.
 
-Comparaison des empreintes SHA-256 (27/10/2026) : sources de la copie de travail du dépôt (test de
-restauration : version du commit `0515ee1`) et fichiers **installés sur l'hôte** (relevé de
-l'exploitant). À refaire, et ce tableau à mettre à jour, après toute modification de l'un d'eux :
+Comparaison des empreintes SHA-256 : sources du dépôt et fichiers **installés sur l'hôte** (relevé de
+l'exploitant du 27/10/2026). Trois fichiers sont passés depuis au marqueur fixe, sur l'hôte comme dans le
+dépôt, mais pas avec le même texte : les copies de l'hôte (mêmes contrôles, commentaires différents)
+fonctionnent (`--check` et test de restauration réussis le 29/12/2026) mais leur empreinte n'est ni
+celle du 27/10 ni celle du dépôt, et n'a pas été relevée. Il reste à les réinstaller depuis le dépôt
+(§ 10 D), puis à relever les nouvelles empreintes. À refaire, et ce tableau à mettre à jour, après toute
+modification de l'un d'eux :
 
 | Fichier | SHA-256 de la source (dépôt) | SHA-256 installé (production) | Résultat |
 |---|---|---|---|
-| `tnd-cms-backup-safe.sh` | `30a293fb2355b69151d738d58fc713337d64497fd76f2911d9f4e27aab956f04` | `30a293fb2355b69151d738d58fc713337d64497fd76f2911d9f4e27aab956f04` | identique et vérifié |
+| `tnd-cms-backup-safe.sh` | `0640fce7201d8a965fee6de5b10bfe6e306a391135c37356ac6aecc9079cc73b` | non relevée (version de l'hôte au marqueur fixe, commentaires différents) | **différent** : à réinstaller depuis le dépôt, puis à relever |
 | `tnd-cms-backup.service` | `4540122311c5b8d148f6a949db14b687f20c77f6b9fc852e08a58657331be97a` | `4540122311c5b8d148f6a949db14b687f20c77f6b9fc852e08a58657331be97a` | identique et vérifié |
 | `tnd-cms-backup.timer` | `30a4c76ed0f7f8ce1642620284e217437d7e549666e2c15259370b6b9f94b778` | `30a4c76ed0f7f8ce1642620284e217437d7e549666e2c15259370b6b9f94b778` | identique et vérifié |
-| `tnd-cms-restore-test.sh` | `ec8256f181d948eb5b6f0c6dd0b95ea8606cfdb756df9fd2b66d2ef56306b9e4` | `ec8256f181d948eb5b6f0c6dd0b95ea8606cfdb756df9fd2b66d2ef56306b9e4` | identique et vérifié |
-| `tnd-cms-restore-test.service` | `15d34bc230c971688a512643a9aa62a0d12a10e7028eb64cb04508b723937e32` | `15d34bc230c971688a512643a9aa62a0d12a10e7028eb64cb04508b723937e32` | identique et vérifié |
+| `tnd-cms-restore-test.sh` | `12d190041713a031864cf8fce138fe981680ab8f9d99d65043b0f99e5ee6cbde` | non relevée (version de l'hôte au marqueur fixe, commentaires différents) | **différent** : à réinstaller depuis le dépôt, puis à relever |
+| `tnd-cms-restore-test.service` | `03b814da96c4f05a02a65dc2ca8d0a2d94ad8739ba307d2b29ed2c9a06ef1b4d` | non relevée (version de l'hôte au marqueur fixe, commentaires différents) | **différent** : à réinstaller depuis le dépôt, puis à relever |
 | `tnd-cms-restore-test.timer` | `7bd0de1bfef7c8c3e4a9c52dc82520b061d5ebf185207c90e460c7dcc1e5ee84` | `7bd0de1bfef7c8c3e4a9c52dc82520b061d5ebf185207c90e460c7dcc1e5ee84` | identique et vérifié |
 
 Les trois fichiers de la sauvegarde quotidienne **n'existent pas** dans la copie du site déployée dans le
@@ -155,7 +170,8 @@ directement `sh /srv/tnd-cms/site/cms/deploy/update-cms.sh`. La commande courte 
 | Cache des variantes (recalculable) | `/srv/tnd-cms/data/media/cache/` | LXC |
 | Rapports lus par Santé du CMS | `/srv/tnd-cms/data/status/backup-externe.json`, `restore-test.json` | LXC |
 | Copie externe vue du conteneur | `/mnt/tnd-backups/` (`backups/`, `originals/`, `.tnd-backup-target`) | LXC |
-| Point de montage du G-RAID | `/mnt/yPlexLib` | hôte |
+| Point de montage du disque de sauvegarde (WD actuellement) | `/mnt/yPlexLib` | hôte |
+| Point de montage du miroir (G-RAID actuellement) | `/mnt/yPlexLib2` (jamais lu ni écrit par les scripts) | hôte |
 | Copie externe vue de l'hôte | `/mnt/yPlexLib/sauvegardes/tnd-cms/` | hôte |
 | Dossier temporaire du test de restauration | `/var/tmp/tnd-restore-externe-XXXXXX` (supprimé après chaque test) | LXC |
 | Verrou du test de restauration | `/run/tnd-cms-restore-test.lock` | hôte |
@@ -167,8 +183,9 @@ directement `sh /srv/tnd-cms/site/cms/deploy/update-cms.sh`. La commande courte 
 | `tnd-cms.service` | LXC | serveur du CMS (planificateur intégré : sauvegarde locale toutes les 24 h, programmations) | permanent | `cms/deploy/tnd-cms.service`, **identique** à la copie installée (§ 2) |
 | `cloudflared.service` | LXC : `/etc/systemd/system/cloudflared.service` | tunnel vers Cloudflare (`/usr/bin/cloudflared`, version `2026.10.3`, build du 2026-10-21) | permanent ; **activé et actif** lors du relevé, aucun `DropInPaths` | hors dépôt ; contenu relevé au § 4.2 |
 | `cloudflared-update.timer` → `cloudflared-update.service` | LXC | mise à jour de `cloudflared` (d'après le nom : contenu **non relevé**) | minuteur présent : dernière exécution le 27/10/2026 à 00:00 UTC, suivante le 28/10/2026 à 00:00 UTC (relevé) ; service `static`, inactif lors du relevé | hors dépôt |
-| `tnd-cms-backup.timer` → `.service` | hôte | sauvegarde externe quotidienne | tous les jours 06:00, `Persistent=true` | versionné, identique à la production (§ 2.1) |
-| `tnd-cms-restore-test.timer` → `.service` | hôte | test de restauration de la copie externe | dimanche 06:30, `Persistent=true` | versionné, identique à la production (§ 2.1) |
+| `tnd-cms-backup.timer` → `.service` | hôte | sauvegarde externe quotidienne | tous les jours 06:00, `Persistent=true` | versionné ; unités identiques à la production, script de l'hôte différent du dépôt (§ 2.1) |
+| `tnd-cms-restore-test.timer` → `.service` | hôte | test de restauration de la copie externe | dimanche 06:30, `Persistent=true` | versionné ; minuteur identique à la production, script et service de l'hôte différents du dépôt (§ 2.1) |
+| `/etc/cron.d/sync-yplex` → `sync-yplex.sh` | hôte | miroir du WD vers le G-RAID | chaque jour 04:00 ; contrôle `--check` à 10:00 | hors dépôt, contenu non relevé (§ 5) |
 
 Horaires en heure de l'hôte (`Europe/Paris`). `Persistent=true` : une exécution manquée (hôte éteint)
 est rattrapée au démarrage suivant. Le test de restauration attend la fin de `tnd-cms-backup.service`
@@ -179,7 +196,7 @@ s'il tourne encore ; il ne le modifie ni ne le démarre.
 | Type, délai | `oneshot`, `TimeoutStartSec=2h` | `oneshot`, `TimeoutStartSec=2h` |
 | Priorité | `Nice=10`, `IOSchedulingClass=best-effort`, `IOSchedulingPriority=7` | idem |
 | `UMask` | `0077` | non défini (défaut de systemd) |
-| Réglages par `Environment=` | aucun : valeurs écrites dans le script | tous (UUID, chemins, conteneur, délais) |
+| Réglages par `Environment=` | aucun : valeurs écrites dans le script | tous (identifiant du marqueur, chemins, conteneur, délais) |
 | Arrêt | défaut (`KillMode=control-group`) | `KillMode=mixed`, arrêt ciblé du test (voir [exploitation.md § 4](exploitation.md#4-sauvegardes)) |
 | Ordre | `After=local-fs.target` | `After=local-fs.target pve-guests.service tnd-cms-backup.service` |
 
@@ -187,12 +204,13 @@ s'il tourne encore ; il ne le modifie ni ne le démarre.
 
 Usage : `tnd-cms-backup-safe.sh [--check|--run]` (`--run` par défaut ; le service passe `--run`).
 
-1. **Disque** : `findmnt -T /mnt/yPlexLib` doit donner l'UUID attendu **et** la cible `/mnt/yPlexLib`
-   (sinon, le chemin appartiendrait au disque système : refus) ; le dossier `…/sauvegardes/tnd-cms`
-   doit exister et son marqueur contenir exactement l'UUID.
+1. **Disque** : `findmnt -T /mnt/yPlexLib` doit avoir pour cible `/mnt/yPlexLib` (sinon, le chemin
+   appartiendrait au disque système : refus) ; le dossier `…/sauvegardes/tnd-cms` doit exister et son
+   marqueur contenir exactement `tnd-cms-backup` (`EXPECTED_ID`). L'UUID du disque monté n'est pas
+   contrôlé : le WD ou le G-RAID peuvent occuper ce point de montage.
 2. **Conteneur** : `pct status 126` doit indiquer `running` ; dans le conteneur, `findmnt -T
    /mnt/tnd-backups` doit avoir pour cible `/mnt/tnd-backups` (vrai point de montage) et le marqueur lu
-   doit être l'UUID.
+   doit être `tnd-cms-backup`.
 3. `--check` s'arrête là (« Aucune sauvegarde exécutée ») : **vérification sans effet**, utilisable à
    tout moment.
 4. `--run` : `pct exec 126 -- runuser -u tnd-cms -- env CMS_DATA_DIR=/srv/tnd-cms/data
@@ -209,7 +227,7 @@ Variables transmises à la sauvegarde :
 | `TND_BACKUP_VERIFY` | `1` | vérification de la copie par somme de contrôle (rapport `backup-externe.json`) ; condition de la rétention |
 | `TND_BACKUP_KEEP_REMOTE` | non transmise (ni par l'unité, ni par le script de l'hôte ; `cms/.env` n'est pas lu pour elle) : **60**, défaut du script | sauvegardes de la base conservées dans `/mnt/tnd-backups/backups/` après une copie vérifiée ; les plus anciennes sont supprimées |
 
-Rétention : depuis la version de `backup-media.sh` qui l'introduit, la copie du G-RAID garde au plus les
+Rétention : depuis la version de `backup-media.sh` qui l'introduit, la copie du disque de sauvegarde garde au plus les
 60 sauvegardes de la base les plus récentes (environ deux mois au rythme d'une par jour, voir
 [exploitation.md § 4](exploitation.md#4-sauvegardes)) ; `originals/` n'est jamais élagué. Le script de
 l'hôte n'a pas eu à changer : la limite par défaut s'applique. Pour une autre limite, il faudrait
@@ -217,7 +235,7 @@ l'ajouter à la ligne `env` de `tnd-cms-backup-safe.sh` (modification du script 
 réinstallation et nouvelles empreintes, § 2.1). Les sauvegardes locales (`/srv/tnd-cms/data/backups`)
 restent régies par `CMS_BACKUP_KEEP`. Détail : [supervision.md](supervision.md#sauvegarde-externe).
 
-Comportements à connaître (constatés à la lecture du script, **non modifiés**) :
+Comportements à connaître (constatés à la lecture du script, **non modifiés** par le passage au marqueur fixe) :
 - un échec d'une vérification de l'hôte n'apparaît que dans le journal systemd : le rapport
   `backup-externe.json` n'est pas mis à jour, et Santé du CMS signale alors la sauvegarde comme ancienne
   (avertissement après `CMS_EXTERNAL_BACKUP_MAX_HOURS`, 36 h par défaut, erreur au double) ;
@@ -261,49 +279,74 @@ WantedBy=multi-user.target
 - Cette unité n'est pas versionnée (ce n'est pas une source du projet) ; elle est reproduite ici pour la
   reconstruction (§ 10 B.5).
 
-## 5. Disque G-RAID et marqueur
+## 5. Disques de sauvegarde et marqueur
 
-- UUID attendu : `f5b884b5-a8c9-45f2-8275-3bfe71bb5a95` ; système de fichiers ext4 ; point de montage
-  `/mnt/yPlexLib` ; périphérique `/dev/sdd1` lors du relevé (le nom peut changer : seul l'UUID compte).
-- Ligne réelle de `/etc/fstab` :
+Relevé de l'hôte du 29/12/2026 :
+
+| Rôle | Disque | Système de fichiers | Périphérique lors du relevé | Label | UUID | Point de montage |
+|---|---|---|---|---|---|---|
+| Principal (disque de sauvegarde) | WD | ext4 | `/dev/sde1` | `yPlexLib2` | `2396688f-202d-4fc8-812d-746676d233b4` | `/mnt/yPlexLib` |
+| Miroir | G-RAID | ext4 | `/dev/sdb1` | `yPlexLib1` | `f5b884b5-a8c9-45f2-8275-3bfe71bb5a95` | `/mnt/yPlexLib2` |
+
+- **Labels trompeurs** : les labels n'ont pas été échangés avec les rôles (le WD porte `yPlexLib2` mais
+  est monté sur `/mnt/yPlexLib`). Ne jamais se fier au label ni au nom de périphérique (qui peut changer
+  au redémarrage) : seuls comptent le **chemin de montage** et, dans `fstab`, l'UUID.
+- **Rôles interchangeables** : les deux disques peuvent échanger leurs rôles. Les scripts ne contrôlent
+  donc plus l'UUID du disque monté : seulement que `/mnt/yPlexLib` est un vrai point de montage et que
+  le dossier `sauvegardes/tnd-cms` y porte le marqueur attendu. Quel que soit le disque monté là, c'est
+  lui qui reçoit la sauvegarde.
+- Lignes de `/etc/fstab` (relevé du 29/12/2026) :
 
   ```
-  UUID=f5b884b5-a8c9-45f2-8275-3bfe71bb5a95 /mnt/yPlexLib ext4 defaults,nofail 0 2
+  UUID=2396688f-202d-4fc8-812d-746676d233b4 /mnt/yPlexLib ext4 defaults,nofail 0 2
+  UUID=f5b884b5-a8c9-45f2-8275-3bfe71bb5a95 /mnt/yPlexLib2 ext4 defaults,nofail 0 2
   ```
 
-  `nofail` : l'hôte démarre même si le G-RAID est absent ; `/mnt/yPlexLib` est alors un simple dossier
-  du disque système, d'où les contrôles d'UUID et de marqueur avant toute écriture. `0 2` : pas de
-  `dump`, vérification `fsck` après la racine.
+  `nofail` : l'hôte démarre même si un disque est absent ; `/mnt/yPlexLib` est alors un simple dossier
+  du disque système, d'où les contrôles du point de montage et du marqueur avant toute écriture. `0 2` :
+  pas de `dump`, vérification `fsck` après la racine. (Le relevé du 27/10/2026 montait le G-RAID sur
+  `/mnt/yPlexLib`, avec les mêmes options.)
+- **Miroir WD → G-RAID** : `/usr/local/sbin/sync-yplex.sh`, lancé par `/etc/cron.d/sync-yplex` chaque
+  jour à 04:00 (`rsync` en miroir ; ce qui disparaît de la source est déplacé dans une corbeille
+  `.deleted` de la destination, gardée 30 jours), et contrôlé par `sync-yplex.sh --check` à 10:00.
+  Aucun script du dépôt ne le lance, ne lit le G-RAID ni n'y écrit. Conséquences : la sauvegarde du CMS
+  de 06:00 n'arrive sur le G-RAID qu'à la recopie du lendemain 04:00 ; un miroir reproduit aussi les
+  suppressions (rattrapables 30 jours dans `.deleted`), ce n'est donc pas une sauvegarde de plus avec
+  son propre historique. Le contenu exact du script et du fichier `cron` (dossiers copiés, exclusions,
+  options, ce que vérifie `--check`) n'est ni relevé ni versionné (§ 9).
 - Dossier de sauvegarde : `/mnt/yPlexLib/sauvegardes/tnd-cms`, propriétaire `100999:100991`, mode `750`
   (§ 6).
 - Marqueur : `/mnt/yPlexLib/sauvegardes/tnd-cms/.tnd-backup-target`, fichier ordinaire contenant
-  **exactement** l'UUID ci-dessus, suivi au plus d'une fin de ligne (pas d'espace : le script de
-  sauvegarde le compare à l'identique ; le test de restauration, lui, ignore les espaces). Il prouve que
-  le dossier vu est bien celui du G-RAID et non un dossier local créé à la place du point de montage. Il
-  est vérifié par `tnd-cms-backup-safe.sh` et `tnd-cms-restore-test.sh` (sur l'hôte, puis lu depuis le
-  conteneur) et par `cms/bin/restore-test.mjs`. Propriétaire et mode relevés : `100999:100991` (soit
-  `tnd-cms` dans le conteneur), mode `440` (lecture seule, propriétaire et groupe). Il est lu par `root`
-  sur l'hôte, par `root` du conteneur (`pct exec … cat`, dont l'UID est dans la plage du conteneur) et par
-  `tnd-cms` ; personne ne doit pouvoir le modifier depuis le conteneur sans changer d'abord son mode.
+  **exactement** le texte fixe `tnd-cms-backup`, suivi au plus d'une fin de ligne (pas d'espace : le
+  script de sauvegarde le compare à l'identique ; le test de restauration, lui, ignore les espaces). Il
+  ne désigne aucun disque en particulier : il prouve que le dossier vu est bien un dossier de sauvegarde
+  du CMS et non un dossier local créé à la place du point de montage. Il est vérifié par
+  `tnd-cms-backup-safe.sh` (`EXPECTED_ID`) et `tnd-cms-restore-test.sh` (`TND_BACKUP_TARGET_ID`), sur
+  l'hôte puis lu depuis le conteneur, et par `cms/bin/restore-test.mjs`. Contenu, propriétaire et mode
+  relevés le 29/12/2026 : `tnd-cms-backup`, `100999:100991` (soit `tnd-cms` dans le conteneur), mode
+  `440` (lecture seule, propriétaire et groupe). Il est lu par `root` sur l'hôte, par
+  `root` du conteneur (`pct exec … cat`, dont l'UID est dans la plage du conteneur) et par `tnd-cms` ;
+  personne ne doit pouvoir le modifier depuis le conteneur sans changer d'abord son mode.
 
-Recréer le marqueur (seulement après un remplacement du disque, ou s'il a été supprimé ; jamais pour
-« faire passer » un contrôle en échec) :
+Recréer le marqueur (seulement sur un disque neuf, ou s'il a été supprimé ; jamais pour « faire passer »
+un contrôle en échec) :
 
 ```sh
-# Sur l'hôte. 1) Le point de montage est bien un montage, depuis le bon disque :
+# Sur l'hôte. 1) Le point de montage est bien un montage, et l'on sait quel disque l'occupe :
 findmnt -M /mnt/yPlexLib
-blkid -s UUID -o value "$(findmnt -rn -M /mnt/yPlexLib -o SOURCE)"   # doit afficher l'UUID attendu
+blkid -s UUID -o value "$(findmnt -rn -M /mnt/yPlexLib -o SOURCE)"   # WD : 2396688f-… ; G-RAID : f5b884b5-…
 # 2) Le dossier existe sur ce disque (le créer sinon, voir § 10 A), puis écrire le marqueur :
-printf '%s\n' f5b884b5-a8c9-45f2-8275-3bfe71bb5a95 > /mnt/yPlexLib/sauvegardes/tnd-cms/.tnd-backup-target
+printf '%s\n' tnd-cms-backup > /mnt/yPlexLib/sauvegardes/tnd-cms/.tnd-backup-target
 chown 100999:100991 /mnt/yPlexLib/sauvegardes/tnd-cms/.tnd-backup-target     # comme en production (§ 6)
 chmod 440 /mnt/yPlexLib/sauvegardes/tnd-cms/.tnd-backup-target
 # 3) Contrôle complet, sans sauvegarde :
 /usr/local/sbin/tnd-cms-backup-safe.sh --check
 ```
 
-Si le G-RAID est remplacé par un autre disque, son UUID change : il faut alors mettre à jour, ensemble,
-`fstab`, le marqueur, le script de sauvegarde de l'hôte et `TND_GRAID_UUID` du test de restauration
-(`systemctl edit tnd-cms-restore-test.service`), puis ce document.
+Si les disques échangent leurs rôles ou si l'un est remplacé : seul `fstab` change (le disque principal
+doit être monté sur `/mnt/yPlexLib`) ; le marqueur, les scripts et le test de restauration restent tels
+quels, à condition que `sauvegardes/tnd-cms` et son marqueur soient présents sur le disque monté là.
+Mettre ensuite ce document à jour (UUID et rôles ci-dessus).
 
 ### 5.1 Conteneur 126 « TnDweb » (relevé)
 
@@ -383,7 +426,7 @@ externe sur l'hôte doit suivre : `100000 + nouvel UID`.
 | Lieu | Paquets ou commandes | Utilisés par |
 |---|---|---|
 | Hôte | Proxmox VE (relevé : `proxmox-ve` 9.2.0, `pve-manager` 9.1.11, noyau 6.17.2-1-pve), fuseau `Europe/Paris` | tout |
-| Hôte | `pct`, `systemd`, `findmnt`, `flock` (util-linux), `ps`, `pkill` (procps), `grep`, `awk`, `tr` ; `blkid` en secours | `tnd-cms-backup-safe.sh`, `tnd-cms-restore-test.sh` |
+| Hôte | `pct`, `systemd`, `findmnt`, `flock` (util-linux), `ps`, `pkill` (procps), `grep`, `awk`, `tr` | `tnd-cms-backup-safe.sh`, `tnd-cms-restore-test.sh` |
 | LXC | Debian GNU/Linux 13 (trixie) | tout |
 | LXC | Node.js ≥ 22.13 (`engines`) : relevé `v24.22.1`, paquet `nodejs` `24.22.1-1nodesource1` du dépôt NodeSource (`https://deb.nodesource.com/node_24.x nodistro/main`), qui fournit `/usr/bin/node` ; `npm` relevé `11.19.1` (fourni avec ce paquet) | CMS, `update-cms`, test de restauration |
 | LXC | `git` (relevé `2.47.3`) | CMS (mise en ligne), `update-cms` |
@@ -422,7 +465,7 @@ Pour reprendre exactement la version relevée (si NodeSource la propose encore) 
 
 Jamais dans le dépôt (`.gitignore` : `cms/.env`, `.cms-data/`, `*.sqlite*`), ni dans un rapport, ni dans
 ce document. À conserver dans un gestionnaire de mots de passe ou un stockage chiffré, **séparément**
-des sauvegardes du G-RAID :
+des sauvegardes des disques de sauvegarde :
 
 | Élément | Où | Secret ? | Reconstruction |
 |---|---|---|---|
@@ -465,6 +508,8 @@ reporter ici ou versionner dans `cms/deploy/`) :
 
 | Élément | Pourquoi | Où le reporter |
 |---|---|---|
+| Contenu de `/usr/local/sbin/sync-yplex.sh` et de `/etc/cron.d/sync-yplex` (dossiers copiés, exclusions, options `rsync`, rôle de `--check`) | seuls le rôle et les horaires sont relevés ; script de l'hôte à versionner dans `cms/deploy/proxmox/` si l'on veut pouvoir le reconstruire | § 5 |
+| Empreintes des trois fichiers de l'hôte passés au marqueur fixe, après réinstallation depuis le dépôt | les copies actuelles de l'hôte diffèrent du dépôt (commentaires) | § 2.1 |
 | Version déployée dans `/srv/tnd-cms/site` | `git rev-parse` n'a pas reconnu de dépôt (par `root` ?) ; à refaire **sous `tnd-cms`** (§ 2.2) | § 2, § 2.2 |
 | Pare-feu de niveau supérieur | `126.fw` absent ; `cluster.fw` et `host.fw` non inventoriés | § 5.1 |
 | Modèle (template) Debian de la création du conteneur | reconstruction à l'identique | § 10 A.4 |
@@ -523,7 +568,8 @@ un autre disque ou un autre numéro de conteneur :
 
 | Valeur | Production | Écrite en dur dans | Réglable sans modifier le fichier |
 |---|---|---|---|
-| UUID du G-RAID | `f5b884b5-a8c9-45f2-8275-3bfe71bb5a95` | `fstab`, marqueur, `tnd-cms-backup-safe.sh` (`EXPECTED_UUID`), `tnd-cms-restore-test.service` | test : `TND_GRAID_UUID` |
+| Contenu du marqueur | `tnd-cms-backup` | marqueur, `tnd-cms-backup-safe.sh` (`EXPECTED_ID`), `tnd-cms-restore-test.service` | test : `TND_BACKUP_TARGET_ID` |
+| UUID du disque principal (WD) et du miroir (G-RAID) | `2396688f-202d-4fc8-812d-746676d233b4`, `f5b884b5-a8c9-45f2-8275-3bfe71bb5a95` | `fstab` seulement (aucun script) | — |
 | Point de montage de l'hôte | `/mnt/yPlexLib` | `fstab`, `tnd-cms-backup-safe.sh` (`HOST_MOUNT`) | test : `TND_GRAID_MOUNT` |
 | Dossier de sauvegarde de l'hôte | `/mnt/yPlexLib/sauvegardes/tnd-cms` | `mp0`, `tnd-cms-backup-safe.sh` (`HOST_DEST`) | test : `TND_BACKUP_TARGET` |
 | Numéro du conteneur | `126` | `tnd-cms-backup-safe.sh` (`CTID`) | test : `TND_CTID` |
@@ -540,9 +586,12 @@ inchangé). Pour la sauvegarde quotidienne, aucune variable : toute adaptation m
 
 1. Installer Proxmox VE (production : `proxmox-ve` 9.2.0, `pve-manager` 9.1.11), fuseau `Europe/Paris`
    (`timedatectl set-timezone Europe/Paris` : les minuteurs suivent l'heure de l'hôte).
-2. Brancher le G-RAID, vérifier son UUID (`blkid`), créer `/mnt/yPlexLib` et ajouter à `/etc/fstab` la
-   ligne du § 5 (`UUID=… /mnt/yPlexLib ext4 defaults,nofail 0 2`). `systemctl daemon-reload`,
-   `mount /mnt/yPlexLib`, puis `findmnt -M /mnt/yPlexLib`.
+2. Brancher le disque principal (WD) et son miroir (G-RAID), relever leurs UUID (`blkid`), créer
+   `/mnt/yPlexLib` et `/mnt/yPlexLib2`, puis ajouter à `/etc/fstab` une ligne par disque sur le modèle du
+   § 5 (`UUID=<WD> /mnt/yPlexLib ext4 defaults,nofail 0 2`, `UUID=<G-RAID> /mnt/yPlexLib2 ext4
+   defaults,nofail 0 2`). `systemctl daemon-reload`, `mount /mnt/yPlexLib /mnt/yPlexLib2`, puis
+   `findmnt -M /mnt/yPlexLib`. Le miroir (`sync-yplex.sh` et son `cron`) est à recréer à la main ⚠
+   (contenu non relevé, § 5).
 3. Si le disque est neuf ou vide : `mkdir -p /mnt/yPlexLib/sauvegardes/tnd-cms`, puis le marqueur (§ 5).
    Si c'est le disque existant : **ne rien recréer**, vérifier seulement le marqueur ; les sauvegardes
    s'y trouvent (`backups/`, `originals/`).
@@ -603,7 +652,7 @@ inchangé). Pour la sauvegarde quotidienne, aucune variable : toute adaptation m
    - Vérifier : `systemctl is-active cloudflared`, accès à `https://admin.teknoneverdies.fr`, règles
      Cloudflare Access.
 
-### C. Données (depuis le G-RAID, dans le conteneur)
+### C. Données (depuis le disque de sauvegarde, dans le conteneur)
 
 ```sh
 ls -1 /mnt/tnd-backups/backups/ | tail -n 5          # choisir la plus récente
@@ -621,7 +670,7 @@ sans brouillons, comptes ni historique ([exploitation.md § 4](exploitation.md#4
 
 ### D. Tâches planifiées de l'hôte
 
-1. **Sauvegarde quotidienne** (sources versionnées, identiques à la production, § 2.1), sur l'hôte, une
+1. **Sauvegarde quotidienne** (sources versionnées ; le script a changé depuis le relevé, § 2.1), sur l'hôte, une
    fois le CMS en service (étape C) ; fichiers lus dans la copie du site du conteneur, donc de la version
    déployée. Ces fichiers n'y sont présents qu'à partir d'un déploiement qui les contient (§ 2.1) ; sinon,
    les copier depuis le dépôt par un autre canal et contrôler leur empreinte :
@@ -646,7 +695,8 @@ sans brouillons, comptes ni historique ([exploitation.md § 4](exploitation.md#4
 
    Valeurs écrites dans le script : § 10.0. Sur la production actuelle, ces fichiers sont déjà
    installés : **ne pas les réinstaller** sans raison (une réinstallation n'est utile qu'après une
-   modification dans le dépôt).
+   modification dans le dépôt ; pour le passage au marqueur fixe, seul `tnd-cms-backup-safe.sh` est à
+   recopier, afin d'aligner son empreinte sur le dépôt : les deux unités n'ont pas changé).
 2. **Test de restauration** : [exploitation.md § 4, « Mise en service »](exploitation.md#mise-en-service)
    (vérifications, `pct pull`, contrôle `sha256sum`, test manuel, activation du minuteur), après la
    première sauvegarde réussie.
@@ -663,8 +713,9 @@ les fichiers de `cms/deploy/proxmox/` modifiés sont ensuite réinstallés sur l
 ## 11. Contrôle après reconstruction
 
 **Disque et montages**
-- [ ] `findmnt -M /mnt/yPlexLib` : monté ; `blkid` : UUID attendu ; `fstab` désigne l'UUID.
-- [ ] Marqueur présent, contenu = UUID **exactement** (vu depuis l'hôte **et** `pct exec 126 -- cat /mnt/tnd-backups/.tnd-backup-target`) ; `stat -c '%u:%g %a'` → `100999:100991 440`.
+- [ ] `findmnt -M /mnt/yPlexLib` : monté, depuis le disque principal (`blkid` : UUID du WD, sans se fier au label) ; `findmnt -M /mnt/yPlexLib2` : miroir monté ; `fstab` désigne chaque disque par son UUID.
+- [ ] `/etc/cron.d/sync-yplex` présent ; `/usr/local/sbin/sync-yplex.sh --check` réussi.
+- [ ] Marqueur présent, contenu = `tnd-cms-backup` **exactement** (vu depuis l'hôte **et** `pct exec 126 -- cat /mnt/tnd-backups/.tnd-backup-target`) ; `stat -c '%u:%g %a'` → `100999:100991 440`.
 - [ ] `pct config 126` : `mp0: /mnt/yPlexLib/sauvegardes/tnd-cms,mp=/mnt/tnd-backups,backup=0` ; `pct exec 126 -- findmnt /mnt/tnd-backups`.
 - [ ] `/usr/local/sbin/tnd-cms-backup-safe.sh --check` : « OK : toutes les vérifications sont réussies ».
 
@@ -719,8 +770,11 @@ dans `/srv/tnd-cms/data/status/`).
 | 27 octobre 2026 | Second relevé, partie conteneur (`tnd-cms.service`, Node, outils, `cloudflared`, variables) | **sans résultat** : commandes `pct` lancées dans le conteneur (§ 9) ; rien n'est déduit de ce relevé |
 | 27 octobre 2026 | Troisième relevé, dans le conteneur | `tnd-cms.service` **identique** au modèle (SHA-256, `cmp`, pas de surcharge) ; Debian 13 ; Node.js `24.22.1-1nodesource1` (NodeSource) ; npm 11.19.1, git 2.47.3, rsync 3.5.0, curl 8.14.1 ; lien `update-cms` ; 21 noms de variables de `cms/.env` (sans valeurs) ; `cloudflared` 2026.10.3 installé, `cloudflared.service` activé et actif, `/etc/cloudflared/token` `root:root 600` (contenu non lu) |
 | 27 octobre 2026 | Quatrième relevé (hôte et conteneur) | empreintes des six fichiers installés sur l'hôte **identiques** aux sources du dépôt ; `/etc/pve/firewall/126.fw` absent ; `cloudflared` : paquet `2026.10.3` du dépôt `pkg.cloudflare.com`, `cloudflared.service` relevé (`--token-file`), `cloudflared-update.timer` présent (dernière exécution 27/10 00:00 UTC) ; `/srv/tnd-cms/site` : aucun dépôt Git reconnu par `git rev-parse` |
+| 29 décembre 2026 | Échange des rôles des disques ; passage au marqueur fixe sur l'hôte | WD principal sur `/mnt/yPlexLib`, G-RAID miroir sur `/mnt/yPlexLib2` (`fstab`, ext4, périphériques, labels relevés, § 5) ; miroir `sync-yplex.sh` (04:00, `--check` à 10:00) ; marqueur `tnd-cms-backup`, `100999:100991 440` ; `tnd-cms-backup-safe.sh` et `tnd-cms-restore-test.sh` / `.service` modifiés sur l'hôte (mêmes contrôles que le dépôt, commentaires différents) ; `tnd-cms-backup-safe.sh --check` et `tnd-cms-restore-test.service` **réussis** à 10:50 |
 
-Restent à constater : première exécution automatique du test le dimanche 1er novembre 2026 ; arrêt d'un
+Restent à constater : réinstallation depuis le dépôt des trois fichiers passés au marqueur fixe
+(`tnd-cms-backup-safe.sh`, `tnd-cms-restore-test.sh`, `.service`) et relevé de leurs empreintes ;
+première sauvegarde quotidienne réelle (`--run`) avec le WD comme disque principal ; première exécution automatique du test le dimanche 1er novembre 2026 ; arrêt d'un
 test en cours par `systemctl stop` (testé seulement sur un hôte simulé) ; version du site déployée
 (§ 2.2) ; reconstruction complète (jamais exercée : l'infrastructure n'est **pas** encore entièrement
 reproductible, voir § 2, catégories D et E, et il n'existe aucune copie hors site). Les fichiers

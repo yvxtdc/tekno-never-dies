@@ -1,7 +1,7 @@
 /**
  * Test de restauration de la sauvegarde externe : support simulé (dossiers temporaires), jamais le disque
  * de production. Couvre le module, la commande cms/bin/restore-test.mjs, le script de l'hôte Proxmox
- * (pct, findmnt, blkid, systemctl simulés) et l'affichage dans Santé du CMS.
+ * (pct, findmnt, systemctl simulés) et l'affichage dans Santé du CMS.
  */
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,8 @@ import { REPO_ROOT } from "../server/config.mjs";
 import { openDatabase } from "../server/db/index.mjs";
 import { runRestoreTest, saveRestoreReport, readRestoreReport, hostFailureReport, restoreReportFile, removeTempDir, sweepStaleTempDirs, MARKER, CHECKS } from "../server/services/restore-test.mjs";
 
-const UUID = "f5b884b5-a8c9-45f2-8275-3bfe71bb5a95";
+// Contenu du marqueur .tnd-backup-target : texte fixe, indépendant du disque qui porte la sauvegarde.
+const TARGET_ID = "tnd-cms-backup";
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const stamp = (d) => d.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
 const t = new Date().toISOString();
@@ -41,7 +42,7 @@ async function fixture({ breakFk = false, repoPath = "assets/img/soiree.webp", b
   const root = tempDir("tnd-restore-");
   const dirs = { site: path.join(root, "site"), data: path.join(root, "data"), source: path.join(root, "graid"), tmp: path.join(root, "tmp") };
   for (const d of [path.join(dirs.site, "assets/img/cms"), path.join(dirs.data, "backups"), path.join(dirs.source, "backups"), path.join(dirs.source, "originals"), dirs.tmp]) fs.mkdirSync(d, { recursive: true });
-  fs.writeFileSync(path.join(dirs.source, MARKER), `${UUID}\n`);
+  fs.writeFileSync(path.join(dirs.source, MARKER), `${TARGET_ID}\n`);
   const files = { "assets/img/soiree.webp": Buffer.from("image du dépôt"), "assets/img/galerie-thumb.webp": Buffer.from("vignette"), "assets/img/galerie-full.jpg": Buffer.from("grande") };
   for (const [rel, buf] of Object.entries(files)) fs.writeFileSync(path.join(dirs.site, rel), buf);
   const original = originalSize ? Buffer.alloc(originalSize, 7) : Buffer.from("original téléversé");
@@ -71,7 +72,7 @@ async function fixture({ breakFk = false, repoPath = "assets/img/soiree.webp", b
   return {
     root, ...dirs, name, tables, original,
     backupFile: path.join(dirs.source, "backups", name),
-    options: (extra = {}) => ({ dataDir: dirs.data, siteDir: dirs.site, source: dirs.source, targetId: UUID, tmpDir: dirs.tmp, requireMount: false, minFreeBytes: 0, ...extra }),
+    options: (extra = {}) => ({ dataDir: dirs.data, siteDir: dirs.site, source: dirs.source, targetId: TARGET_ID, tmpDir: dirs.tmp, requireMount: false, minFreeBytes: 0, ...extra }),
     cleanup: () => fs.rmSync(root, { recursive: true, force: true })
   };
 }
@@ -380,7 +381,7 @@ describe("cms/bin/restore-test.mjs (ligne de commande)", { timeout: 120e3 }, () 
   test("réussite (code 0), échec (code 1, date du succès conservée), configuration absente (code 2)", async () => {
     const f = await fixture();
     try {
-      const env = { CMS_DATA_DIR: f.data, TND_CMS_DIR: f.site, TND_RESTORE_SOURCE: f.source, TND_BACKUP_TARGET_ID: UUID, TND_RESTORE_TMP_DIR: f.tmp, TND_RESTORE_MIN_FREE_MB: "0", TND_RESTORE_REQUIRE_MOUNT: "0" };
+      const env = { CMS_DATA_DIR: f.data, TND_CMS_DIR: f.site, TND_RESTORE_SOURCE: f.source, TND_BACKUP_TARGET_ID: TARGET_ID, TND_RESTORE_TMP_DIR: f.tmp, TND_RESTORE_MIN_FREE_MB: "0", TND_RESTORE_REQUIRE_MOUNT: "0" };
       let r = run(env);
       assert.equal(r.status, 0, r.stdout + r.stderr);
       assert.match(r.stdout, /✓ RÉUSSI/);
@@ -395,9 +396,9 @@ describe("cms/bin/restore-test.mjs (ligne de commande)", { timeout: 120e3 }, () 
       r = run({ ...env, TND_RESTORE_REQUIRE_MOUNT: "" });
       assert.equal(r.status, 1);
       assert.match(r.stdout, /pas un point de montage/);
-      r = run({ ...env }, ["--host-failure", "graid-uuid-mismatch"]);
+      r = run({ ...env }, ["--host-failure", "marker-mismatch"]);
       assert.equal(r.status, 1);
-      assert.match(readRestoreReport(f.data).errors[0].message, /UUID différent/);
+      assert.match(readRestoreReport(f.data).errors[0].message, /Marqueur .* non conforme/);
       assert.equal(run({ ...env }, ["--host-failure", "texte libre"]).status, 2);
       assert.equal(run({ ...env, CMS_DATA_DIR: "" }).status, 2);
       assert.equal(run({ ...env }, ["--run-id", "a;b"]).status, 2);
@@ -410,7 +411,7 @@ describe("cms/bin/restore-test.mjs (ligne de commande)", { timeout: 120e3 }, () 
   test("SIGTERM pendant le test : arrêt, dossier temporaire supprimé, rapport « interrompu », code 143", async () => {
     const f = await fixture({ originalSize: 160 * 1024 ** 2 });
     try {
-      const env = { PATH: process.env.PATH, CMS_DATA_DIR: f.data, TND_CMS_DIR: f.site, TND_RESTORE_SOURCE: f.source, TND_BACKUP_TARGET_ID: UUID, TND_RESTORE_TMP_DIR: f.tmp, TND_RESTORE_MIN_FREE_MB: "0", TND_RESTORE_REQUIRE_MOUNT: "0" };
+      const env = { PATH: process.env.PATH, CMS_DATA_DIR: f.data, TND_CMS_DIR: f.site, TND_RESTORE_SOURCE: f.source, TND_BACKUP_TARGET_ID: TARGET_ID, TND_RESTORE_TMP_DIR: f.tmp, TND_RESTORE_MIN_FREE_MB: "0", TND_RESTORE_REQUIRE_MOUNT: "0" };
       const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", cli, "--run-id", "essai-1"], { env });
       let out = "";
       const closed = new Promise((resolve) => child.on("close", resolve));
@@ -434,7 +435,7 @@ describe("cms/bin/restore-test.mjs (ligne de commande)", { timeout: 120e3 }, () 
 
 describe("cms/deploy/proxmox/tnd-cms-restore-test.sh (hôte simulé)", { timeout: 180e3 }, () => {
   const script = path.join(REPO_ROOT, "cms/deploy/proxmox/tnd-cms-restore-test.sh");
-  // pct : status, config, exec (commande lancée ici, sans runuser) ; findmnt / blkid : disque simulé.
+  // pct : status, config, exec (commande lancée ici, sans runuser) ; findmnt : disque simulé.
   const FAKES = {
     pct: `#!/bin/sh
 case "$1" in
@@ -450,10 +451,9 @@ esac
     findmnt: `#!/bin/sh
 while [ $# -gt 0 ]; do case "$1" in -M) point="$2"; shift ;; -o) col="$2"; shift ;; esac; shift; done
 if [ "$point" = "$FAKE_HOST_MOUNT" ] && [ "\${FAKE_GRAID:-ok}" != absent ]; then
-  case "$col" in SOURCE) echo /dev/sdz1 ;; UUID) echo "$FAKE_UUID" ;; esac
+  case "$col" in SOURCE) echo /dev/sdz1 ;; esac
 elif [ "$point" = "$FAKE_MP_DST" ] && [ "\${FAKE_CT_MOUNTED:-1}" = 1 ]; then echo "$point"; fi
 `,
-    blkid: `#!/bin/sh\necho "$FAKE_UUID"\n`,
     systemctl: `#!/bin/sh\nexit 3\n`,
     // pkill du conteneur (-u <compte>) : noté, puis appliqué ici sans le compte (absent de cette machine).
     pkill: `#!/bin/sh
@@ -485,7 +485,7 @@ echo end >> "$log"
     const graid = path.join(f.root, "yPlexLib");
     const target = path.join(graid, "sauvegardes/tnd-cms");
     fs.mkdirSync(target, { recursive: true });
-    fs.writeFileSync(path.join(target, MARKER), UUID);
+    fs.writeFileSync(path.join(target, MARKER), TARGET_ID);
     // Site déployé simulé : images de la fixture, et le code du CMS par un lien vers le dépôt.
     if (slowNode) fs.mkdirSync(path.join(f.site, "cms/bin"), { recursive: true });
     else fs.symlinkSync(path.join(REPO_ROOT, "cms"), path.join(f.site, "cms"));
@@ -493,12 +493,12 @@ echo end >> "$log"
       f,
       env: {
         PATH: `${bin}:${process.env.PATH}`,
-        TND_GRAID_MOUNT: graid, TND_GRAID_UUID: UUID, TND_BACKUP_TARGET: target, TND_CTID: "126",
+        TND_GRAID_MOUNT: graid, TND_BACKUP_TARGET_ID: TARGET_ID, TND_BACKUP_TARGET: target, TND_CTID: "126",
         TND_CT_MOUNT: f.source, TND_CT_SITE: f.site, TND_CT_DATA: f.data, TND_CT_USER: "tnd-cms",
         TND_CT_NODE: slowNode ? path.join(bin, "slow-node") : process.execPath,
         TND_CT_TMP: f.tmp, TND_CT_MIN_FREE_MB: "0", TND_CT_REQUIRE_MOUNT: "0", TND_RESTORE_LOCK: path.join(f.root, "lock"),
         TND_WAIT_CT_SECONDS: "0", TND_WAIT_BACKUP_SECONDS: "0", TND_POLL_SECONDS: "1",
-        FAKE_HOST_MOUNT: graid, FAKE_UUID: UUID, FAKE_MP_SRC: target, FAKE_MP_DST: f.source,
+        FAKE_HOST_MOUNT: graid, FAKE_MP_SRC: target, FAKE_MP_DST: f.source,
         ...env
       }
     };
@@ -572,10 +572,10 @@ echo end >> "$log"
     assert.equal(report.media.uploads.verified, 1);
   });
 
-  test("disque absent, UUID ou marqueur faux, montage du conteneur incorrect : refus, échec enregistré", async () => {
+  test("disque absent, marqueur d'un autre support, montage du conteneur incorrect : refus, échec enregistré", async () => {
     for (const [env, code, pattern] of [
       [{ FAKE_GRAID: "absent" }, "graid-not-mounted", /n'est pas un point de montage/],
-      [{ FAKE_UUID: "11111111-2222-3333-4444-555555555555" }, "graid-uuid-mismatch", /pas depuis le disque attendu/],
+      [{ TND_BACKUP_TARGET_ID: "autre-support" }, "marker-mismatch", /absent ou différent de autre-support/],
       [{ FAKE_MP_SRC: "/ailleurs" }, "ct-mount-mismatch", /ne monte pas/],
       [{ FAKE_CT_MOUNTED: "0" }, "ct-mount-missing", /n'est pas monté dans le conteneur/]
     ]) {
