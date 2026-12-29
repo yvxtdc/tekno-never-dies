@@ -100,7 +100,7 @@ réparé, migré ni supprimé depuis ce tableau.
 ### Sauvegarde externe
 
 Une sauvegarde locale (même disque) et une sauvegarde externe ne protègent pas des mêmes risques. La
-destination est un support monté (installation actuelle : disque G-RAID de l'hôte Proxmox, **même
+destination est un support monté (installation actuelle : disque de sauvegarde WD de l'hôte Proxmox, miroir G-RAID, **même
 serveur, donc pas une sauvegarde hors site**) ou une autre machine (rsync par SSH) : voir
 [exploitation.md](exploitation.md) § 4. `cms/deploy/backup-media.sh` fait trois choses, dans cet ordre :
 1. **l'envoi** : `rsync` des 60 sauvegardes locales les plus récentes de la base (`backups/`) et de
@@ -164,7 +164,7 @@ de restauration complet du serveur (voir [exploitation.md](exploitation.md) § 5
 
 ### Test de restauration de la sauvegarde externe
 
-Test hebdomadaire de la copie du disque de sauvegarde externe (G-RAID), lancé par un minuteur de l'hôte
+Test hebdomadaire de la copie du disque de sauvegarde externe (WD actuellement), lancé par un minuteur de l'hôte
 Proxmox : fonctionnement, contrôles, rapport, installation et diagnostic dans
 [exploitation.md](exploitation.md) § 4. Le CMS ne lance jamais ce test : il lit le dernier rapport
 (`CMS_DATA_DIR/status/restore-test.json`, `readRestoreReport` de `services/restore-test.mjs`) et
@@ -182,7 +182,7 @@ l'affiche dans sa propre section.
 | Avertissements | (absente) | sauvegarde ancienne, image du dépôt modifiée depuis son enregistrement (métadonnées resynchronisées par le CMS à son démarrage et à chaque mise en ligne : disparaît après la sauvegarde et le test suivants), pas d'administrateur actif… |
 | Dernier test réussi | date et sauvegarde (conservées après un échec) | « Aucun » (inconnu) |
 
-Un échec constaté sur l'hôte avant le test (disque absent, UUID ou marqueur faux, montage incorrect)
+Un échec constaté sur l'hôte avant le test (disque absent, marqueur absent ou faux, montage incorrect)
 apparaît comme un échec, avec seulement les lignes « Dernier test », « Date et durée » et « Dernier test
 réussi » : aucun contrôle n'est présenté comme fait.
 

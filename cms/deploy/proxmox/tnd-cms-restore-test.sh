@@ -5,8 +5,10 @@
 #
 # Avant de lancer quoi que ce soit dans le conteneur, l'hôte vérifie :
 #   1. que la sauvegarde quotidienne (tnd-cms-backup.service) est terminée (attente bornée) ;
-#   2. que le point de montage du disque de sauvegarde est monté et porte l'UUID attendu ;
-#   3. que le dossier des sauvegardes existe et que son marqueur .tnd-backup-target contient cet UUID ;
+#   2. que le point de montage du disque de sauvegarde est bien un point de montage (disque présent) ;
+#   3. que le dossier des sauvegardes existe et que son marqueur .tnd-backup-target contient l'identifiant
+#      attendu (texte fixe, TND_BACKUP_TARGET_ID) : c'est lui qui désigne le support, pas l'UUID du disque,
+#      car les deux disques de l'hôte peuvent échanger leurs rôles ;
 #   4. que le conteneur est démarré (attente bornée après un redémarrage de l'hôte) ;
 #   5. que ce dossier est bien monté dans le conteneur au point attendu (configuration pct + findmnt +
 #      marqueur lu depuis le conteneur).
@@ -25,7 +27,7 @@
 set -eu
 
 GRAID_MOUNT="${TND_GRAID_MOUNT:-/mnt/yPlexLib}"
-GRAID_UUID="${TND_GRAID_UUID:-f5b884b5-a8c9-45f2-8275-3bfe71bb5a95}"
+TARGET_ID="${TND_BACKUP_TARGET_ID:-tnd-cms-backup}"
 TARGET="${TND_BACKUP_TARGET:-$GRAID_MOUNT/sauvegardes/tnd-cms}"
 CTID="${TND_CTID:-126}"
 CT_MOUNT="${TND_CT_MOUNT:-/mnt/tnd-backups}"
@@ -57,7 +59,7 @@ runner() {
   pct exec "$CTID" -- runuser -u "$CT_USER" -- env -i \
     PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 \
     CMS_DATA_DIR="$CT_DATA" TND_CMS_DIR="$CT_SITE" \
-    TND_RESTORE_SOURCE="$CT_MOUNT" TND_BACKUP_TARGET_ID="$GRAID_UUID" \
+    TND_RESTORE_SOURCE="$CT_MOUNT" TND_BACKUP_TARGET_ID="$TARGET_ID" \
     TND_RESTORE_TMP_DIR="$CT_TMP" TND_RESTORE_MIN_FREE_MB="$CT_MIN_FREE_MB" \
     TND_RESTORE_REQUIRE_MOUNT="$CT_REQUIRE_MOUNT" TND_RESTORE_TIMEOUT_SECONDS="$TEST_TIMEOUT" \
     "$CT_NODE" --disable-warning=ExperimentalWarning "$CT_SITE/cms/bin/restore-test.mjs" "$@"
@@ -95,23 +97,18 @@ while systemctl is-active --quiet "$BACKUP_UNIT" 2>/dev/null; do
   waited=$((waited + POLL))
 done
 
-# 2. Disque de sauvegarde monté, UUID attendu.
+# 2. Disque de sauvegarde monté.
 SOURCE="$(findmnt -rn -M "$GRAID_MOUNT" -o SOURCE 2>/dev/null | head -n 1 || true)"
 if [ -z "$SOURCE" ]; then
   refuse graid-not-mounted "$GRAID_MOUNT n'est pas un point de montage : disque de sauvegarde absent."
-fi
-FOUND_UUID="$(findmnt -rn -M "$GRAID_MOUNT" -o UUID 2>/dev/null | head -n 1 || true)"
-[ -n "$FOUND_UUID" ] || FOUND_UUID="$(blkid -s UUID -o value "$SOURCE" 2>/dev/null || true)"
-if [ "$FOUND_UUID" != "$GRAID_UUID" ]; then
-  refuse graid-uuid-mismatch "$GRAID_MOUNT est monté depuis $SOURCE (UUID « ${FOUND_UUID:-inconnu} »), pas depuis le disque attendu ($GRAID_UUID)."
 fi
 
 # 3. Dossier des sauvegardes et marqueur.
 if [ ! -d "$TARGET" ] || [ -L "$TARGET" ]; then
   refuse target-missing "$TARGET absent du disque de sauvegarde."
 fi
-if [ ! -f "$TARGET/.tnd-backup-target" ] || [ "$(tr -d '[:space:]' < "$TARGET/.tnd-backup-target")" != "$GRAID_UUID" ]; then
-  refuse marker-mismatch "Marqueur $TARGET/.tnd-backup-target absent ou différent de $GRAID_UUID."
+if [ ! -f "$TARGET/.tnd-backup-target" ] || [ "$(tr -d '[:space:]' < "$TARGET/.tnd-backup-target")" != "$TARGET_ID" ]; then
+  refuse marker-mismatch "Marqueur $TARGET/.tnd-backup-target absent ou différent de $TARGET_ID."
 fi
 
 # 4. Conteneur démarré.
@@ -138,7 +135,7 @@ fi
 if [ -z "$(pct exec "$CTID" -- findmnt -rn -M "$CT_MOUNT" -o TARGET 2>/dev/null || true)" ]; then
   refuse ct-mount-missing "$CT_MOUNT n'est pas monté dans le conteneur $CTID."
 fi
-if [ "$(pct exec "$CTID" -- cat "$CT_MOUNT/.tnd-backup-target" 2>/dev/null | tr -d '[:space:]' || true)" != "$GRAID_UUID" ]; then
+if [ "$(pct exec "$CTID" -- cat "$CT_MOUNT/.tnd-backup-target" 2>/dev/null | tr -d '[:space:]' || true)" != "$TARGET_ID" ]; then
   refuse ct-mount-mismatch "Le marqueur lu dans le conteneur ($CT_MOUNT) ne correspond pas : mauvais dossier monté."
 fi
 
